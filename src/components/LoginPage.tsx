@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { NavPageTab } from './Navbar';
-import { INITIAL_USERS } from '../data/mockSeed';
+import { INITIAL_USERS, SAMPLE_PASSWORD, ADMIN_SAMPLE_EMAIL } from '../data/mockSeed';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth, USE_EMULATOR } from '../firebase';
+import { UserProfile } from '../types';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
 
 interface LoginPageProps {
@@ -26,6 +29,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     else if (userProfile.role === 'guru') onNavigateTab('assessment');
     else onNavigateTab('workspace');
   }, [userProfile]);
+
+  // Emulator: real sign-in to a seeded account (writes go through firestore.rules). Otherwise UI-only mock session.
+  const devSignIn = async (persona: UserProfile) => {
+    if (!USE_EMULATOR) return loginAsUser(persona);
+    const email = persona.role === 'admin' ? ADMIN_SAMPLE_EMAIL : persona.email;
+    try {
+      await signInWithEmailAndPassword(auth, email, SAMPLE_PASSWORD);
+    } catch {
+      setErrorMessage('Akun sample tidak ditemukan. Jalankan ulang npm run dev:local.');
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setErrorMessage(null);
@@ -114,7 +128,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     <button
                       key={role}
                       type="button"
-                      onClick={() => loginAsUser(persona)}
+                      onClick={() => devSignIn(persona)}
                       className="p-2.5 bg-zinc-50 hover:bg-red-50/60 border border-zinc-200 hover:border-[#E52535]/30 rounded-xl text-left transition-all cursor-pointer"
                     >
                       <span className="block text-xs font-bold text-zinc-900 capitalize">{role}</span>

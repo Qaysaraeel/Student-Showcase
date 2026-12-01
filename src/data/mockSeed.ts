@@ -1,7 +1,11 @@
 import { Project, UserProfile } from '../types';
 
 // Mock data is for local development only; production shows real Firestore data or empty states.
-export const SHOW_SEED = import.meta.env.DEV;
+// Emulator-only sample credentials (see scripts/seed-emulator.ts). Never used against production.
+export const SAMPLE_PASSWORD = 'skomda-dev-123';
+export const ADMIN_SAMPLE_EMAIL = 'admin.demo@smktelkom-sda.sch.id';
+
+export const SHOW_SEED = import.meta.env?.DEV ?? false; // `?.`: also imported by the Node seed script
 
 export const INITIAL_USERS: UserProfile[] = [
   {

@@ -1,10 +1,15 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { initializeFirestore, getFirestore, doc, getDoc, getDocFromServer, setLogLevel } from 'firebase/firestore';
+import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
+import { initializeFirestore, getFirestore, connectFirestoreEmulator, doc, getDoc, getDocFromServer, setLogLevel } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
+// `npm run dev:local` sets VITE_USE_EMULATOR: local Auth + Firestore emulators with sample data.
+// The demo- project id makes the SDK refuse to reach any real Firebase project.
+export const USE_EMULATOR = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === 'true';
+const appConfig = USE_EMULATOR ? { ...firebaseConfig, projectId: 'demo-showcase-skomda' } : firebaseConfig;
+
 // Initialize Firebase App singleton
-export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+export const app = getApps().length > 0 ? getApp() : initializeApp(appConfig);
 
 // Set Firestore log level to silent to prevent internal SDK timeout warnings during network transitions or offline operation
 setLogLevel('silent');
@@ -29,6 +34,11 @@ export const db = firestoreInstance;
 
 // Initialize Auth & Provider
 export const auth = getAuth(app);
+
+if (USE_EMULATOR) {
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+}
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account'

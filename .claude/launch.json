@@ -8,6 +8,12 @@
       "port": 3000
     },
     {
+      "name": "showcase-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:local"],
+      "port": 3000
+    },
+    {
       "name": "showcase-prod-preview",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--port", "4173"],
