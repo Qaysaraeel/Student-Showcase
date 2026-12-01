@@ -36,29 +36,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
     }
   };
 
-  const formatAuthorClass = (authorName: string, classGrade?: string) => {
-    let name = authorName;
-    let grade = classGrade;
-
-    if (authorName.includes(' - ')) {
-      const parts = authorName.split(' - ');
-      name = parts[0];
-      grade = parts[1];
-    }
-
-    if (!grade) return name;
-
-    let formattedGrade = grade;
-    if (grade.includes('XII') || grade.includes('XI') || grade.includes('X') || grade.includes('RPL') || grade.includes('TJKT')) {
-      if (grade.includes('6') || grade.includes('SIJA 1') || grade.includes('RPL 1')) formattedGrade = 'Angkatan 6';
-      else if (grade.includes('7') || grade.includes('SIJA 2') || grade.includes('RPL 2')) formattedGrade = 'Angkatan 7';
-      else if (grade.includes('8') || grade.includes('TJAT 2') || grade.includes('TJAT 1')) formattedGrade = 'Angkatan 8';
-      else if (grade.includes('9') || grade.includes('TJAT 1')) formattedGrade = 'Angkatan 9';
-      else formattedGrade = 'Angkatan 6';
-    }
-
-    return `${name} - ${formattedGrade}`;
-  };
 
   const formatCardDate = (dateStr?: string) => {
     if (!dateStr) return '20 Okt 2026';
@@ -150,7 +127,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           >
             <User className="w-3.5 h-3.5 text-zinc-400 stroke-[1.75] shrink-0" />
             <span className="truncate text-xs">
-              {formatAuthorClass(project.authorName, project.classGrade)}
+              {project.authorName}
             </span>
           </div>
 

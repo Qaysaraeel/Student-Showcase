@@ -515,7 +515,7 @@ export const INITIAL_PROJECTS: Project[] = [
     isHeroShowcase: false,
     isIllustration: true,
     authorId: 'siswa_anisa_rahma',
-    authorName: 'Anisa Rahmawati - Angkatan 8',
+    authorName: 'Anisa Rahmawati',
     teamMembers: [
       {
         id: 'tm_sh_1',
@@ -570,7 +570,7 @@ export const INITIAL_PROJECTS: Project[] = [
     isHeroShowcase: false,
     isIllustration: true,
     authorId: 'siswa_muhammad_rizky',
-    authorName: 'M. Rizky Syahputra - Angkatan 6',
+    authorName: 'M. Rizky Syahputra',
     teamMembers: [
       {
         id: 'tm_quri_1',

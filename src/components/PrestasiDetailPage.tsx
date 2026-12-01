@@ -423,7 +423,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
 
                   {/* Footer Siswa & Panah */}
                   <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-100 text-xs text-zinc-600">
-                    <span className="truncate font-medium">{item.authorName} - {item.authorClass}</span>
+                    <span className="truncate font-medium">{item.authorName}</span>
                     <div className="w-7 h-7 rounded-full bg-zinc-100 group-hover:bg-[#E52535] flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </div>

@@ -1012,7 +1012,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                       title="Lihat Profil Siswa"
                     >
                       <User className="w-4 h-4 text-zinc-400 group-hover/author:text-[#E52535] shrink-0" />
-                      <span className="truncate group-hover/author:underline">{item.authorName} - {item.authorClass}</span>
+                      <span className="truncate group-hover/author:underline">{item.authorName}</span>
                     </div>
                     <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-[#E52535] flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
