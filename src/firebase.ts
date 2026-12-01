@@ -6,7 +6,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 // `npm run dev:local` sets VITE_USE_EMULATOR: local Auth + Firestore emulators with sample data.
 // The demo- project id makes the SDK refuse to reach any real Firebase project.
 export const USE_EMULATOR = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === 'true';
-const appConfig = USE_EMULATOR ? { ...firebaseConfig, projectId: 'demo-showcase-skomda' } : firebaseConfig;
+export const appConfig = USE_EMULATOR ? { ...firebaseConfig, projectId: 'demo-showcase-skomda' } : firebaseConfig;
 
 // Initialize Firebase App singleton
 export const app = getApps().length > 0 ? getApp() : initializeApp(appConfig);

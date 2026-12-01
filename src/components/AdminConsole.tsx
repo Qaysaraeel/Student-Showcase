@@ -51,7 +51,9 @@ import confetti from 'canvas-confetti';
 import { Project, ProjectStatus, Major, UserProfile, Role, ProjectCategory } from '../types';
 import { useProjects } from '../context/ProjectContext';
 import { useAuth } from '../context/AuthContext';
-import { INITIAL_USERS } from '../data/mockSeed';
+import { useAllUsers, createAccount, generatePassword, downloadCsv } from '../context/accounts';
+import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 import { NavPageTab } from './Navbar';
 import { PrestasiItem } from './StudentPrestasiSection';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
@@ -98,30 +100,14 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   onSelectPrestasi,
   onUpdatePrestasiList
 }) => {
-  const { activePersona, signOut, loginAsUser } = useAuth();
+  const { activePersona, signOut } = useAuth();
   const { projects, toggleFeatured, deleteProject } = useProjects();
 
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('overview');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Managed Users state (persisted in localStorage)
-  const [managedUsers, setManagedUsers] = useState<UserProfile[]>(() => {
-    try {
-      const saved = localStorage.getItem('skada_managed_users');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return INITIAL_USERS;
-  });
-
-  const saveUsers = (newUsers: UserProfile[]) => {
-    setManagedUsers(newUsers);
-    try {
-      localStorage.setItem('skada_managed_users', JSON.stringify(newUsers));
-    } catch {}
-  };
+  // All accounts, live from Firestore.
+  const managedUsers = useAllUsers();
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -428,25 +414,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
       if (cols.length >= 2 && cols[0] && cols[1]) {
         const roleStr = (cols[2] || 'siswa').toLowerCase();
         const role: Role = roleStr === 'guru' ? 'guru' : roleStr === 'admin' ? 'admin' : 'siswa';
-        const major: Major = (cols[3] as Major) || 'SIJA';
-        const idNumber = cols[4] || '';
-        
+        const majorStr = (cols[3] || '').toUpperCase();
         parsedRows.push({
-          uid: `user_csv_${Date.now()}_${i}_${Math.random().toString(36).substring(2, 5)}`,
+          uid: `preview_${i}`, // real uid is assigned when the account is created
           displayName: cols[0],
-          email: cols[1],
-          role: role,
-          major: major,
-          studentId: role === 'siswa' ? idNumber : undefined,
-          teacherNip: role === 'guru' ? idNumber : undefined,
-          classGrade: cols[5] || (role === 'siswa' ? 'XII SIJA 1' : 'Guru Pengampu'),
-          specialization: cols[6] || 'Software Developer',
-          avatarUrl: PRESET_AVATARS[i % PRESET_AVATARS.length],
-          bio: `${role === 'guru' ? 'Guru Pembimbing' : 'Siswa'} di SMK Telkom Sidoarjo.`,
-          skills: cols[7] ? cols[7].split(';').map(s => s.trim()) : ['Digital Skill'],
-          projectsCount: 0,
-          verifiedBadgesCount: 0,
-          createdAt: new Date().toISOString()
+          email: cols[1].toLowerCase(),
+          role,
+          major: majorStr === 'TJAT' ? 'TJAT' : majorStr === 'SIJA' ? 'SIJA' : undefined,
+          batch: cols[4] || undefined,
+          specialization: cols[5] || undefined,
+          skills: []
         });
       }
     }
@@ -475,9 +452,11 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   };
 
   const downloadCSVTemplate = () => {
-    const templateContent = `Nama Lengkap,Email,Role,Jurusan,NISN atau NIP,Kelas,Spesialisasi DTP,Skills
-Andi Pratama,andi.pratama@smktelkom-sda.sch.id,siswa,SIJA,541221099,XII SIJA 1,Software Developer,React; TypeScript; Tailwind
-Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru Pengampu,Visual Communication Designer,UI/UX; Figma; Design System`;
+    // DTP kosong untuk siswa kelas 10 (belum memilih DTP).
+    const templateContent = `Nama Lengkap,Email,Role,Jurusan,Angkatan,DTP
+Nama Siswa,nama.siswa@smktelkom-sda.sch.id,siswa,SIJA,Angkatan 9,Software Developer
+Nama Siswa Kelas 10,nama.siswa10@smktelkom-sda.sch.id,siswa,TJAT,Angkatan 10,
+Nama Guru,nama.guru@smktelkom-sda.sch.id,guru,SIJA,,`;
 
     const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -490,14 +469,44 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
     showToast('Template CSV contoh berhasil diunduh.');
   };
 
-  const handleImportCSVAccounts = () => {
+  // Creates each account with a random initial password, then downloads one CSV with the
+  // credentials for the admin to distribute. Passwords are never stored by the platform.
+  const [isImporting, setIsImporting] = useState(false);
+  const createAccountsAndDownload = async (rows: UserProfile[]) => {
+    const existing = new Set(managedUsers.map(u => u.email.toLowerCase()));
+    const result: string[][] = [['Nama Lengkap', 'Email', 'Password Awal', 'Status']];
+    let created = 0;
+    for (const { uid: _preview, ...profile } of rows) {
+      if (existing.has(profile.email)) {
+        result.push([profile.displayName, profile.email, '', 'Dilewati: email sudah terdaftar']);
+        continue;
+      }
+      const password = generatePassword();
+      try {
+        await createAccount(profile, password);
+        result.push([profile.displayName, profile.email, password, 'Dibuat']);
+        created++;
+      } catch (err: any) {
+        const reason = err?.code === 'auth/email-already-in-use' ? 'email sudah punya akun login'
+          : err?.code === 'auth/invalid-email' ? 'format email tidak valid'
+          : err?.code === 'auth/too-many-requests' ? 'batas pembuatan akun tercapai, coba lagi nanti'
+          : 'gagal dibuat';
+        result.push([profile.displayName, profile.email, '', `Gagal: ${reason}`]);
+      }
+    }
+    downloadCsv(`akun_showcase_${new Date().toISOString().slice(0, 10)}.csv`, result);
+    return created;
+  };
+
+  const handleImportCSVAccounts = async () => {
     if (csvPreviewRows.length === 0) {
       showToast('Belum ada data calon akun yang terbaca dari CSV.');
       return;
     }
-    saveUsers([...csvPreviewRows, ...managedUsers]);
-    confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
-    showToast(`Sukses! ${csvPreviewRows.length} akun pengguna baru berhasil diimport dari CSV.`);
+    setIsImporting(true);
+    const created = await createAccountsAndDownload(csvPreviewRows);
+    setIsImporting(false);
+    showToast(`${created} dari ${csvPreviewRows.length} akun dibuat. File berisi password awal sudah diunduh, bagikan ke masing-masing siswa.`);
     setCsvPreviewRows([]);
     setCsvRawText('');
     setIsUserModalOpen(false);
@@ -513,10 +522,10 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
       email: '',
       role: 'siswa',
       major: 'SIJA',
-      studentId: `54122${Math.floor(1000 + Math.random() * 9000)}`,
+      studentId: '',
       teacherNip: '',
-      classGrade: 'XII SIJA 1',
-      specialization: 'Software Developer',
+      classGrade: '',
+      specialization: '',
       avatarUrl: PRESET_AVATARS[Math.floor(Math.random() * PRESET_AVATARS.length)],
       bio: '',
       skills: 'React, TypeScript, Tailwind CSS'
@@ -533,8 +542,8 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
       major: user.major || 'SIJA',
       studentId: user.studentId || '',
       teacherNip: user.teacherNip || '',
-      classGrade: user.classGrade || 'XII SIJA 1',
-      specialization: user.specialization || 'Software Developer',
+      classGrade: user.batch || '',
+      specialization: user.specialization || '',
       avatarUrl: user.avatarUrl || PRESET_AVATARS[0],
       bio: user.bio || '',
       skills: user.skills ? user.skills.join(', ') : ''
@@ -542,77 +551,51 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
     setIsUserModalOpen(true);
   };
 
-  const handleSaveUser = (e: React.FormEvent) => {
+  const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userFormData.displayName.trim() || !userFormData.email.trim()) {
       showToast('Mohon lengkapi nama dan email pengguna.');
       return;
     }
+    const fields = {
+      displayName: userFormData.displayName.trim(),
+      role: userFormData.role,
+      major: userFormData.major,
+      batch: userFormData.classGrade.trim(), // form field "Angkatan"
+      specialization: userFormData.specialization // '' = belum DTP (kelas 10)
+    };
 
-    const skillsArray = userFormData.skills
-      .split(',')
-      .map(s => s.trim())
-      .filter(Boolean);
-
-    if (editingUser) {
-      // Update existing user
-      const updated = managedUsers.map(u => {
-        if (u.uid === editingUser.uid) {
-          return {
-            ...u,
-            displayName: userFormData.displayName.trim(),
-            email: userFormData.email.trim(),
-            role: userFormData.role,
-            major: userFormData.major,
-            studentId: userFormData.role === 'siswa' ? userFormData.studentId : undefined,
-            teacherNip: userFormData.role === 'guru' ? userFormData.teacherNip : undefined,
-            classGrade: userFormData.classGrade,
-            specialization: userFormData.specialization,
-            avatarUrl: userFormData.avatarUrl,
-            bio: userFormData.bio,
-            skills: skillsArray.length > 0 ? skillsArray : u.skills
-          };
-        }
-        return u;
-      });
-      saveUsers(updated);
-      showToast(`Data akun "${userFormData.displayName}" berhasil diperbarui.`);
-    } else {
-      // Create new user
-      const newUser: UserProfile = {
-        uid: `user_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        displayName: userFormData.displayName.trim(),
-        email: userFormData.email.trim(),
-        role: userFormData.role,
-        major: userFormData.major,
-        studentId: userFormData.role === 'siswa' ? userFormData.studentId : undefined,
-        teacherNip: userFormData.role === 'guru' ? userFormData.teacherNip : undefined,
-        classGrade: userFormData.classGrade,
-        specialization: userFormData.specialization,
-        avatarUrl: userFormData.avatarUrl,
-        bio: userFormData.bio || `${userFormData.role === 'guru' ? 'Guru Pembimbing' : 'Siswa'} di SMK Telkom Sidoarjo.`,
-        skills: skillsArray.length > 0 ? skillsArray : ['Digital Skill'],
-        projectsCount: 0,
-        verifiedBadgesCount: 0,
-        createdAt: new Date().toISOString()
-      };
-      saveUsers([newUser, ...managedUsers]);
-      confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
-      showToast(`Akun baru untuk "${newUser.displayName}" berhasil ditambahkan.`);
+    try {
+      if (editingUser) {
+        // Email is the login identity; changing it needs a new account.
+        await updateDoc(doc(db, 'users', editingUser.uid), fields);
+        showToast(`Data akun "${fields.displayName}" berhasil diperbarui.`);
+      } else {
+        const created = await createAccountsAndDownload([
+          { uid: 'new', email: userFormData.email.trim().toLowerCase(), skills: [], ...fields }
+        ]);
+        showToast(created ? `Akun "${fields.displayName}" dibuat. Password awal ada di file yang diunduh.` : 'Akun tidak dibuat, lihat keterangan di file yang diunduh.');
+      }
+      setIsUserModalOpen(false);
+    } catch {
+      showToast('Gagal menyimpan akun. Periksa koneksi lalu coba lagi.');
     }
-    setIsUserModalOpen(false);
   };
 
-  const handleConfirmDeleteUser = () => {
+  const handleConfirmDeleteUser = async () => {
     if (!deleteUserTarget) return;
-    if (deleteUserTarget.email === 'qaysaraqeel71@gmail.com' || deleteUserTarget.uid === 'admin_smk_telkom') {
-      showToast('Akun Super Admin Utama tidak dapat dihapus untuk keamanan sistem.');
+    if (deleteUserTarget.role === 'admin') {
+      showToast('Akun admin tidak dapat dihapus dari sini.');
       setDeleteUserTarget(null);
       return;
     }
-    const updated = managedUsers.filter(u => u.uid !== deleteUserTarget.uid);
-    saveUsers(updated);
-    showToast(`Akun "${deleteUserTarget.displayName}" berhasil dihapus.`);
+    try {
+      // Removing the profile revokes access: login requires a profile document.
+      await deleteDoc(doc(db, 'users', deleteUserTarget.uid));
+      showToast(`Akun "${deleteUserTarget.displayName}" berhasil dihapus.`);
+    } catch {
+      showToast('Gagal menghapus akun.');
+    }
     setDeleteUserTarget(null);
   };
 
@@ -1899,16 +1882,6 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
                               <td className="px-6 py-4 text-right">
                                 <div className="flex items-center justify-end gap-1.5">
                                   <button
-                                    onClick={() => {
-                                      loginAsUser(user);
-                                      showToast(`Beralih ke akun "${user.displayName}".`);
-                                    }}
-                                    className="p-1.5 hover:bg-zinc-100 text-zinc-700 rounded-lg transition-colors cursor-pointer"
-                                    title="Masuk sebagai akun ini (Switch Persona)"
-                                  >
-                                    <UserCheck className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
                                     onClick={() => handleOpenEditUserModal(user)}
                                     className="p-1.5 hover:bg-zinc-100 text-zinc-700 rounded-lg transition-colors cursor-pointer"
                                     title="Edit Akun"
@@ -2595,7 +2568,7 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
                     <label className="block text-xs font-bold text-[#344054]">
                       Atau Paste Teks CSV Langsung:
                     </label>
-                    <span className="text-[10px] text-[#667085]">Header: Nama, Email, Role, Jurusan, NISN/NIP, Kelas, Spesialisasi</span>
+                    <span className="text-[10px] text-[#667085]">Header: Nama, Email, Role, Jurusan, Angkatan, DTP</span>
                   </div>
                   <textarea
                     rows={3}
@@ -2606,7 +2579,7 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
                         parseAndSetCSVData(e.target.value);
                       }
                     }}
-                    placeholder={`Nama Lengkap,Email,Role,Jurusan,NISN/NIP,Kelas,Spesialisasi DTP,Skills\nBudi Santoso,budi.santoso@smktelkom-sda.sch.id,siswa,SIJA,541221088,XII SIJA 1,Software Developer,React; TypeScript`}
+                    placeholder={`Nama Lengkap,Email,Role,Jurusan,Angkatan,DTP\nNama Siswa,nama.siswa@smktelkom-sda.sch.id,siswa,SIJA,Angkatan 9,Software Developer`}
                     className="w-full px-3 py-2 bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg text-xs font-mono text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#D92D20]/20"
                   />
                 </div>
@@ -2667,13 +2640,13 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
                   <button
                     type="button"
                     onClick={handleImportCSVAccounts}
-                    disabled={csvPreviewRows.length === 0}
+                    disabled={csvPreviewRows.length === 0 || isImporting}
                     className={`px-5 py-2 text-white text-xs font-bold rounded-lg transition-all shadow-xs flex items-center gap-1.5 cursor-pointer ${
                       csvPreviewRows.length > 0 ? 'bg-[#E52535] hover:bg-[#cf1d2d]' : 'bg-zinc-300 cursor-not-allowed'
                     }`}
                   >
                     <UserPlus className="w-3.5 h-3.5" />
-                    <span>Import {csvPreviewRows.length} Akun ke Sistem</span>
+                    <span>{isImporting ? 'Membuat akun…' : `Buat ${csvPreviewRows.length} Akun & Unduh Password`}</span>
                   </button>
                 </div>
               </div>
@@ -2742,49 +2715,30 @@ Dewi Lestari,dewi.lestari@smktelkom-sda.sch.id,guru,SIJA,198501012010012001,Guru
                     >
                       <option value="SIJA">SIJA (Sistem Informatika, Jaringan, dan Aplikasi)</option>
                       <option value="TJAT">TJAT (Teknik Jaringan Akses Telekomunikasi)</option>
-                      <option value="RPL">RPL (Rekayasa Perangkat Lunak)</option>
-                      <option value="TKJ">TKJ (Teknik Komputer dan Jaringan)</option>
                     </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#344054] mb-1">
-                      {userFormData.role === 'guru' ? 'NIP Guru' : 'NISN / NIS Siswa'}
-                    </label>
-                    <input
-                      type="text"
-                      value={userFormData.role === 'guru' ? userFormData.teacherNip : userFormData.studentId}
-                      onChange={(e) => {
-                        if (userFormData.role === 'guru') {
-                          setUserFormData({ ...userFormData, teacherNip: e.target.value });
-                        } else {
-                          setUserFormData({ ...userFormData, studentId: e.target.value });
-                        }
-                      }}
-                      placeholder={userFormData.role === 'guru' ? '198403152010011018' : '541221045'}
-                      className="w-full px-3 py-2 bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg text-xs text-[#101828] font-mono focus:outline-none focus:ring-2 focus:ring-[#D92D20]/20"
-                    />
                   </div>
                 </div>
 
                 {/* Kelas & Spesialisasi DTP */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#344054] mb-1">Rombel / Angkatan</label>
+                    <label className="block text-xs font-bold text-[#344054] mb-1">Angkatan</label>
                     <input
                       type="text"
                       value={userFormData.classGrade}
                       onChange={(e) => setUserFormData({ ...userFormData, classGrade: e.target.value })}
-                      placeholder="Contoh: XII SIJA 1 / Angkatan 6"
+                      placeholder="Contoh: Angkatan 9"
                       className="w-full px-3 py-2 bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg text-xs text-[#101828] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#344054] mb-1">Spesialisasi DTP</label>
+                    <label className="block text-xs font-bold text-[#344054] mb-1">DTP</label>
                     <select
                       value={userFormData.specialization}
                       onChange={(e) => setUserFormData({ ...userFormData, specialization: e.target.value })}
                       className="w-full px-3 py-2 bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg text-xs text-[#101828] focus:outline-none cursor-pointer"
                     >
+                      <option value="">Belum DTP (kelas 10)</option>
                       {DTP_CATEGORIES.map(c => (
                         <option key={c.code} value={c.name}>{c.name}</option>
                       ))}

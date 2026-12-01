@@ -112,5 +112,6 @@ export interface UserProfile {
   portfolioUrl?: string;
   projectsCount?: number;
   verifiedBadgesCount?: number;
+  mustChangePassword?: boolean; // set by admin import; cleared after the first-login password change
   createdAt?: string;
 }

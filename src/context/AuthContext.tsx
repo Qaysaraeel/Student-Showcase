@@ -1,16 +1,19 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { 
   User as FirebaseUser,
-  signInWithPopup, 
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updatePassword,
   signOut as firebaseSignOut,
   onAuthStateChanged 
 } from 'firebase/auth';
 import { 
   doc, 
   getDoc, 
-  setDoc
+  setDoc,
+  updateDoc
 } from 'firebase/firestore';
-import { auth, googleProvider, db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import { UserProfile, Role, Project } from '../types';
 import { INITIAL_USERS } from '../data/mockSeed';
 
@@ -19,7 +22,10 @@ interface AuthContextType {
   userProfile: UserProfile | null;
   activeRole: Role;
   setActiveRole: (role: Role) => void;
-  signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  changePassword: (newPassword: string) => Promise<void>;
+  authError: string | null;
   loginAsUser: (user: UserProfile) => void;
   signOut: () => Promise<void>;
   isLoading: boolean;
@@ -30,11 +36,14 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const BOOTSTRAP_ADMIN_EMAIL = 'qaysaraqeel71@gmail.com';
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [activeRole, setActiveRole] = useState<Role>('dudi'); // Default view is public / DUDI showcase
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [activePersona, setActivePersona] = useState<UserProfile>(INITIAL_USERS[0]);
 
   // Sync role with activePersona if guest/demo mode
@@ -59,42 +68,29 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const data = userSnap.data() as UserProfile;
             setUserProfile(data);
             setActiveRole(data.role);
-          } else {
-            // New user registered with Google
-            // Self-registration is always 'siswa'; other roles are granted by admin (see firestore.rules).
-            const isAdmin = user.email === 'qaysaraqeel71@gmail.com';
-            const newRole: Role = isAdmin ? 'admin' : 'siswa';
-
-            const newProfile: UserProfile = {
+            setAuthError(null);
+          } else if (user.email === BOOTSTRAP_ADMIN_EMAIL) {
+            // shortcut: first admin bootstraps its own profile (allowed by firestore.rules isAdmin email check).
+            const adminProfile: UserProfile = {
               uid: user.uid,
-              email: user.email || '',
-              // Only facts we actually know; angkatan/jurusan/DTP come from admin import (MVP P0).
-              displayName: user.displayName || user.email || '',
-              role: newRole,
-              avatarUrl: user.photoURL || undefined,
+              email: user.email,
+              displayName: user.displayName || user.email,
+              role: 'admin',
               skills: [],
-              projectsCount: 0,
-              verifiedBadgesCount: 0,
               createdAt: new Date().toISOString()
             };
-
-            await setDoc(userDocRef, newProfile);
-            setUserProfile(newProfile);
-            setActiveRole(newProfile.role);
+            await setDoc(userDocRef, adminProfile);
+            setUserProfile(adminProfile);
+            setActiveRole('admin');
+          } else {
+            // Accounts exist only through the admin roster import.
+            setAuthError('Akun belum terdaftar. Hubungi admin sekolah.');
+            await firebaseSignOut(auth);
           }
         } catch (error) {
-          console.error('Error fetching or creating user profile in Firestore:', error);
-          // Fallback to local profile object
-          const fallbackProfile: UserProfile = {
-            uid: user.uid,
-            email: user.email || '',
-            displayName: user.displayName || 'User',
-            role: user.email === 'qaysaraqeel71@gmail.com' ? 'admin' : 'siswa',
-            skills: [],
-            createdAt: new Date().toISOString()
-          };
-          setUserProfile(fallbackProfile);
-          setActiveRole(fallbackProfile.role);
+          console.error('Error loading user profile:', error);
+          setAuthError('Gagal memuat profil akun. Coba lagi.');
+          await firebaseSignOut(auth);
         }
       } else {
         setCurrentUser(null);
@@ -106,14 +102,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => unsubscribe();
   }, []);
 
-  const signInWithGoogle = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error: any) {
-      if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
-        return;
-      }
-      throw error;
+  const signInWithEmail = async (email: string, password: string) => {
+    setAuthError(null);
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+  };
+
+  const resetPassword = (email: string) => sendPasswordResetEmail(auth, email.trim());
+
+  // First-login (or voluntary) password change; clears the admin-set flag.
+  const changePassword = async (newPassword: string) => {
+    if (!auth.currentUser) throw new Error('Belum masuk.');
+    await updatePassword(auth.currentUser, newPassword);
+    if (userProfile?.mustChangePassword) {
+      await updateDoc(doc(db, 'users', auth.currentUser.uid), { mustChangePassword: false });
+      setUserProfile({ ...userProfile, mustChangePassword: false });
     }
   };
 
@@ -151,7 +153,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         userProfile,
         activeRole,
         setActiveRole,
-        signInWithGoogle,
+        signInWithEmail,
+        resetPassword,
+        changePassword,
+        authError,
         loginAsUser,
         signOut,
         isLoading,

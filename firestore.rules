@@ -59,10 +59,14 @@ service cloud.firestore {
     // Users Collection (Public student & teacher profiles)
     match /users/{userId} {
       allow read: if true;
-      // Self-registration is always 'siswa'; roles are granted by admin only.
-      allow create: if isAdmin() || (isOwner(userId) && request.resource.data.role == 'siswa');
+      // Accounts come only from the admin roster import; no self-registration.
+      allow create: if isAdmin();
+      // Owners edit their own profile, but not admin-managed fields; they may only
+      // clear (never set) the first-login password-change flag.
       allow update: if isAdmin() || (isOwner(userId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid']));
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['role', 'uid', 'email', 'major', 'batch', 'specialization'])
+        && (request.resource.data.get('mustChangePassword', false) == false));
       allow delete: if isAdmin();
     }
 

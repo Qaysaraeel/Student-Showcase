@@ -187,7 +187,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
           batchBadge: student.batch || '',
           specialization: student.specialization || '',
           bio: student.bio || '',
-          imageUrl: student.avatarUrl || '',
+          imageUrl: student.avatarUrl || undefined,
           projectsCount: count
         };
       })

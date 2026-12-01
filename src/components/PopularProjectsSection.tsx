@@ -19,7 +19,7 @@ export interface PopularCardData {
   date: string;
   authorName: string;
   authorClass: string;
-  authorAvatar: string;
+  authorAvatar?: string;
   authorId?: string;
   image: string;
   fullContent?: string;
@@ -65,7 +65,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
         date: p.createdAt ? formatDate(p.createdAt) : '',
         authorName: p.authorName,
         authorClass: '',
-        authorAvatar: p.authorAvatar || '',
+        authorAvatar: p.authorAvatar || undefined,
         authorId: p.authorId,
         image: p.thumbnailUrl,
         projectObj: p

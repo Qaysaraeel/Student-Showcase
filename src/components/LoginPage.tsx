@@ -17,10 +17,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onNavigateTab,
   onBack
 }) => {
-  const { signInWithGoogle, loginAsUser, userProfile } = useAuth();
+  const { signInWithEmail, resetPassword, authError, loginAsUser, userProfile } = useAuth();
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   // Profile arrives via onAuthStateChanged after sign-in; route by the role stored in Firestore.
   useEffect(() => {
@@ -41,16 +44,40 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setErrorMessage(null);
+    setNotice(null);
+    if (!email.trim() || !password) {
+      setErrorMessage('Masukkan email sekolah dan password.');
+      return;
+    }
     setIsLoading(true);
     try {
-      await signInWithGoogle();
-    } catch {
-      setErrorMessage('Login Google gagal. Pastikan pop-up tidak diblokir, lalu coba lagi.');
+      await signInWithEmail(email, password);
+    } catch (err: any) {
+      setErrorMessage(
+        err?.code === 'auth/too-many-requests'
+          ? 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'
+          : 'Email atau password salah.'
+      );
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleForgotPassword = async () => {
+    setErrorMessage(null);
+    if (!email.trim()) {
+      setErrorMessage('Isi email sekolah dulu, lalu klik "Lupa password?".');
+      return;
+    }
+    try {
+      await resetPassword(email);
+    } catch {
+      // Same message either way so the form does not reveal which emails are registered.
+    }
+    setNotice('Jika email terdaftar, link untuk mengatur ulang password sudah dikirim ke email sekolah Anda.');
   };
 
   return (
@@ -88,31 +115,60 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
 
           {/* Error Notice */}
-          {errorMessage && (
+          {(errorMessage || authError) && (
             <div className="mb-6 p-3.5 bg-red-50 border border-red-200/90 rounded-2xl flex items-start gap-3 text-xs text-red-700 animate-in fade-in duration-200">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <span className="font-bold block">Gagal Masuk</span>
-                <span>{errorMessage}</span>
+                <span>{errorMessage || authError}</span>
               </div>
             </div>
           )}
+          {notice && (
+            <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800">{notice}</div>
+          )}
 
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={isLoading}
-            className="w-full h-12 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-red-500/25 flex items-center justify-center transition-all cursor-pointer disabled:opacity-70"
-          >
-            {isLoading ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <span>Masuk dengan Google</span>
-            )}
-          </button>
-          <p className="text-xs text-zinc-500 mt-3">
-            Gunakan akun Google sekolah Anda.
-          </p>
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="login-email" className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">Email sekolah</label>
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@smktelkom-sda.sch.id"
+                className="w-full h-12 px-4 bg-[#F3F4F6] hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-[#E52535] rounded-xl text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
+              />
+            </div>
+            <div>
+              <label htmlFor="login-password" className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">Password</label>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full h-12 px-4 bg-[#F3F4F6] hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-[#E52535] rounded-xl text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
+              />
+            </div>
+            <div className="flex justify-end text-xs sm:text-sm">
+              <button type="button" onClick={handleForgotPassword} className="font-semibold text-[#E52535] hover:underline cursor-pointer">
+                Lupa password?
+              </button>
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-12 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-red-500/25 flex items-center justify-center transition-all cursor-pointer disabled:opacity-70"
+            >
+              {isLoading ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <span>Masuk</span>
+              )}
+            </button>
+          </form>
 
           {/* Dev-only role switcher: stripped from production builds. Mock sessions are not Firebase-authenticated, so writes are rejected by firestore.rules. */}
           {import.meta.env.DEV && (

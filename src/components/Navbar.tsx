@@ -68,7 +68,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     activePersona,
     activeRole,
     setActiveRole, 
-    signInWithGoogle, 
     signOut 
   } = useAuth();
 

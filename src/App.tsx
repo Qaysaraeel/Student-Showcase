@@ -21,6 +21,7 @@ import { StudentProfileCVModal } from './components/StudentProfileCVModal';
 import { ReportCardModal } from './components/ReportCardModal';
 import { AIChatbotWidget } from './components/AIChatbotWidget';
 import { Project, UserProfile } from './types';
+import { ChangePasswordPage } from './components/ChangePasswordPage';
 import { useStudents } from './context/useStudents';
 
 function MainApp() {
@@ -145,6 +146,9 @@ function MainApp() {
     setCurrentTab(type);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Admin-issued initial password must be replaced before using the app.
+  if (userProfile?.mustChangePassword) return <ChangePasswordPage />;
 
   return (
     <div className="min-h-screen bg-white text-[#101828] flex flex-col font-sans selection:bg-[#D92D20] selection:text-white">

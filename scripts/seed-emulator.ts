@@ -5,8 +5,11 @@ import { INITIAL_USERS, INITIAL_PROJECTS, SAMPLE_PASSWORD, ADMIN_SAMPLE_EMAIL } 
 
 const PROJECT = 'demo-showcase-skomda';
 const DB = firebaseConfig.firestoreDatabaseId;
-const FS = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/${DB}/documents`;
-const AUTH = `http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${PROJECT}`;
+// emulators:exec exports these hosts; defaults match firebase.json.
+const FS_HOST = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
+const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
+const FS = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/${DB}/documents`;
+const AUTH = `http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}`;
 const OWNER = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }; // emulator-only rules bypass
 
 
@@ -30,6 +33,8 @@ async function call(url: string, method: string, body?: unknown) {
 const putDoc = (col: string, id: string, data: Record<string, unknown>) =>
   call(`${FS}/${col}/${id}`, 'PATCH', { fields: encodeFields(data) });
 
+const FIRST_LOGIN_UID = 'siswa_nadya_poetri';
+
 const SAMPLE_ACHIEVEMENTS = [
   { id: 'ach_sample_lks', authorId: 'siswa_ahmad_fauzi', authorName: 'Ahmad Fauzi', title: 'Juara 1 LKS Kabupaten Sidoarjo - Web Technologies', organizer: 'Dinas Pendidikan Jawa Timur', level: 'Kabupaten/Kota', category: 'Software Developer', year: '2025', status: 'approved', verifiedBy: 'Bambang Sutrisno, S.T., M.Kom' },
   { id: 'ach_sample_ctf', authorId: 'siswa_faathir_rayyan', authorName: 'Faathir Rayyan', title: 'Juara 2 CTF Cyber Security Pelajar', organizer: 'Komunitas Keamanan Siber', level: 'Provinsi', category: 'Cyber Security', year: '2025', status: 'approved', verifiedBy: 'Bambang Sutrisno, S.T., M.Kom' },
@@ -39,13 +44,14 @@ const SAMPLE_ACHIEVEMENTS = [
 
 async function main() {
   // Start clean so the seed is repeatable.
-  await call(`http://127.0.0.1:8080/emulator/v1/projects/${PROJECT}/databases/${DB}/documents`, 'DELETE');
-  await call(`http://127.0.0.1:9099/emulator/v1/projects/${PROJECT}/accounts`, 'DELETE');
+  await call(`http://${FS_HOST}/emulator/v1/projects/${PROJECT}/databases/${DB}/documents`, 'DELETE');
+  await call(`http://${AUTH_HOST}/emulator/v1/projects/${PROJECT}/accounts`, 'DELETE');
 
   for (const u of INITIAL_USERS) {
     const email = u.role === 'admin' ? ADMIN_SAMPLE_EMAIL : u.email;
     await call(`${AUTH}/accounts`, 'POST', { localId: u.uid, email, password: SAMPLE_PASSWORD, displayName: u.displayName, emailVerified: true });
-    await putDoc('users', u.uid, { ...u, email });
+    // One sample student still has the admin-issued password, to demo the first-login change.
+    await putDoc('users', u.uid, { ...u, email, mustChangePassword: u.uid === FIRST_LOGIN_UID });
   }
   for (const p of INITIAL_PROJECTS) await putDoc('projects', p.id, p as unknown as Record<string, unknown>);
   for (const a of SAMPLE_ACHIEVEMENTS) await putDoc('achievements', a.id, { ...a, createdAt: new Date().toISOString() });
