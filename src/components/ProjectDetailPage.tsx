@@ -159,18 +159,24 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                 ))}
               </div>
               <div className="min-w-0">
-                <h3 className="font-bold text-base text-zinc-900 leading-snug">
-                  {collaborators.map((st, i) => (
-                    <React.Fragment key={st.uid}>
-                      {i > 0 && (i === collaborators.length - 1 ? ' & ' : ', ')}
-                      <button type="button" onClick={() => onOpenAuthorProfile?.(st.uid)} className="hover:text-[#E52535] transition-colors cursor-pointer">
-                        {st.displayName}
+                {/* One line: "A & B" for two, "A dan N lainnya" for more; long names are cut with an ellipsis. */}
+                <h3 className="font-bold text-base text-zinc-900 leading-snug truncate max-w-[16rem] sm:max-w-sm" title={collaborators.map((st) => st.displayName).join(', ')}>
+                  <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[0].uid)} className="hover:text-[#E52535] transition-colors cursor-pointer">
+                    {collaborators[0].displayName}
+                  </button>
+                  {collaborators.length === 2 ? (
+                    <>
+                      {' & '}
+                      <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[1].uid)} className="hover:text-[#E52535] transition-colors cursor-pointer">
+                        {collaborators[1].displayName}
                       </button>
-                    </React.Fragment>
-                  ))}
+                    </>
+                  ) : (
+                    ` dan ${collaborators.length - 1} lainnya`
+                  )}
                 </h3>
                 <div className="text-xs text-zinc-500 font-medium mt-1">
-                  Kolaborasi {collaborators.length} siswa{project.major ? ` • ${project.major}` : ''}
+                  Kolaborasi {collaborators.length} siswa
                 </div>
               </div>
             </div>
