@@ -845,11 +845,6 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                       </p>
                     </div>
 
-                    {/* Footer Action: Lihat Profil Siswa */}
-                    <div className="mt-3.5 pt-2.5 border-t border-zinc-100 flex items-center justify-between text-xs font-semibold text-zinc-700 group-hover:text-[#E52535] transition-colors">
-                      <span>Lihat Profil Siswa</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#E52535] group-hover:translate-x-1 transition-transform shrink-0" />
-                    </div>
                   </div>
                 );
               })}
