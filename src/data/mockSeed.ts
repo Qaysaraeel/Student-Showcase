@@ -352,12 +352,18 @@ export const INITIAL_PROJECTS: Project[] = [
     authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     teamMembers: [
       {
-        id: 'tm_sorot_1',
+        id: 'siswa_bella_dhani',
         name: 'Bella Dhani',
         studentId: '541221012',
-        role: 'Lead UI/UX Designer',
-        contribution: 'User research, wireframing, high-fidelity UI mockup, and component library.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
+      },
+      {
+        id: 'siswa_nadya_poetri',
+        name: 'Nadya Poetri',
+        studentId: '541221038',
+        role: 'Anggota Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -408,12 +414,11 @@ export const INITIAL_PROJECTS: Project[] = [
     authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     teamMembers: [
       {
-        id: 'tm_market_1',
+        id: 'siswa_william_hans',
         name: 'William Hans',
         studentId: '541221077',
-        role: 'Fullstack Web Engineer',
-        contribution: 'Arsitektur komponen dashboard, agregasi data transaksi, dan visualisasi grafik penjualan.',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -464,12 +469,11 @@ export const INITIAL_PROJECTS: Project[] = [
     authorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
     teamMembers: [
       {
-        id: 'tm_verchae_1',
+        id: 'siswa_nadya_poetri',
         name: 'Nadya Poetri',
         studentId: '541221038',
-        role: 'Frontend Web Developer',
-        contribution: 'Desain antarmuka responsif, transisi mikrointeraksi halus, dan checkout flow.',
-        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -518,12 +522,18 @@ export const INITIAL_PROJECTS: Project[] = [
     authorName: 'Anisa Rahmawati',
     teamMembers: [
       {
-        id: 'tm_sh_1',
-        name: 'Tim Angkatan 8 TJAT',
+        id: 'siswa_anisa_rahma',
+        name: 'Anisa Rahmawati',
         studentId: '542221088',
-        role: 'Hardware & Network Automation',
-        contribution: 'Perakitan sirkuit relay, wiring mikrokontroler ESP32, dan broker MQTT internal.',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
+      },
+      {
+        id: 'siswa_putri_maharani',
+        name: 'Putri Maharani',
+        studentId: '542221015',
+        role: 'Anggota Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -573,12 +583,18 @@ export const INITIAL_PROJECTS: Project[] = [
     authorName: 'M. Rizky Syahputra',
     teamMembers: [
       {
-        id: 'tm_quri_1',
-        name: 'Quri Project Team',
+        id: 'siswa_muhammad_rizky',
+        name: 'M. Rizky Syahputra',
         studentId: '541221045',
-        role: 'Mobile Lead Developer',
-        contribution: 'Sinkronisasi audio ayat, arsitektur data lokal SQLite, dan navigasi juz/surah.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
+      },
+      {
+        id: 'siswa_fajar_nugroho',
+        name: 'Fajar Nugroho',
+        studentId: '541211002',
+        role: 'Anggota Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -637,28 +653,25 @@ Arsitektur sistem dibangun dengan frontend Next.js 14, backend microservices Nod
     authorStudentId: '541221045',
     teamMembers: [
       {
-        id: 'tm_1',
+        id: 'siswa_muhammad_rizky',
         name: 'M. Rizky Syahputra',
         studentId: '541221045',
-        role: 'Team Lead & Backend Engineer',
-        contribution: 'Arsitektur database, REST API, WebSocket gateway, dan deployment Docker container.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
       },
       {
-        id: 'tm_2',
-        name: 'Fadhil Ardiansyah',
-        studentId: '541221032',
-        role: 'Frontend UI/UX Developer',
-        contribution: 'Implementasi antarmuka responsive siswa, integrasi state management Zustand, dan PWA.',
-        avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80'
+        id: 'siswa_ahmad_fauzi',
+        name: 'Ahmad Fauzi',
+        studentId: '541221004',
+        role: 'Anggota Tim',
+        contribution: ''
       },
       {
-        id: 'tm_3',
-        name: 'Daffa Pratama',
-        studentId: '542221061',
-        role: 'Hardware & IoT Integration',
-        contribution: 'Perakitan ESP32 RFID reader, enkripsi kartu Mifare Classic 1K, dan firmware C++.',
-        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
+        id: 'siswa_fajar_nugroho',
+        name: 'Fajar Nugroho',
+        studentId: '541211002',
+        role: 'Anggota Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -715,20 +728,18 @@ Arsitektur sistem dibangun dengan frontend Next.js 14, backend microservices Nod
     authorStudentId: '542221088',
     teamMembers: [
       {
-        id: 'tm_4',
+        id: 'siswa_anisa_rahma',
         name: 'Anisa Rahmawati',
         studentId: '542221088',
-        role: 'IoT Firmware Engineer',
-        contribution: 'Pemrograman sensor DHT22, Soil Capacitive, LoRa point-to-point packet protocol.',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
       },
       {
-        id: 'tm_5',
-        name: 'Rayhan Putra',
-        studentId: '542221092',
-        role: 'Network Broker & Cloud Ops',
-        contribution: 'Konfigurasi Mosquitto MQTT Server, SSL reverse proxy, dan InfluxDB time-series.',
-        avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80'
+        id: 'siswa_faathir_rayyan',
+        name: 'Faathir Rayyan',
+        studentId: '542221019',
+        role: 'Anggota Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -779,20 +790,18 @@ Arsitektur sistem dibangun dengan frontend Next.js 14, backend microservices Nod
     authorStudentId: '541221045',
     teamMembers: [
       {
-        id: 'tm_10',
+        id: 'siswa_muhammad_rizky',
         name: 'M. Rizky Syahputra',
         studentId: '541221045',
-        role: 'AI Model Integration & Frontend',
-        contribution: 'Integrasi MediaPipe landmarks untuk deteksi pitch/yaw kepala dan tab blur listener.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
       },
       {
-        id: 'tm_11',
-        name: 'Zahra Amelia',
-        studentId: '541221049',
-        role: 'Teacher Dashboard & Report Generator',
-        contribution: 'Perancangan dashboard guru untuk melihat timeline flag anomali ujian siswa.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+        id: 'siswa_bagas_wicaksono',
+        name: 'Bagas Wicaksono',
+        studentId: '541211029',
+        role: 'Anggota Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',
@@ -824,12 +833,11 @@ Arsitektur sistem dibangun dengan frontend Next.js 14, backend microservices Nod
     revisionNotes: 'Pengujian QoS pada saat jam puncak beban (13:00 - 15:00) belum dilampirkan dalam grafik Wireshark. Mohon tambahkan bukti tes jitter dan latency sebelum verifikasi akhir.',
     teamMembers: [
       {
-        id: 'tm_12',
+        id: 'siswa_anisa_rahma',
         name: 'Anisa Rahmawati',
         studentId: '542221088',
-        role: 'Network Engineer',
-        contribution: 'Konfigurasi queue tree Mikrotik, mangle firewall rules, dan bot notification.',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'
+        role: 'Ketua Tim',
+        contribution: ''
       }
     ],
     mentorId: 'guru_bambang_sutrisno',

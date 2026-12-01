@@ -20,6 +20,7 @@ import { PixelHeartIcon } from './PixelIcons';
 import { ProjectCard } from './ProjectCard';
 import { Footer } from './Footer';
 import { NavPageTab } from './Navbar';
+import { useStudents } from '../context/useStudents';
 
 interface ProjectDetailPageProps {
   project: Project;
@@ -67,18 +68,13 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
 
   const isApproved = project.status === 'approved';
 
-  // Format author & grade display
-  const formatGrade = (grade?: string) => {
-    if (!grade) return 'Angkatan 6';
-    if (grade.includes('XII') || grade.includes('XI') || grade.includes('X') || grade.includes('SIJA') || grade.includes('TJAT')) {
-      if (grade.includes('6') || grade.includes('SIJA 1')) return 'Angkatan 6';
-      if (grade.includes('7') || grade.includes('SIJA 2')) return 'Angkatan 7';
-      if (grade.includes('8') || grade.includes('TJAT 2')) return 'Angkatan 8';
-      if (grade.includes('9') || grade.includes('TJAT 1')) return 'Angkatan 9';
-      return 'Angkatan 6';
-    }
-    return grade;
-  };
+  // Team = registered students only (matched by account uid); unknown names are not shown.
+  const students = useStudents();
+  const teamStudents = (project.teamMembers || [])
+    .map((tm) => students.find((st) => st.uid === tm.id))
+    .filter((st): st is NonNullable<typeof st> => !!st);
+
+  const author = students.find((st) => st.uid === project.authorId);
 
   const handleLikeToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -153,9 +149,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                 {project.authorName}
               </h3>
               <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium mt-1">
-                <span>{formatGrade(project.classGrade)}</span>
-                <span>•</span>
-                <span className="text-zinc-700 font-semibold">{project.major}</span>
+                <span>{[author?.batch, project.major].filter(Boolean).join(' • ')}</span>
               </div>
             </div>
           </div>
@@ -310,37 +304,43 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
           )}
 
           {/* ANGGOTA TIM SISWA */}
-          {project.teamMembers && project.teamMembers.length > 0 && (
+          {teamStudents.length > 0 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
                   <span>Anggota Tim Siswa</span>
                   <span className="font-mono text-[10px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-full font-semibold">
-                    {project.teamMembers.length}
+                    {teamStudents.length}
                   </span>
                 </h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {project.teamMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    className="p-3.5 rounded-2xl border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-zinc-300 transition-colors"
+                {teamStudents.map((member) => (
+                  <button
+                    type="button"
+                    key={member.uid}
+                    onClick={() => onOpenAuthorProfile?.(member.uid)}
+                    className="p-3.5 rounded-2xl border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-[#E52535]/40 transition-colors text-left cursor-pointer"
                   >
-                    <img
-                      src={member.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
-                      alt={member.name}
-                      className="w-11 h-11 rounded-full object-cover border border-zinc-200 shrink-0"
-                    />
+                    {member.avatarUrl ? (
+                      <img
+                        src={member.avatarUrl}
+                        alt={member.displayName}
+                        className="w-11 h-11 rounded-full object-cover border border-zinc-200 shrink-0"
+                      />
+                    ) : (
+                      <span aria-hidden="true" className="w-11 h-11 rounded-full bg-[#E52535] text-white font-bold flex items-center justify-center shrink-0">
+                        {member.displayName.charAt(0).toUpperCase()}
+                      </span>
+                    )}
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm text-zinc-900 truncate leading-snug">{member.name}</p>
+                      <p className="font-bold text-sm text-zinc-900 truncate leading-snug">{member.displayName}</p>
                       <div className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium mt-0.5">
-                        <span>{formatGrade(project.classGrade)}</span>
-                        <span className="text-zinc-300">•</span>
-                        <span className="text-zinc-700 font-medium">{project.major}</span>
+                        {[member.batch, member.major, member.specialization].filter(Boolean).join(' • ')}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
