@@ -50,6 +50,8 @@ import { ProjectCard } from './ProjectCard';
 import { NavPageTab } from './Navbar';
 import { EditProfileModal, ProfileData } from './EditProfileModal';
 import { EditProfilePage } from './EditProfilePage';
+import { WorkspaceItemList } from './WorkspaceItemList';
+import { PixelFolderIcon } from './PixelIcons';
 import { ProjectSubmissionPage } from './ProjectSubmissionPage';
 import { EditProjectPage } from './EditProjectPage';
 import { SubmitPrestasiPage } from './SubmitPrestasiPage';
@@ -308,7 +310,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   // Achievements State & Persistence (Synced with Firestore)
   const { achievements, addAchievement, updateAchievement, deleteAchievement } = useAchievements();
-  const [achPipelineFilter, setAchPipelineFilter] = useState<'all' | 'approved' | 'in_review'>('all');
+  const [achPipelineFilter, setAchPipelineFilter] = useState<'all' | 'approved' | 'in_review' | 'needs_revision'>('all');
   const [isAddAchModalOpen, setIsAddAchModalOpen] = useState(false);
   const [editingAch, setEditingAch] = useState<AchievementItem | null>(null);
   const [newAchTitle, setNewAchTitle] = useState('');
@@ -1406,10 +1408,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="flex items-center gap-2 overflow-x-auto pb-2">
               {[
                 { id: 'all', label: 'Semua Status' },
-                { id: 'in_review', label: 'Menunggu Konfirmasi Guru' },
-                { id: 'needs_revision', label: 'Perlu Revisi' },
-                { id: 'approved', label: 'Terverifikasi' },
-                { id: 'draft', label: 'Draft' }
+                { id: 'in_review', label: 'Menunggu validasi' },
+                { id: 'needs_revision', label: 'Perlu revisi' },
+                { id: 'approved', label: 'Terverifikasi' }
               ].map((p) => (
                 <button
                   key={p.id}
@@ -1425,139 +1426,36 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               ))}
             </div>
 
-            {/* Table View Management Proyek */}
-            <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-hidden">
-              {filteredProjects.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[760px]">
-                    <thead>
-                      <tr className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] font-extrabold text-zinc-600 uppercase tracking-wider">
-                        <th className="py-3.5 px-4">Proyek & Info</th>
-                        <th className="py-3.5 px-4">Kategori & Pembimbing</th>
-                        <th className="py-3.5 px-4">Status Verifikasi</th>
-                        <th className="py-3.5 px-4">Tanggal / Angkatan</th>
-                        <th className="py-3.5 px-4 text-center">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-200/80 text-xs">
-                      {filteredProjects.map((project) => {
-                        const status = statusConfig[project.status];
-                        const StatusIcon = status.icon;
-
-                        return (
-                          <tr key={project.id} className="hover:bg-zinc-50/80 transition-colors group">
-                            {/* Proyek & Informasi */}
-                            <td className="py-3.5 px-4 max-w-xs">
-                              <div className="flex items-center gap-3">
-                                <img
-                                  src={project.thumbnailUrl}
-                                  alt={project.title}
-                                  className="w-14 h-10 object-cover rounded-lg border border-zinc-200/80 shrink-0 cursor-pointer shadow-2xs"
-                                  onClick={() => onSelectProject(project)}
-                                />
-                                <div className="min-w-0">
-                                  <h4 
-                                    onClick={() => onSelectProject(project)}
-                                    className="font-bold text-zinc-900 group-hover:text-[#E52535] cursor-pointer truncate text-xs sm:text-sm transition-colors"
-                                  >
-                                    {project.title}
-                                  </h4>
-                                  <p className="text-zinc-500 text-[11px] truncate mt-0.5">
-                                    {project.tagline || project.description}
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Kategori & Pembimbing */}
-                            <td className="py-3.5 px-4">
-                              <div>
-                                <span className="inline-block bg-[#E52535] text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-                                  {project.category || 'Software Developer'}
-                                </span>
-                                <p className="text-[11px] text-zinc-500 mt-1">
-                                  Pembimbing: <strong className="text-zinc-800">{project.mentorName || 'Guru DTP'}</strong>
-                                </p>
-                              </div>
-                            </td>
-
-                            {/* Status Verifikasi */}
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${status.badgeClass}`}>
-                                <StatusIcon className="w-3.5 h-3.5" />
-                                {status.label}
-                              </span>
-                              {project.status === 'needs_revision' && project.revisionNotes && (
-                                <p className="text-[10px] text-red-600 mt-1 max-w-[180px] truncate" title={project.revisionNotes}>
-                                  Catatan: {project.revisionNotes}
-                                </p>
-                              )}
-                            </td>
-
-                            {/* Tanggal / Angkatan */}
-                            <td className="py-3.5 px-4 whitespace-nowrap text-zinc-600">
-                              <p className="font-medium text-xs text-zinc-800">{project.createdAt || '20 Okt 2026'}</p>
-                              <p className="text-[11px] text-zinc-400">{project.classGrade || 'SIJA'}</p>
-                            </td>
-
-                            {/* Aksi */}
-                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {/* Tombol Edit */}
-                                <button
-                                  onClick={() => handleOpenEditProject(project)}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-zinc-100 hover:bg-[#E52535] hover:text-white text-zinc-800 text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-2xs"
-                                  title="Sunting Proyek"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                  <span>Edit</span>
-                                </button>
-
-
-                                {/* Tombol Raport if approved */}
-                                {project.status === 'approved' && project.assessment && (
-                                  <button
-                                    onClick={() => onOpenReportCard(project)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold rounded-lg transition-colors cursor-pointer"
-                                    title="Lihat Raport Proyek"
-                                  >
-                                    <FileCheck className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-
-                                {/* Tombol Hapus */}
-                                <button
-                                  onClick={() => setDeleteConfirmProject({ id: project.id, title: project.title })}
-                                  className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Hapus Proyek"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+            {/* Compact rows: karya, status (+ catatan revisi), tanggal, menu aksi */}
+            {filteredProjects.length > 0 ? (
+              <WorkspaceItemList
+                items={filteredProjects.map((project) => ({
+                  id: project.id,
+                  title: project.title,
+                  subtitle: project.category,
+                  thumbnailUrl: project.thumbnailUrl,
+                  status: project.status === 'draft' ? 'in_review' : project.status,
+                  revisionNotes: project.revisionNotes,
+                  date: project.updatedAt || project.createdAt,
+                  onOpen: () => onSelectProject(project),
+                  actions: [
+                    { label: 'Lihat detail', onClick: () => onSelectProject(project) },
+                    { label: 'Edit', onClick: () => handleOpenEditProject(project) },
+                    ...(project.status === 'approved' && project.assessment
+                      ? [{ label: 'Lihat raport', onClick: () => onOpenReportCard(project) }]
+                      : []),
+                    { label: 'Hapus', danger: true, onClick: () => setDeleteConfirmProject({ id: project.id, title: project.title }) }
+                  ]
+                }))}
+              />
+            ) : (
+              <div className="py-14 flex flex-col items-center text-center bg-white rounded-2xl border border-zinc-200">
+                <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mb-4">
+                  <PixelFolderIcon className="w-7 h-7 text-[#E52535]" />
                 </div>
-              ) : (
-                <div className="p-12 text-center">
-                  <FolderPlus className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
-                  <h3 className="text-base font-bold text-zinc-900">Tidak Ada Proyek pada Filter Ini</h3>
-                  <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-                    Klik tombol di bawah untuk menambahkan karya PjBL baru ke portofolio DTP Anda.
-                  </p>
-                  <button
-                    onClick={() => setIsSubmitProjectOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    + Tambah Proyek Baru
-                  </button>
-                </div>
-              )}
-            </div>
+                <p className="text-sm font-semibold text-zinc-900">Belum ada proyek pada status ini.</p>
+              </div>
+            )}
 
           </div>
         )}
@@ -1569,10 +1467,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             {/* Header Title & Add Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200/80">
               <div>
-                <h1 className="text-2xl font-extrabold text-zinc-950 flex items-center gap-2.5">
-                  <Trophy className="w-6 h-6 text-[#E52535]" />
-                  <span>Manajemen Prestasi & Sertifikasi</span>
-                </h1>
+                <h1 className="text-2xl font-extrabold text-zinc-950">Prestasi & Sertifikasi</h1>
                 <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
                   Kelola penghargaan lomba, kejuaraan, dan sertifikasi industri untuk verifikasi profil & Living CV.
                 </p>
@@ -1583,7 +1478,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95"
               >
                 <Plus className="w-4 h-4 text-white" />
-                <span>+ Tambah Prestasi</span>
+                <span>Tambah Prestasi</span>
               </button>
             </div>
 
@@ -1609,7 +1504,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               {[
                 { id: 'all', label: 'Semua Status', count: studentPrestasi.length },
                 { id: 'approved', label: 'Terverifikasi', count: studentPrestasi.filter(a => a.status === 'approved').length },
-                { id: 'in_review', label: 'Menunggu Konfirmasi Guru', count: studentPrestasi.filter(a => a.status === 'in_review').length }
+                { id: 'in_review', label: 'Menunggu validasi', count: studentPrestasi.filter(a => a.status === 'in_review').length },
+                { id: 'needs_revision', label: 'Perlu revisi', count: studentPrestasi.filter(a => a.status === 'needs_revision').length }
               ].map((f) => (
                 <button
                   key={f.id}
@@ -1630,164 +1526,33 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               ))}
             </div>
 
-            {/* Table View Management Prestasi */}
-            <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-hidden">
-              {filteredPrestasi.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[760px]">
-                    <thead>
-                      <tr className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] font-extrabold text-zinc-600 uppercase tracking-wider">
-                        <th className="py-3.5 px-4">Prestasi & Penyelenggara</th>
-                        <th className="py-3.5 px-4">Kategori & Pembimbing</th>
-                        <th className="py-3.5 px-4">Tingkat Juara & Tanggal</th>
-                        <th className="py-3.5 px-4">Status Verifikasi</th>
-                        <th className="py-3.5 px-4 text-center">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-200/80 text-xs">
-                      {filteredPrestasi.map((ach) => {
-                        const isApproved = ach.status === 'approved';
-                        const certImg = ach.certImageUrl || (ach.certUrl?.startsWith('http') ? ach.certUrl : null) || 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=600';
-
-                        return (
-                          <tr key={ach.id} className="hover:bg-zinc-50/80 transition-colors group">
-                            {/* Prestasi & Penyelenggara */}
-                            <td className="py-3.5 px-4 max-w-xs">
-                              <div className="flex items-center gap-3">
-                                <img
-                                  src={certImg}
-                                  alt={ach.title}
-                                  className="w-14 h-10 object-cover rounded-lg border border-zinc-200/80 shrink-0 shadow-2xs"
-                                  onError={(e) => {
-                                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=600';
-                                  }}
-                                />
-                                <div className="min-w-0">
-                                  <h4 
-                                    onClick={() => setSelectedPrestasiForDetail(convertToPrestasiItem(ach))}
-                                    className="font-bold text-zinc-900 group-hover:text-[#E52535] cursor-pointer truncate text-xs sm:text-sm transition-colors"
-                                    title="Lihat Detail Prestasi"
-                                  >
-                                    {ach.title}
-                                  </h4>
-                                  <div className="flex items-center gap-2 mt-0.5 text-zinc-500 text-[11px] truncate">
-                                    <span>Penyelenggara: <strong className="text-zinc-700">{ach.organizer}</strong></span>
-                                    {ach.teamMembers && ach.teamMembers.length > 1 && (
-                                      <span className="inline-flex items-center gap-1 font-semibold text-[#E52535] bg-red-50 border border-red-200/60 px-1.5 py-0.2 rounded-full text-[10px]">
-                                        <Users className="w-2.5 h-2.5" />
-                                        <span>{ach.teamMembers.length} Siswa</span>
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Kategori & Pembimbing */}
-                            <td className="py-3.5 px-4">
-                              <div>
-                                <span className="inline-block bg-[#E52535] text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-                                  {ach.category || 'Rekayasa Perangkat Lunak'}
-                                </span>
-                                <p className="text-[11px] text-zinc-500 mt-1 flex items-center gap-1">
-                                  <User className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                                  <span>{ach.mentor || ach.verifiedBy || 'Bambang Sutrisno, S.T., M.Kom'}</span>
-                                </p>
-                              </div>
-                            </td>
-
-                            {/* Tingkat Juara & Tanggal */}
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              {(() => {
-                                const tingkat = normalizeTingkatJuara(ach.level || ach.badge);
-                                const badgeStyle = getTingkatJuaraBadgeStyle(tingkat);
-                                return (
-                                  <div className="flex flex-col items-start gap-1">
-                                    <span className={`inline-flex items-center gap-1 font-bold text-[11px] px-2.5 py-0.5 rounded-full border ${badgeStyle}`}>
-                                      <Award className="w-3 h-3 shrink-0" />
-                                      <span>Tingkat {tingkat}</span>
-                                    </span>
-                                    <p className="font-semibold text-xs text-zinc-800">{ach.date || `Tahun ${ach.year || '2024'}`}</p>
-                                    {ach.tags && ach.tags.length > 0 && (
-                                      <div className="flex items-center gap-1 mt-0.5 flex-wrap max-w-[200px]">
-                                        {ach.tags.slice(0, 2).map((t, idx) => (
-                                          <span key={idx} className="text-[10px] text-zinc-500 font-mono">
-                                            {t}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })()}
-                            </td>
-
-                            {/* Status Verifikasi */}
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              {isApproved ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-emerald-50 text-emerald-800 border-emerald-200">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                  Terverifikasi
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-[#FEF0C7] text-[#DC6803] border-[#FEDF89]">
-                                  <Clock className="w-3.5 h-3.5 text-[#DC6803]" />
-                                  Menunggu Konfirmasi
-                                </span>
-                              )}
-                            </td>
-
-                            {/* Aksi */}
-                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {/* Tombol Edit */}
-                                <button
-                                  onClick={() => handleOpenEditAchievement(ach)}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-zinc-100 hover:bg-[#E52535] hover:text-white text-zinc-800 text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-2xs"
-                                  title="Sunting Prestasi"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                  <span>Edit</span>
-                                </button>
-
-
-                                {/* Tombol Hapus */}
-                                <button
-                                  onClick={() => handleDeleteAchievement(ach.id, ach.title)}
-                                  className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Hapus Prestasi"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+            {/* Compact rows: prestasi, status (+ catatan revisi), tanggal, menu aksi */}
+            {filteredPrestasi.length > 0 ? (
+              <WorkspaceItemList
+                items={filteredPrestasi.map((ach) => ({
+                  id: ach.id,
+                  title: ach.title,
+                  subtitle: [normalizeTingkatJuara(ach.level || ach.badge), ach.organizer].filter(Boolean).join(' • '),
+                  thumbnailUrl: ach.certImageUrl || (ach.certUrl?.startsWith('http') ? ach.certUrl : undefined),
+                  status: (ach.status || 'in_review') as 'approved' | 'in_review' | 'needs_revision',
+                  revisionNotes: ach.revisionNotes,
+                  date: ach.date || ach.year,
+                  onOpen: () => setSelectedPrestasiForDetail(convertToPrestasiItem(ach)),
+                  actions: [
+                    { label: 'Lihat detail', onClick: () => setSelectedPrestasiForDetail(convertToPrestasiItem(ach)) },
+                    { label: 'Edit', onClick: () => handleOpenEditAchievement(ach) },
+                    { label: 'Hapus', danger: true, onClick: () => handleDeleteAchievement(ach.id, ach.title) }
+                  ]
+                }))}
+              />
+            ) : (
+              <div className="py-14 flex flex-col items-center text-center bg-white rounded-2xl border border-zinc-200">
+                <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mb-4">
+                  <PixelFolderIcon className="w-7 h-7 text-[#E52535]" />
                 </div>
-              ) : (
-                <div className="p-12 text-center">
-                  <div className="w-12 h-12 rounded-full bg-red-50 text-[#E52535] flex items-center justify-center mx-auto mb-3">
-                    <Trophy className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-base font-bold text-zinc-900">Belum Ada Prestasi pada Filter Ini</h3>
-                  <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-                    Klik tombol di bawah untuk menambahkan penghargaan lomba, kejuaraan, atau sertifikasi industri ke portofolio DTP Anda.
-                  </p>
-                  <button
-                    onClick={handleOpenAddAchievement}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    + Tambah Prestasi Baru
-                  </button>
-                </div>
-              )}
-            </div>
-
-
+                <p className="text-sm font-semibold text-zinc-900">Belum ada prestasi pada status ini.</p>
+              </div>
+            )}
 
           </div>
         )}
