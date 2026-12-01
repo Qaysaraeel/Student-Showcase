@@ -23,7 +23,7 @@ import {
 import { Major, ProjectCategory, TeamMember, UserProfile } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
-import { INITIAL_USERS } from '../data/mockSeed';
+import { useStudents } from '../context/useStudents';
 import { NavPageTab } from './Navbar';
 
 interface ProjectSubmissionPageProps {
@@ -89,7 +89,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
   // 7. Team Members
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([
     {
-      id: 'tm_owner',
+      id: activePersona.uid, // team members are keyed by account uid so profiles can count them
       name: activePersona.displayName,
       studentId: activePersona.studentId || '541221045',
       role: activePersona.major || 'SIJA',
@@ -104,7 +104,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Available registered students
-  const registeredStudents = (INITIAL_USERS || []).filter(u => u.role === 'siswa');
+  const registeredStudents = useStudents();
 
   const filteredStudentResults = registeredStudents.filter(s => {
     if (!studentSearchQuery.trim()) return true;
@@ -134,7 +134,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
     const memberBatch = selectedStudent.batch || selectedStudent.classGrade || 'Angkatan 6';
 
     const newMember: TeamMember = {
-      id: 'tm_' + Date.now(),
+      id: selectedStudent.uid,
       name: selectedStudent.displayName,
       studentId: selectedStudent.studentId || '541221' + Math.floor(100 + Math.random() * 899),
       role: memberMajor,

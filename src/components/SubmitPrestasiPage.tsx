@@ -22,7 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import { NavPageTab } from './Navbar';
 import { AchievementItem, TingkatJuara, TINGKAT_JUARA_LEVELS } from './StudentWorkspace';
 import { TeamMember, UserProfile } from '../types';
-import { INITIAL_USERS } from '../data/mockSeed';
+import { useStudents } from '../context/useStudents';
 
 interface SubmitPrestasiPageProps {
   initialAchievement?: AchievementItem | null;
@@ -100,7 +100,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
     }
     return [
       {
-        id: 'tm_owner',
+        id: initialAchievement?.authorId || activePersona.uid, // keyed by account uid
         name: initialAchievement?.authorName || activePersona.displayName,
         studentId: activePersona.studentId || '541221045',
         role: activePersona.major || 'SIJA',
@@ -116,7 +116,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Available registered students
-  const registeredStudents = (INITIAL_USERS || []).filter(u => u.role === 'siswa');
+  const registeredStudents = useStudents();
 
   const filteredStudentResults = registeredStudents.filter(s => {
     if (!studentSearchQuery.trim()) return true;
@@ -146,7 +146,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
     const memberBatch = selectedStudent.batch || selectedStudent.classGrade || 'Angkatan 6';
 
     const newMember: TeamMember = {
-      id: 'tm_' + Date.now(),
+      id: selectedStudent.uid,
       name: selectedStudent.displayName,
       studentId: selectedStudent.studentId || '541221' + Math.floor(100 + Math.random() * 899),
       role: memberMajor,

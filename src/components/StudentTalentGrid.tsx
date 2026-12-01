@@ -777,12 +777,12 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
           {filteredStudents.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
               {filteredStudents.map((student) => {
-                const studentApprovedProjects = projects.filter(
-                  p => (p.authorId === student.uid || p.teamMembers?.some(tm => tm.name.toLowerCase() === student.displayName.toLowerCase())) && p.status === 'approved'
-                );
-                const projectCount = Math.max(studentApprovedProjects.length || 0, student.projectsCount || 0, 2);
-                const dtpCategory = student.specialization || (student.skills && student.skills[0]) || 'Software Developer';
-                const batchOrClass = student.batch || student.classGrade || 'Angkatan 6';
+                // Real count: approved projects this student authored or is a team member of (by uid).
+                const projectCount = projects.filter(
+                  p => p.status === 'approved' && (p.authorId === student.uid || p.teamMembers?.some(tm => tm.id === student.uid))
+                ).length;
+                const dtpCategory = student.specialization || '';
+                const batchOrClass = student.batch || '';
 
                 return (
                   <div
@@ -811,16 +811,24 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                             </h3>
                             {/* DTP - Jurusan - Angkatan Badge Row (Matching Student Profile Page) */}
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-zinc-700 mt-1">
-                              <span className="text-zinc-950 font-bold truncate max-w-[130px] sm:max-w-[160px]">
-                                {dtpCategory}
-                              </span>
-                              <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
-                              <span className="px-2 py-0.5 text-[10px] font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wider shrink-0 shadow-2xs">
-                                {student.major}
-                              </span>
-                              <span className="px-2 py-0.5 text-[10px] font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80 shrink-0">
-                                {batchOrClass}
-                              </span>
+                              {dtpCategory && (
+                                <>
+                                  <span className="text-zinc-950 font-bold truncate max-w-[130px] sm:max-w-[160px]">
+                                    {dtpCategory}
+                                  </span>
+                                  <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
+                                </>
+                              )}
+                              {student.major && (
+                                <span className="px-2 py-0.5 text-[10px] font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wider shrink-0 shadow-2xs">
+                                  {student.major}
+                                </span>
+                              )}
+                              {batchOrClass && (
+                                <span className="px-2 py-0.5 text-[10px] font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80 shrink-0">
+                                  {batchOrClass}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

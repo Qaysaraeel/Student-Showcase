@@ -23,7 +23,7 @@ import {
 import { Major, Project, ProjectCategory, TeamMember, UserProfile } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
-import { INITIAL_USERS } from '../data/mockSeed';
+import { useStudents } from '../context/useStudents';
 import { NavPageTab } from './Navbar';
 
 interface EditProjectPageProps {
@@ -99,7 +99,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
     }
     return [
       {
-        id: 'tm_owner',
+        id: project.authorId || activePersona.uid, // keyed by account uid
         name: project.authorName || activePersona.displayName,
         studentId: project.authorStudentId || activePersona.studentId || '541221045',
         role: project.major || activePersona.major || 'SIJA',
@@ -114,7 +114,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
   const [selectedStudent, setSelectedStudent] = useState<UserProfile | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  const registeredStudents = (INITIAL_USERS || []).filter(u => u.role === 'siswa');
+  const registeredStudents = useStudents();
 
   const filteredStudentResults = registeredStudents.filter(s => {
     if (!studentSearchQuery.trim()) return true;
@@ -144,7 +144,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
     const memberBatch = selectedStudent.batch || selectedStudent.classGrade || 'Angkatan 6';
 
     const newMember: TeamMember = {
-      id: 'tm_' + Date.now(),
+      id: selectedStudent.uid,
       name: selectedStudent.displayName,
       studentId: selectedStudent.studentId || '541221' + Math.floor(100 + Math.random() * 899),
       role: memberMajor,
