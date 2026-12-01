@@ -198,6 +198,13 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
 
 
   // Filtered students for dedicated directory page (isHomepagePreview === false) based on Jurusan, Angkatan, 9 DTP Categories, & Search
+  // Angkatan options come from the data, sorted by number (no hardcoded list).
+  const batchOptions = useMemo(
+    () => [...new Set(studentsList.map(st => st.batch).filter((b): b is string => !!b))]
+      .sort((a, b) => (parseInt(a.replace(/\D/g, '')) || 0) - (parseInt(b.replace(/\D/g, '')) || 0)),
+    [studentsList]
+  );
+
   const filteredStudents = useMemo(() => {
     return studentsList.filter(s => {
       // 1. Major Filter (SIJA / TJAT)
@@ -206,42 +213,9 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
         matchMajor = s.major?.toUpperCase() === selectedMajor.toUpperCase();
       }
 
-      // 2. Batch Filter (Angkatan 6 - 9)
-      let matchBatch = true;
-      if (selectedBatch !== 'Semua') {
-        const studentBatchText = `${s.batch || ''} ${s.classGrade || ''}`.toLowerCase();
-        const batchNum = selectedBatch.replace(/\D/g, ''); // Extract '6', '7', '8', '9'
-        matchBatch = studentBatchText.includes(selectedBatch.toLowerCase()) || 
-                     (batchNum ? studentBatchText.includes(batchNum) : false);
-      }
-
-      // 3. 9 DTP Categories Filter
-      let matchCategory = true;
-      if (selectedDtpCategory !== 'Semua') {
-        const cat = selectedDtpCategory;
-        const spec = (s.specialization || '').toLowerCase();
-        const skills = (s.skills || []).map(sk => sk.toLowerCase());
-
-        if (cat === 'Software Developer') {
-          matchCategory = spec.includes('software') || spec.includes('web') || spec.includes('mobile') || skills.some(sk => sk.includes('react') || sk.includes('node') || sk.includes('web') || sk.includes('mobile') || sk.includes('developer'));
-        } else if (cat === 'Internet of Things') {
-          matchCategory = spec.includes('iot') || spec.includes('internet of things') || skills.some(sk => sk.includes('iot') || sk.includes('arduino') || sk.includes('esp32') || sk.includes('sensor'));
-        } else if (cat === 'Digital Marketing') {
-          matchCategory = spec.includes('marketing') || spec.includes('seo') || skills.some(sk => sk.includes('marketing') || sk.includes('seo') || sk.includes('ads'));
-        } else if (cat === 'Visual Communication Designer') {
-          matchCategory = spec.includes('visual') || spec.includes('ui/ux') || spec.includes('design') || skills.some(sk => sk.includes('ui/ux') || sk.includes('figma') || sk.includes('design'));
-        } else if (cat === 'Artificial Intelligence') {
-          matchCategory = spec.includes('ai') || spec.includes('artificial') || skills.some(sk => sk.includes('ai') || sk.includes('python') || sk.includes('machine learning'));
-        } else if (cat === 'Cloud Engineer') {
-          matchCategory = spec.includes('cloud') || spec.includes('devops') || skills.some(sk => sk.includes('cloud') || sk.includes('aws') || sk.includes('docker'));
-        } else if (cat === 'Cyber Security') {
-          matchCategory = spec.includes('security') || spec.includes('cyber') || skills.some(sk => sk.includes('security') || sk.includes('pentest') || sk.includes('linux'));
-        } else if (cat === 'System Administrator') {
-          matchCategory = spec.includes('system') || spec.includes('admin') || skills.some(sk => sk.includes('sysadmin') || sk.includes('linux') || sk.includes('server'));
-        } else if (cat === 'Network Infrastructure') {
-          matchCategory = spec.includes('network') || spec.includes('infrastructure') || s.major === 'TJAT' || skills.some(sk => sk.includes('network') || sk.includes('mikrotik') || sk.includes('cisco'));
-        }
-      }
+      // 2. Angkatan and 3. DTP: exact match on the profile fields set by admin
+      const matchBatch = selectedBatch === 'Semua' || s.batch === selectedBatch;
+      const matchCategory = selectedDtpCategory === 'Semua' || s.specialization === selectedDtpCategory;
 
       // 4. Text Search
       const q = searchQuery.toLowerCase().trim();
@@ -745,10 +719,9 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                 className="h-11 sm:h-12 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-[#E52535]/10 shadow-xs cursor-pointer transition-all hover:border-zinc-300"
               >
                 <option value="Semua">Semua Angkatan</option>
-                <option value="Angkatan 6">Angkatan 6</option>
-                <option value="Angkatan 7">Angkatan 7</option>
-                <option value="Angkatan 8">Angkatan 8</option>
-                <option value="Angkatan 9">Angkatan 9</option>
+                {batchOptions.map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
               </select>
             </div>
           </div>
