@@ -10,6 +10,16 @@ interface PopularProjectsSectionProps {
   onOpenAuthorProfile?: (authorId: string) => void;
 }
 
+// Author photo, or the name's initial when the project has none (avoids a broken image).
+const AuthorAvatar: React.FC<{ src?: string; name: string; className: string }> = ({ src, name, className }) =>
+  src ? (
+    <img src={src} alt={name} className={className} />
+  ) : (
+    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-[#E52535] text-white text-xs font-bold`}>
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+
 export interface PopularCardData {
   id: string;
   badge: string;
@@ -54,11 +64,12 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
   const popularCards: PopularCardData[] = React.useMemo(() => {
     return (projects || [])
       .filter(p => p.status === 'approved')
-      .sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0))
+      // Most liked first; ties (e.g. no likes yet) fall back to newest.
+      .sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0) || (b.createdAt || '').localeCompare(a.createdAt || ''))
       .slice(0, 3)
       .map(p => ({
         id: p.id,
-        badge: p.category ? p.category.split(' ')[0] : '',
+        badge: p.category || '',
         category: p.major,
         title: p.title,
         description: p.tagline || p.description || '',
@@ -161,7 +172,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-8 sm:mb-10">
           <div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] font-extrabold text-white tracking-tight leading-tight">
-              Proyek Terpopuler Minggu Ini
+              Proyek Terpopuler
             </h2>
           </div>
 
@@ -256,9 +267,9 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                       }
                     }}
                   >
-                    <img
+                    <AuthorAvatar
                       src={featuredCard.authorAvatar}
-                      alt={featuredCard.authorName}
+                      name={featuredCard.authorName}
                       className="w-9 h-9 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-[#E52535] transition-all"
                     />
                     <div>
@@ -366,9 +377,9 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                       }
                     }}
                   >
-                    <img
+                    <AuthorAvatar
                       src={rightCard1.authorAvatar}
-                      alt={rightCard1.authorName}
+                      name={rightCard1.authorName}
                       className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-[#E52535] transition-all"
                     />
                     <div>
@@ -467,9 +478,9 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                       }
                     }}
                   >
-                    <img
+                    <AuthorAvatar
                       src={rightCard2.authorAvatar}
-                      alt={rightCard2.authorName}
+                      name={rightCard2.authorName}
                       className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-[#E52535] transition-all"
                     />
                     <div>
@@ -548,9 +559,9 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
 
               {/* Uploader Card inside Modal */}
               <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-2xl border border-zinc-200/80 mb-5">
-                <img
+                <AuthorAvatar
                   src={selectedModalItem.authorAvatar}
-                  alt={selectedModalItem.authorName}
+                  name={selectedModalItem.authorName}
                   className="w-10 h-10 rounded-full object-cover border border-zinc-200 shadow-xs"
                 />
                 <div>
