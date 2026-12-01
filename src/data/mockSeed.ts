@@ -5,7 +5,7 @@ import { Project, UserProfile } from '../types';
 export const SAMPLE_PASSWORD = 'skomda-dev-123';
 export const ADMIN_SAMPLE_EMAIL = 'admin.demo@smktelkom-sda.sch.id';
 
-export const SHOW_SEED = import.meta.env?.DEV ?? false; // `?.`: also imported by the Node seed script
+export const SHOW_SEED = (import.meta.env?.DEV ?? false) && import.meta.env?.VITE_USE_EMULATOR !== 'true'; // `?.`: also imported by the Node seed script
 
 export const INITIAL_USERS: UserProfile[] = [
   {

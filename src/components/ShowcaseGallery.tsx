@@ -101,12 +101,7 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
     });
 
     // Helper to calculate project likes count
-    const getProjectLikes = (p: Project) => {
-      if (p.likesCount !== undefined) return p.likesCount;
-      return Math.abs(
-        (p.id || 'proj').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
-      ) % 42 + 18;
-    };
+    const getProjectLikes = (p: Project) => p.likesCount ?? 0;
 
     // Sort by 'terbaru' or 'terpopuler'
     return [...list].sort((a, b) => {

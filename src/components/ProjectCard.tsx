@@ -19,12 +19,8 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   onSelect,
   onOpenAuthorProfile
 }) => {
-  // Derive initial likes count (from project prop or stable deterministic default based on project.id)
-  const initialLikes = project.likesCount ?? (
-    Math.abs(
-      (project.id || 'proj').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
-    ) % 42 + 18
-  );
+  // Real like count only; no invented default.
+  const initialLikes = project.likesCount ?? 0;
 
   const [likes, setLikes] = useState<number>(initialLikes);
   const [isLiked, setIsLiked] = useState<boolean>(false);
