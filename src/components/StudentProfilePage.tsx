@@ -218,43 +218,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-20 sm:pt-24">
           <div className="relative h-56 sm:h-72 lg:h-80 w-full rounded-[28px] sm:rounded-[36px] bg-[#F4F4F5] overflow-hidden border border-zinc-200/80 shadow-xs group">
             
-            {/* Customizable Banner Image Asset per student */}
-            {profileData.bannerUrl ? (
-              <img 
-                src={profileData.bannerUrl} 
-                alt={`${profileData.displayName} Banner`}
-                className="w-full h-full object-cover select-none transition-transform duration-500 group-hover:scale-101"
-              />
-            ) : (
-              <div className="relative w-full h-full flex items-center justify-center bg-gradient-to-r from-zinc-100 via-zinc-200 to-zinc-100">
-                {/* Concentric Geometric Optical Line Pattern matching Figma */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-60">
-                  <svg className="w-full h-full max-h-[320px]" viewBox="0 0 800 320" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M400 30 L750 290 H50 Z" stroke="#71717A" strokeWidth="2.5" />
-                    <path d="M400 50 L710 290 H90 Z" stroke="#71717A" strokeWidth="2" />
-                    <path d="M400 70 L670 290 H130 Z" stroke="#71717A" strokeWidth="2" />
-                    <path d="M400 90 L630 290 H170 Z" stroke="#71717A" strokeWidth="1.5" />
-                    <path d="M400 110 L590 290 H210 Z" stroke="#71717A" strokeWidth="1.5" />
-                    <path d="M400 130 L550 290 H250 Z" stroke="#71717A" strokeWidth="1.5" />
-                    <path d="M400 150 L510 290 H290 Z" stroke="#71717A" strokeWidth="1" />
-                    <path d="M400 170 L470 290 H330 Z" stroke="#71717A" strokeWidth="1" />
-                    <path d="M400 190 L430 290 H370 Z" stroke="#71717A" strokeWidth="1" />
-                  </svg>
-                </div>
-              </div>
-            )}
-
-            {/* Stepped red pixel decoration bar on top */}
-            <div className="absolute top-0 inset-x-0 h-2 bg-[#E52535]" />
-
-            {/* Stepped pixel graphic overlay at banner bottom */}
-            <div className="absolute bottom-0 inset-x-0 h-4 pointer-events-none select-none opacity-40">
-              <img 
-                src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-                alt="" 
-                className="w-full h-full object-cover object-bottom"
-              />
-            </div>
+            {/* Full banner image: the student's own, or the school photo as default (no decorative overlays) */}
+            <img
+              src={profileData.bannerUrl || '/assets/aistudio/magnific__bisakah-kamu-perluas-image-sekolah-smk-telkom-sido__54962_2_e370344b.png'}
+              alt={`${profileData.displayName} Banner`}
+              className="w-full h-full object-cover select-none transition-transform duration-500 group-hover:scale-101"
+            />
           </div>
         </div>
 
