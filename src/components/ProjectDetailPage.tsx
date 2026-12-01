@@ -75,6 +75,10 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
     .filter((st): st is NonNullable<typeof st> => !!st);
 
   const author = students.find((st) => st.uid === project.authorId);
+  // Author first, then the other registered team members (no duplicates).
+  const collaborators = [author, ...teamStudents].filter(
+    (st, i, arr): st is NonNullable<typeof st> => !!st && arr.findIndex((x) => x?.uid === st.uid) === i
+  );
 
   const handleLikeToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -134,7 +138,43 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
           {/* 1. TOP AUTHOR HEADER BAR */}
           <div className="pb-5 border-b border-zinc-100 flex flex-wrap items-center justify-between gap-4 bg-white">
           
-          {/* Author Info Lockup (Clickable to view student profile) */}
+          {/* Author lockup: one student, or a collaboration of every registered team member */}
+          {collaborators.length > 1 ? (
+            <div className="flex items-center gap-3.5">
+              <div className="flex -space-x-2.5 shrink-0">
+                {collaborators.map((st) => (
+                  <button
+                    type="button"
+                    key={st.uid}
+                    onClick={() => onOpenAuthorProfile?.(st.uid)}
+                    title={`Lihat profil ${st.displayName}`}
+                    className="w-11 h-11 rounded-full ring-2 ring-white overflow-hidden bg-[#E52535] text-white font-bold flex items-center justify-center cursor-pointer hover:z-10 hover:ring-[#E52535] transition-all"
+                  >
+                    {st.avatarUrl ? (
+                      <img src={st.avatarUrl} alt={st.displayName} className="w-full h-full object-cover" />
+                    ) : (
+                      st.displayName.charAt(0).toUpperCase()
+                    )}
+                  </button>
+                ))}
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-base text-zinc-900 leading-snug">
+                  {collaborators.map((st, i) => (
+                    <React.Fragment key={st.uid}>
+                      {i > 0 && (i === collaborators.length - 1 ? ' & ' : ', ')}
+                      <button type="button" onClick={() => onOpenAuthorProfile?.(st.uid)} className="hover:text-[#E52535] transition-colors cursor-pointer">
+                        {st.displayName}
+                      </button>
+                    </React.Fragment>
+                  ))}
+                </h3>
+                <div className="text-xs text-zinc-500 font-medium mt-1">
+                  Kolaborasi {collaborators.length} siswa{project.major ? ` • ${project.major}` : ''}
+                </div>
+              </div>
+            </div>
+          ) : (
           <div 
             onClick={() => onOpenAuthorProfile && onOpenAuthorProfile(project.authorId)}
             className={`flex items-center gap-3.5 ${onOpenAuthorProfile ? 'cursor-pointer group' : ''}`}
@@ -153,6 +193,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               </div>
             </div>
           </div>
+          )}
 
           {/* Action Buttons Row */}
           <div className="flex items-center gap-2.5">
