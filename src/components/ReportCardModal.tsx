@@ -130,7 +130,6 @@ export const ReportCardModal: React.FC<ReportCardModalProps> = ({ project, onClo
               <div>
                 <span className="text-[#667085] text-[11px] font-medium">Ketua / Lead Siswa:</span>
                 <p className="font-bold text-[#101828] mt-0.5">{project.authorName}</p>
-                <p className="text-[10px] font-mono text-[#667085]">NISN: {project.authorStudentId || '541221045'}</p>
               </div>
               <div>
                 <span className="text-[#667085] text-[11px] font-medium">Guru Pembimbing / Asesor:</span>

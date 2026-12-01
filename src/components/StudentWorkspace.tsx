@@ -39,7 +39,8 @@ import {
   Camera,
   Hash,
   Tag,
-  X
+  X,
+  UserCircle,
 } from 'lucide-react';
 import { Project, ProjectStatus, UserProfile, TeamMember } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -818,7 +819,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         {/* 2. Center Navigation Icons */}
         <nav className="flex flex-col items-center gap-3">
           {[
-            { id: 'overview' as SidebarTab, label: 'Ringkasan Dashboard', icon: LayoutDashboard },
+            { id: 'overview' as SidebarTab, label: 'Profil Saya', icon: UserCircle },
             { id: 'projects' as SidebarTab, label: 'Proyek Saya', icon: FolderGit2 },
             { id: 'achievements' as SidebarTab, label: 'Prestasi & Sertifikasi', icon: Trophy }
           ].map((menu) => {
@@ -903,7 +904,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {[
-            { id: 'overview' as SidebarTab, icon: LayoutDashboard },
+            { id: 'overview' as SidebarTab, icon: UserCircle },
             { id: 'projects' as SidebarTab, icon: FolderGit2 },
             { id: 'achievements' as SidebarTab, icon: Trophy }
           ].map((m) => {
@@ -1034,41 +1035,12 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               
               {/* Top Hero Banner behind profile */}
               <div className="relative h-44 sm:h-60 lg:h-68 w-full rounded-[24px] sm:rounded-[32px] bg-[#F4F4F5] overflow-hidden border border-zinc-200/80 shadow-xs group">
-                {profileData.bannerUrl || customBanner ? (
-                  <img 
-                    src={profileData.bannerUrl || customBanner} 
-                    alt={`${profileData.displayName} Banner`}
-                    className="w-full h-full object-cover select-none transition-transform duration-500 group-hover:scale-101"
-                  />
-                ) : (
-                  <div className="relative w-full h-full flex items-center justify-center bg-gradient-to-r from-zinc-100 via-zinc-200 to-zinc-100">
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-60">
-                      <svg className="w-full h-full max-h-[320px]" viewBox="0 0 800 320" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M400 30 L750 290 H50 Z" stroke="#71717A" strokeWidth="2.5" />
-                        <path d="M400 50 L710 290 H90 Z" stroke="#71717A" strokeWidth="2" />
-                        <path d="M400 70 L670 290 H130 Z" stroke="#71717A" strokeWidth="2" />
-                        <path d="M400 90 L630 290 H170 Z" stroke="#71717A" strokeWidth="1.5" />
-                        <path d="M400 110 L590 290 H210 Z" stroke="#71717A" strokeWidth="1.5" />
-                        <path d="M400 130 L550 290 H250 Z" stroke="#71717A" strokeWidth="1.5" />
-                        <path d="M400 150 L510 290 H290 Z" stroke="#71717A" strokeWidth="1" />
-                        <path d="M400 170 L470 290 H330 Z" stroke="#71717A" strokeWidth="1" />
-                        <path d="M400 190 L430 290 H370 Z" stroke="#71717A" strokeWidth="1" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-
-                {/* Stepped red pixel decoration bar on top */}
-                <div className="absolute top-0 inset-x-0 h-2 bg-[#E52535]" />
-
-                {/* Stepped pixel graphic overlay at banner bottom */}
-                <div className="absolute bottom-0 inset-x-0 h-4 pointer-events-none select-none opacity-40">
-                  <img 
-                    src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-                    alt="" 
-                    className="w-full h-full object-cover object-bottom"
-                  />
-                </div>
+                {/* Full banner image: student's own or the school photo (no decorative overlays) */}
+                <img
+                  src={profileData.bannerUrl || customBanner || '/assets/aistudio/magnific__bisakah-kamu-perluas-image-sekolah-smk-telkom-sido__54962_2_e370344b.png'}
+                  alt={`${profileData.displayName} Banner`}
+                  className="w-full h-full object-cover select-none transition-transform duration-500 group-hover:scale-101"
+                />
               </div>
 
               {/* Avatar & Action Button Row (Overlapping Banner) */}
@@ -1125,9 +1097,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       </span>
                       <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80">
                         {profileData.batch}
-                      </span>
-                      <span className="inline-flex items-center px-2 py-0.5 text-xs font-mono font-bold text-zinc-600 bg-zinc-100 rounded-xs border border-zinc-200/80">
-                        NISN: {profileData.studentId}
                       </span>
                     </p>
 
@@ -1274,15 +1243,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </button>
                   </div>
 
-                  {subTab === 'prestasi' && (
-                    <button
-                      onClick={() => setIsAddAchModalOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
-                    >
-                      <Trophy className="w-4 h-4 text-white" />
-                      <span>+ Tambah Prestasi</span>
-                    </button>
-                  )}
                 </div>
 
               </div>
@@ -1879,7 +1839,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     {activePersona.displayName}
                   </h3>
                   <p className="text-xs font-mono text-zinc-500 mt-0.5">
-                    NISN: {activePersona.studentId || '541221045'} • {activePersona.major} ({activePersona.classGrade || 'XII SIJA 1'})
+                    {[activePersona.major, activePersona.batch].filter(Boolean).join(' • ')}
                   </p>
                   <button
                     type="button"

@@ -1,7 +1,6 @@
 import React from 'react';
 import { 
   X, 
-  Printer, 
   Download,
   ShieldCheck, 
   Mail, 
@@ -112,7 +111,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
             <div style="font-size: 12px; color: #344054; margin-top: 6px; line-height: 1.5;">${p.tagline || p.description?.substring(0, 150) || ''}</div>
           </div>
         `).join('')
-        : '<div style="border: 1px dashed #D0D5DD; border-radius: 12px; padding: 14px; color: #667085; font-size: 12px; text-align: center;">Portofolio proyek PjBL dalam proses kurasi asesor.</div>';
+        : '';
 
       const prestasiHTML = verifiedPrestasiList.length > 0 
         ? verifiedPrestasiList.map(a => `
@@ -122,7 +121,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
             <div style="font-size: 12px; color: #344054; margin-top: 6px;">Pembimbing: ${a.mentor || a.verifiedBy || 'Guru Pembimbing SMK Telkom Sidoarjo'}</div>
           </div>
         `).join('')
-        : '<div style="border: 1px dashed #D0D5DD; border-radius: 12px; padding: 14px; color: #667085; font-size: 12px; text-align: center;">Prestasi tersertifikasi resmi SKADA Hub.</div>';
+        : '';
 
       const skillsHTML = (user.skills || [])
         .map(s => `<span style="font-size: 11px; font-weight: 600; padding: 4px 10px; background: #FEF3F2; color: #E52535; border-radius: 6px; border: 1px solid #FECDCA; display: inline-block; margin-right: 6px; margin-bottom: 6px;">${s}</span>`)
@@ -213,13 +212,6 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
     }
   };
 
-  const handlePrint = () => {
-    try {
-      window.print();
-    } catch {
-      handleDownloadCVFile();
-    }
-  };
 
   const batchDisplay = user.batch || user.classGrade || 'Angkatan 6';
   const majorDisplay = user.major || 'SIJA';
@@ -263,14 +255,6 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
             >
               <Download className="w-4 h-4 text-white" />
               <span>Unduh CV</span>
-            </button>
-            <button
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200 text-xs font-semibold transition-all cursor-pointer shadow-2xs active:scale-95"
-              title="Cetak / Simpan sebagai PDF"
-            >
-              <Printer className="w-4 h-4 text-zinc-600" />
-              <span>Cetak / PDF</span>
             </button>
             <button onClick={onClose} className="p-2 rounded-xl text-[#667085] hover:text-[#101828] hover:bg-[#E4E7EC] transition-colors">
               <X className="w-5 h-5" />
@@ -549,15 +533,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                   );
                 })}
               </div>
-            ) : (
-              <div className="p-6 rounded-xl border border-dashed border-zinc-200 bg-zinc-50/70 text-center">
-                <Trophy className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
-                <p className="text-xs font-bold text-zinc-700">Belum Ada Prestasi Terverifikasi</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">
-                  Prestasi siswa yang telah disetujui oleh Asesor / Guru Pembimbing akan otomatis muncul di bagian ini.
-                </p>
-              </div>
-            )}
+            ) : null}
           </div>
 
           {/* Education Timeline */}

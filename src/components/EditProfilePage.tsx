@@ -165,7 +165,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
       specialization: specialization.trim() || 'Software Developer',
       major: major.trim() || 'SIJA',
       batch: batch.trim() || 'Angkatan 6',
-      studentId: studentId.trim() || '541221045',
+      studentId: studentId.trim(),
       bio: bio.trim(),
       skills: skills.length > 0 ? skills : ['TypeScript', 'React', 'Tailwind CSS'],
       avatarUrl: avatarUrl.trim(),
@@ -584,22 +584,6 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               onChange={(e) => setBatch(e.target.value)}
               placeholder="Contoh: Angkatan 6 / XII SIJA 1"
               className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] font-medium"
-            />
-          </div>
-
-          <div className="border-t border-zinc-200" />
-
-          {/* NISN */}
-          <div>
-            <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
-              NISN (Nomor Induk Siswa Nasional / ID Siswa)
-            </label>
-            <input
-              type="text"
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              placeholder="Contoh: 541221045"
-              className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] font-mono"
             />
           </div>
 

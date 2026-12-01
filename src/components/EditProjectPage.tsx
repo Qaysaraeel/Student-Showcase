@@ -542,9 +542,6 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-extrabold text-zinc-900 text-xs sm:text-sm">{member.name}</span>
-                        <span className="font-mono text-[10px] bg-zinc-200/80 px-2 py-0.5 rounded text-zinc-700 font-bold">
-                          NISN: {member.studentId}
-                        </span>
                         <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-red-50 text-[#E52535] border border-red-200">
                           {member.role} ({member.contribution})
                         </span>
@@ -610,9 +607,6 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                               <div>
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-extrabold text-zinc-900">{student.displayName}</span>
-                                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-600 font-bold">
-                                    NISN: {student.studentId}
-                                  </span>
                                 </div>
                                 <div className="text-[10px] text-zinc-500 font-medium flex items-center gap-2 mt-0.5">
                                   <span>Jurusan: {student.major || 'SIJA'}</span>
@@ -661,9 +655,6 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                         </span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap mt-1">
-                        <span className="text-[10px] font-mono font-bold bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded">
-                          NISN: {selectedStudent.studentId}
-                        </span>
                         <span className="text-[10px] font-bold text-[#E52535] bg-red-100 px-2 py-0.5 rounded">
                           Jurusan: {selectedStudent.major || 'SIJA'}
                         </span>

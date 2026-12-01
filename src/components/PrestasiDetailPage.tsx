@@ -360,10 +360,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                       <span className="text-zinc-300">•</span>
                       <span className="text-zinc-700 font-medium">{member.role || getMajor(prestasi.authorClass)}</span>
                       {member.studentId && (
-                        <>
-                          <span className="text-zinc-300">•</span>
-                          <span className="font-mono text-[11px] text-zinc-400">NISN: {member.studentId}</span>
-                        </>
+                        null
                       )}
                     </div>
                   </div>
