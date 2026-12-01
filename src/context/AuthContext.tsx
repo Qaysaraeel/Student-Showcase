@@ -22,7 +22,6 @@ interface AuthContextType {
   activeRole: Role;
   setActiveRole: (role: Role) => void;
   signInWithGoogle: () => Promise<void>;
-  loginWithCredentials: (identifier: string, password?: string, preferredRole?: Role) => Promise<{ success: boolean; error?: string }>;
   loginAsUser: (user: UserProfile) => void;
   signOut: () => Promise<void>;
   isLoading: boolean;
@@ -86,9 +85,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setActiveRole(data.role);
           } else {
             // New user registered with Google
+            // Self-registration is always 'siswa'; other roles are granted by admin (see firestore.rules).
             const isAdmin = user.email === 'qaysaraqeel71@gmail.com';
-            const isGuru = user.email?.includes('guru') || false;
-            const newRole: Role = isAdmin ? 'admin' : (isGuru ? 'guru' : 'siswa');
+            const newRole: Role = isAdmin ? 'admin' : 'siswa';
 
             const newProfile: UserProfile = {
               uid: user.uid,
@@ -141,104 +140,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
         return;
       }
-      
-      console.warn('Google Sign-in failed or restricted in preview environment, initializing fallback user session:', error);
-
-      // Fallback demo user sign-in for preview/iframe environments when Google OAuth popup is blocked or encounters network-request-failed
-      const mockUser: any = {
-        uid: 'demo_user_qaysar',
-        email: 'qaysaraqeel71@gmail.com',
-        displayName: 'Qaysar Aqeel',
-        photoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-        emailVerified: true
-      };
-      setCurrentUser(mockUser);
-
-      const demoProfile: UserProfile = {
-        uid: 'demo_user_qaysar',
-        email: 'qaysaraqeel71@gmail.com',
-        displayName: 'Qaysar Aqeel',
-        role: 'admin',
-        major: 'SIJA',
-        studentId: '541221001',
-        classGrade: 'XII SIJA 1',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-        bio: 'Administrator Kurasi Showcase SMK Telkom Sidoarjo.',
-        skills: ['Cloud Architecture', 'React', 'Firebase', 'System Administration'],
-        projectsCount: 3,
-        verifiedBadgesCount: 5,
-        createdAt: new Date().toISOString()
-      };
-      setUserProfile(demoProfile);
-      setActiveRole('admin');
-    }
-  };
-
-  const loginWithCredentials = async (
-    identifier: string, 
-    _password?: string, 
-    preferredRole?: Role
-  ): Promise<{ success: boolean; error?: string }> => {
-    setIsLoading(true);
-    try {
-      const cleanId = identifier.trim().toLowerCase();
-      // Match from INITIAL_USERS by email, studentId, teacherNip, or name
-      const matched = INITIAL_USERS.find(u => 
-        u.email.toLowerCase() === cleanId ||
-        (u.studentId && u.studentId.toLowerCase() === cleanId) ||
-        (u.teacherNip && u.teacherNip.toLowerCase() === cleanId) ||
-        u.displayName.toLowerCase().includes(cleanId)
-      ) || (preferredRole ? INITIAL_USERS.find(u => u.role === preferredRole) : null);
-
-      if (matched) {
-        const mockFirebaseUser: any = {
-          uid: matched.uid,
-          email: matched.email,
-          displayName: matched.displayName,
-          photoURL: matched.avatarUrl,
-          emailVerified: true
-        };
-        setCurrentUser(mockFirebaseUser);
-        setUserProfile(matched);
-        setActiveRole(matched.role);
-        setActivePersona(matched);
-        setIsLoading(false);
-        return { success: true };
-      }
-
-      // If no exact user found but valid email format, create session
-      if (cleanId.includes('@')) {
-        const role: Role = cleanId.includes('guru') ? 'guru' : (cleanId.includes('admin') ? 'admin' : (preferredRole || 'siswa'));
-        const dynamicUser: UserProfile = {
-          uid: 'user_' + Date.now(),
-          email: identifier.trim(),
-          displayName: identifier.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-          role,
-          major: 'SIJA',
-          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-          skills: ['Pengembangan Web', 'Sistem Digital'],
-          createdAt: new Date().toISOString()
-        };
-        const mockFirebaseUser: any = {
-          uid: dynamicUser.uid,
-          email: dynamicUser.email,
-          displayName: dynamicUser.displayName,
-          photoURL: dynamicUser.avatarUrl,
-          emailVerified: true
-        };
-        setCurrentUser(mockFirebaseUser);
-        setUserProfile(dynamicUser);
-        setActiveRole(role);
-        setActivePersona(dynamicUser);
-        setIsLoading(false);
-        return { success: true };
-      }
-
-      setIsLoading(false);
-      return { success: false, error: 'Email, NISN, atau NIP tidak ditemukan dalam sistem.' };
-    } catch (err: any) {
-      setIsLoading(false);
-      return { success: false, error: err?.message || 'Gagal masuk. Silakan coba lagi.' };
+      throw error;
     }
   };
 
@@ -277,7 +179,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         activeRole,
         setActiveRole,
         signInWithGoogle,
-        loginWithCredentials,
         loginAsUser,
         signOut,
         isLoading,

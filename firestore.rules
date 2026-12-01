@@ -1,33 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // shortcut: bootstrap admin by email until roles are imported by admin (MVP P0 auth step)
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.email == 'qaysaraqeel71@gmail.com' ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+        (request.auth.token.email == 'qaysaraqeel71@gmail.com' && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && userRole() == 'admin')
       );
     }
 
     function isTeacher() {
       return isSignedIn() && (
         isAdmin() ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'guru')
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && userRole() == 'guru')
       );
     }
-    
-    function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+
+    // Fields only a teacher/admin may set on projects.
+    function projectReviewFields() {
+      return ['status', 'assessment', 'isFeatured', 'isHeroShowcase', 'verifiedAt',
+              'verificationBadgeNumber', 'revisionNotes', 'authorId'];
+    }
+
+    // Fields only a teacher/admin may set on achievements.
+    function achievementReviewFields() {
+      return ['status', 'verifiedBy', 'mentorNotes', 'revisionNotes', 'authorId'];
+    }
+
+    // Author may leave status as-is or (re)submit it for review, never approve it.
+    function authorStatusOk() {
+      return request.resource.data.status == resource.data.status
+        || request.resource.data.status == 'in_review';
     }
 
     // Default deny catch-all
@@ -37,35 +53,56 @@ service cloud.firestore {
 
     // Connection testing doc
     match /test/connection {
-      allow read, write: if true;
+      allow read: if true;
     }
 
     // Users Collection (Public student & teacher profiles)
     match /users/{userId} {
       allow read: if true;
-      allow create, update: if isOwner(userId) || isAdmin();
+      // Self-registration is always 'siswa'; roles are granted by admin only.
+      allow create: if isAdmin() || (isOwner(userId) && request.resource.data.role == 'siswa');
+      allow update: if isAdmin() || (isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid']));
       allow delete: if isAdmin();
     }
 
     // Projects Collection (Public showcase portfolio)
     match /projects/{projectId} {
       allow read: if true;
-      allow create: if isSignedIn() || true;
-      allow update: if isSignedIn() || true;
-      allow delete: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow create: if isTeacher() || (isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.status == 'in_review'
+        && request.resource.data.isFeatured == false
+        && request.resource.data.isHeroShowcase == false
+        && !request.resource.data.keys().hasAny(['assessment', 'verifiedAt', 'verificationBadgeNumber']));
+      allow update: if isTeacher() || (isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(projectReviewFields().removeAll(['status']))
+        && authorStatusOk());
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid);
     }
 
     // Assessments Collection (PjBL Rubrics & Raport Proyek)
     match /assessments/{assessmentId} {
       allow read: if true;
-      allow create, update: if isTeacher() || isAdmin() || true;
+      allow create, update: if isTeacher();
       allow delete: if isAdmin();
     }
 
     // Achievements Collection (Prestasi Siswa & Validasi Guru)
     match /achievements/{achievementId} {
       allow read: if true;
-      allow create, update, delete: if true;
+      allow create: if isTeacher() || (isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.status == 'in_review'
+        && !request.resource.data.keys().hasAny(['verifiedBy', 'mentorNotes']));
+      allow update: if isTeacher() || (isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(achievementReviewFields().removeAll(['status']))
+        && authorStatusOk());
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid);
     }
   }
 }

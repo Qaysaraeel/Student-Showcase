@@ -713,7 +713,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         badge: newAchLevel.toUpperCase(),
         tags: finalTags,
         mentor: newAchMentor.trim() || 'Guru Pembimbing',
-        verifiedBy: newAchMentor.trim() || editingAch.verifiedBy,
         certImageUrl: newAchCertImage.trim() || undefined
       });
     } else {
@@ -728,7 +727,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         badge: newAchLevel.toUpperCase(),
         tags: finalTags,
         mentor: newAchMentor.trim() || 'Guru Pembimbing',
-        verifiedBy: newAchMentor.trim() || 'Guru Pembimbing',
         status: 'in_review',
         certImageUrl: newAchCertImage.trim() || 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=600',
         authorId: activePersona.uid,
