@@ -1,0 +1,8 @@
+{
+  "name": "Showcase - SMK Telkom Sidoarjo",
+  "description": "Platform portofolio terverifikasi dan penilaian Project-Based Learning (PjBL) SMK Telkom Sidoarjo yang menghubungkan talenta siswa dengan industri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile for students, mentors, admins, and industry visitors",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["siswa", "guru", "admin", "dudi"] },
+        "major": { "type": "string" },
+        "studentId": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "bio": { "type": "string" },
+        "skills": { "type": "array" },
+        "githubUrl": { "type": "string" },
+        "linkedinUrl": { "type": "string" },
+        "portfolioUrl": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["email", "displayName", "role"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "PjBL Student project deliverables and portfolio showcases",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 150 },
+        "tagline": { "type": "string", "maxLength": 250 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "major": { "type": "string", "enum": ["RPL", "TKJ", "TJA", "DKV"] },
+        "category": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "classGrade": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "demoUrl": { "type": "string" },
+        "githubUrl": { "type": "string" },
+        "figmaUrl": { "type": "string" },
+        "techStack": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "in_review", "needs_revision", "approved"] },
+        "isFeatured": { "type": "boolean" },
+        "isHeroShowcase": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatar": { "type": "string" },
+        "mentorId": { "type": "string" },
+        "mentorName": { "type": "string" },
+        "revisionNotes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["title", "major", "authorId", "status"]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "PjBL Rubric evaluation and Raport Proyek records",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "mentorId": { "type": "string" },
+        "mentorName": { "type": "string" },
+        "finalScore": { "type": "number" },
+        "gradePredicate": { "type": "string" },
+        "competencyFeedback": { "type": "string", "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["projectId", "mentorId", "finalScore", "status"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Student competition awards, certifications, and kejuaraan records",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "organizer": { "type": "string" },
+        "year": { "type": "string" },
+        "date": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string", "maxLength": 5000 },
+        "badge": { "type": "string" },
+        "level": { "type": "string" },
+        "status": { "type": "string", "enum": ["approved", "in_review", "needs_revision"] },
+        "certImageUrl": { "type": "string" },
+        "verifiedBy": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "category", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Individual user profiles and account records"
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Portfolio student projects and PjBL milestone deliverables"
+    },
+    "/assessments/{assessmentId}": {
+      "schema": "Assessment",
+      "description": "Teacher rubric grading evaluations and project report card details"
+    },
+    "/achievements/{achievementId}": {
+      "schema": "Achievement",
+      "description": "Student prestasi, medals, and certifications for teacher verification"
+    }
+  }
+}

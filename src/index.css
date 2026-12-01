@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #F8F9FA;
+    color: #101828;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  code, pre, .font-mono, .font-mono-code {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+.pixel-crisp {
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+}
+
+/* Telkom Schools Pixel-Modular Design Tokens & Utilities */
+.shadow-pixel-sm {
+  box-shadow: 2px 2px 0px #101828;
+}
+
+.shadow-pixel-md {
+  box-shadow: 4px 4px 0px #101828;
+}
+
+.shadow-pixel-lg {
+  box-shadow: 6px 6px 0px #101828;
+}
+
+.shadow-pixel-white {
+  box-shadow: 3px 3px 0px #FFFFFF;
+}
+
+.shadow-pixel-red {
+  box-shadow: 3px 3px 0px #991B1B;
+}
+
+/* Hard Pixel Offset Button */
+.btn-pixel-red {
+  background-color: #D92D20;
+  color: #FFFFFF;
+  border: 2px solid #101828;
+  box-shadow: 4px 4px 0px #101828;
+  transition: all 0.15s ease;
+}
+.btn-pixel-red:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #101828;
+}
+
+.btn-pixel-white {
+  background-color: #FFFFFF;
+  color: #101828;
+  border: 2px solid #101828;
+  box-shadow: 4px 4px 0px #101828;
+  transition: all 0.15s ease;
+}
+.btn-pixel-white:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #101828;
+}
+
+/* Pixel Grid Patterns */
+.bg-pixel-grid-red {
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-pixel-grid-light {
+  background-image: 
+    linear-gradient(to right, rgba(228, 231, 236, 0.6) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(228, 231, 236, 0.6) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.bg-grid-subtle {
+  background-image: 
+    linear-gradient(to right, rgba(16, 24, 40, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 24, 40, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Stepped Pixel Border Decorator */
+.pixel-corners {
+  clip-path: polygon(
+    0px 4px, 4px 4px, 4px 0px,
+    calc(100% - 4px) 0px, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0px calc(100% - 4px)
+  );
+}
+
+/* Hide scrollbars globally across all browsers while maintaining smooth scrollability */
+::-webkit-scrollbar {
+  display: none;
+  width: 0px;
+  height: 0px;
+  background: transparent;
+}
+
+html, body, div, span, main, section, article {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+  width: 0px;
+  height: 0px;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 32s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@media print {
+  body {
+    background-color: #FFFFFF !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
