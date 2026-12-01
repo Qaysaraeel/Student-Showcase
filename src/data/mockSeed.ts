@@ -386,60 +386,6 @@ export const INITIAL_PROJECTS: Project[] = [
     updatedAt: '2024-11-20T10:00:00.000Z'
   },
   {
-    id: 'proj_first_day_school',
-    title: 'First Day at School',
-    slug: 'first-day-at-school-short-movie',
-    tagline: 'Short movie kisah hari pertama masuk sekolah',
-    description: 'Karya sinematografi dan editing video pendek yang mengisahkan dinamika adaptasi siswa baru di SMK Telkom Sidoarjo dengan grading warna sinematik dan tata suara imersif.',
-    major: 'TJAT',
-    category: 'Visual Communication Designer',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'Angkatan 9',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://youtube.com',
-    techStack: ['Premiere Pro', 'After Effects', 'Color Grading', 'Visual Communication Designer'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    isIllustration: false,
-    authorId: 'siswa_tim_konten',
-    authorName: 'Tim Konten TJAT',
-    teamMembers: [
-      {
-        id: 'tm_edit_1',
-        name: 'Tim Konten TJAT',
-        studentId: '544221099',
-        role: 'Director & Video Editor',
-        contribution: 'Story development, directing, color grading DaVinci, and editing cut.',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-21T11:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-TJAT-02',
-    assessment: {
-      id: 'asm_firstday_1',
-      projectId: 'proj_first_day_school',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 92,
-        technicalExecution: 95,
-        innovation: 90,
-        presentationDocumentation: 92,
-        teamCollaboration: 96
-      },
-      finalScore: 93.0,
-      gradePredicate: 'A',
-      competencyFeedback: 'Pacing editing dinamis dan emosi cerita tersampaikan dengan sangat apik. Pilihan audio score pas.',
-      status: 'published',
-      gradedAt: '2024-11-21T10:45:00.000Z'
-    },
-    createdAt: '2024-10-12T09:00:00.000Z',
-    updatedAt: '2024-11-21T11:00:00.000Z'
-  },
-  {
     id: 'proj_marketify',
     title: 'Marketify',
     slug: 'marketify-sales-analytics-dashboard',
