@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { PageHeader, FormSection, FormActions, PrimaryButton, SecondaryButton, inputClass, textareaClass } from './FormKit';
 import { 
   ArrowLeft, 
   User, 
@@ -281,27 +282,14 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
       {/* =========================================================================
           [MAIN FORM BIASA - TANPA CONTAINER, URUTAN SESUAI PERMINTAAN]
          ========================================================================= */}
-      <main className={`max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-8 w-full flex-1 ${showSidebar ? 'lg:pl-[112px]' : ''}`}>
+      <main className={`max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 w-full flex-1 ${showSidebar ? 'lg:pl-[112px]' : ''}`}>
         
-        {/* Top Breadcrumb Row */}
-        <div className="pb-6 border-b border-zinc-200">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-base">
-            <button
-              type="button"
-              onClick={() => {
-                if (onNavigateHome) onNavigateHome();
-                else onBack();
-              }}
-              className="font-medium text-zinc-500 hover:text-[#E52535] transition-colors cursor-pointer"
-            >
-              Beranda
-            </button>
-            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-            <span className="font-extrabold text-zinc-900">
-              Sunting profil
-            </span>
-          </nav>
-        </div>
+        <PageHeader
+          title="Sunting Profil"
+          description="Atur tampilan profil publik Anda: foto, bio, keahlian, dan tautan. Profil ini juga dipakai untuk CV."
+          backLabel="Profil Saya"
+          onBack={onBack}
+        />
 
         {uploadNotice && (
           <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in">
@@ -310,12 +298,13 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-7 pb-20">
+        <form onSubmit={handleSubmit} className="mt-2">
           
+          <FormSection title="Tampilan profil" description="Banner dan foto yang dilihat pengunjung profil Anda.">
           {/* Banner */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-extrabold text-zinc-900">
+              <label className="text-sm font-medium text-zinc-800">
                 Banner Profil
               </label>
               <button
@@ -392,17 +381,15 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={bannerUrl}
                 onChange={(e) => setBannerUrl(e.target.value)}
                 placeholder="https://images.unsplash.com/photo-..."
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                className={`${inputClass}`}
               />
             )}
           </div>
 
-          <div className="border-t border-zinc-200" />
-
           {/* Foto Profil */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-extrabold text-zinc-900">
+              <label className="text-sm font-medium text-zinc-800">
                 Foto Profil
               </label>
               <button
@@ -482,17 +469,18 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={avatarUrl}
                 onChange={(e) => setAvatarUrl(e.target.value)}
                 placeholder="https://images.unsplash.com/photo-..."
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                className={`${inputClass}`}
               />
             )}
           </div>
 
-          <div className="border-t border-zinc-200" />
+          </FormSection>
 
+          <FormSection title="Informasi diri" description="Jurusan, angkatan, dan DTP diatur oleh admin sekolah.">
           {/* Nama Lengkap & Spesialisasi DTP */}
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
+              <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                 Nama Lengkap Siswa <span className="text-[#E52535]">*</span>
               </label>
               <input
@@ -501,98 +489,16 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Contoh: Muhammad Rizky Pratama"
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] font-medium"
+                className={`${inputClass}`}
               />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-zinc-700">
-                  Peminatan / Peran DTP (Digital Talent Program) <span className="text-[#E52535]">*</span>
-                </label>
-                <span className="text-[11px] font-semibold text-[#E52535] bg-[#FEF3F2] px-2 py-0.5 rounded-md">
-                  Pilihan 9 DTP
-                </span>
-              </div>
-              <div className="relative">
-                <select
-                  value={specialization}
-                  onChange={(e) => setSpecialization(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] font-medium cursor-pointer appearance-none pr-10"
-                >
-                  <option value="Software Developer">Software Developer (Web, Mobile, Backend & Full Stack)</option>
-                  <option value="Internet of Things">Internet of Things (IoT, Embedded System & Robotika)</option>
-                  <option value="Digital Marketing">Digital Marketing (Growth, SEO & Ads Strategy)</option>
-                  <option value="Visual Communication Designer">Visual Communication Designer (UI/UX, 3D & Creative)</option>
-                  <option value="Artificial Intelligence">Artificial Intelligence (Machine Learning & Data Science)</option>
-                  <option value="Cloud Engineer">Cloud Engineer (DevOps, Kubernetes & Cloud Architecture)</option>
-                  <option value="Cyber Security">Cyber Security (Penetration Testing & Network Defense)</option>
-                  <option value="System Administrator">System Administrator (Server & System Operations)</option>
-                  <option value="Network Infrastructure">Network Infrastructure (Routing, Switching & Telco)</option>
-                  {specialization && ![
-                    'Software Developer',
-                    'Internet of Things',
-                    'Digital Marketing',
-                    'Visual Communication Designer',
-                    'Artificial Intelligence',
-                    'Cloud Engineer',
-                    'Cyber Security',
-                    'System Administrator',
-                    'Network Infrastructure'
-                  ].includes(specialization) && (
-                    <option value={specialization}>{specialization} (Kustom)</option>
-                  )}
-                </select>
-                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-zinc-500">
-                  <ChevronDown className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="mt-1 text-[11px] text-zinc-500">
-                Pilih salah satu dari 9 bidang Digital Talent Program (DTP) SMK Telkom Sidoarjo.
-              </p>
-            </div>
           </div>
-
-          <div className="border-t border-zinc-200" />
-
-          {/* Jurusan */}
-          <div>
-            <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
-              Jurusan (Kompetensi Keahlian) <span className="text-[#E52535]">*</span>
-            </label>
-            <select
-              value={major}
-              onChange={(e) => setMajor(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] font-medium cursor-pointer"
-            >
-              <option value="SIJA">SIJA (Sistem Informatika, Jaringan, dan Aplikasi)</option>
-              <option value="TJAT">TJAT (Teknik Jaringan Akses Telekomunikasi)</option>
-            </select>
-          </div>
-
-          <div className="border-t border-zinc-200" />
-
-          {/* Angkatan & Kelas */}
-          <div>
-            <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
-              Angkatan &amp; Kelas <span className="text-[#E52535]">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={batch}
-              onChange={(e) => setBatch(e.target.value)}
-              placeholder="Contoh: Angkatan 6 / XII SIJA 1"
-              className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] font-medium"
-            />
-          </div>
-
-          <div className="border-t border-zinc-200" />
 
           {/* Deskripsi */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-extrabold text-zinc-900">
+              <label className="text-sm font-medium text-zinc-800">
                 Deskripsi / Bio Ringkas Siswa
               </label>
               <span className="text-xs text-zinc-400 font-medium">
@@ -604,15 +510,16 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Tuliskan deskripsi diri, minat, pengalaman proyek industri (PjBL), atau keahlian yang sedang Anda tekuni..."
-              className="w-full px-4 py-3 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] leading-relaxed font-medium"
+              className={`${textareaClass}`}
             />
           </div>
 
-          <div className="border-t border-zinc-200" />
+          </FormSection>
 
+          <FormSection title="Keahlian" description="Teknologi dan kemampuan yang Anda kuasai.">
           {/* Keahlian & Tech Stack */}
           <div className="space-y-3">
-            <label className="block text-sm font-extrabold text-zinc-900">
+            <label className="block text-sm font-medium text-zinc-800">
               Keahlian &amp; Tech Stack
             </label>
             
@@ -624,7 +531,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 onChange={(e) => setNewSkillInput(e.target.value)}
                 onKeyDown={handleKeyDownSkill}
                 placeholder="Ketik keahlian (contoh: TypeScript, Docker) lalu tekan Enter"
-                className="flex-1 px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] font-medium"
+                className={`${inputClass} flex-1`}
               />
               <button
                 type="button"
@@ -677,11 +584,12 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-zinc-200" />
+          </FormSection>
 
+          <FormSection title="Kontak & tautan" description="Tautan yang membantu HRD dan guru mengenal karya Anda.">
           {/* Link External & Kontak Sosial Media */}
           <div className="space-y-4">
-            <label className="block text-sm font-extrabold text-zinc-900">
+            <label className="block text-sm font-medium text-zinc-800">
               Link External &amp; Kontak Sosial Media
             </label>
 
@@ -696,7 +604,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@smktelkom-sda.sch.id"
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-[#E52535] font-medium"
+                className={`${inputClass}`}
               />
             </div>
 
@@ -711,7 +619,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={githubUrl}
                 onChange={(e) => setGithubUrl(e.target.value)}
                 placeholder="https://github.com/username"
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-[#E52535] font-medium"
+                className={`${inputClass}`}
               />
             </div>
 
@@ -726,7 +634,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={linkedinUrl}
                 onChange={(e) => setLinkedinUrl(e.target.value)}
                 placeholder="https://linkedin.com/in/username"
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-[#E52535] font-medium"
+                className={`${inputClass}`}
               />
             </div>
 
@@ -741,7 +649,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
                 placeholder="https://portofolio-kamu.dev"
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-[#E52535] font-medium"
+                className={`${inputClass}`}
               />
             </div>
 
@@ -756,29 +664,17 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 value={instagramUrl}
                 onChange={(e) => setInstagramUrl(e.target.value)}
                 placeholder="https://instagram.com/username"
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-[#E52535] font-medium"
+                className={`${inputClass}`}
               />
             </div>
           </div>
 
-          {/* Bottom Actions */}
-          <div className="pt-6 border-t border-zinc-200 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onBack}
-              className="px-5 py-2.5 rounded-xl border border-zinc-300 bg-white text-xs sm:text-sm font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer active:scale-95"
-            >
-              <Save className="w-4 h-4 text-white" />
-              <span>Simpan Perubahan</span>
-            </button>
-          </div>
+          </FormSection>
 
+          <FormActions>
+            <SecondaryButton type="button" onClick={onBack}>Batal</SecondaryButton>
+            <PrimaryButton type="submit">Simpan perubahan</PrimaryButton>
+          </FormActions>
         </form>
 
       </main>

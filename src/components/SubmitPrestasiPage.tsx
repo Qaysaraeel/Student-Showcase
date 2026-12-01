@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PageHeader, FormSection, FormActions, PrimaryButton, SecondaryButton, inputClass, textareaClass } from './FormKit';
 import { 
   ChevronRight, 
   ArrowLeft, 
@@ -64,7 +65,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
     if (initialAchievement?.certImageUrl) {
       return [initialAchievement.certImageUrl];
     }
-    return ['https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=800&auto=format&fit=crop&q=80'];
+    return [];
   });
 
   // 2. Title & Basic Meta
@@ -74,7 +75,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
 
   // 3. Organizer & Mentor
   const [organizer, setOrganizer] = useState(initialAchievement?.organizer || '');
-  const [mentor, setMentor] = useState(initialAchievement?.mentor || 'Bambang Sutrisno, S.T., M.Kom');
+  const [mentor, setMentor] = useState(initialAchievement?.mentor || '');
   const [date, setDate] = useState(() => {
     if (initialAchievement?.date) return initialAchievement.date;
     const today = new Date();
@@ -90,7 +91,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
     if (initialAchievement?.tags && initialAchievement.tags.length > 0) {
       return initialAchievement.tags.map(t => t.startsWith('#') ? t : '#' + t);
     }
-    return ['#LKS2026', '#SMKTelkomSidoarjo', '#JuaraPrestasi'];
+    return [];
   });
 
   // 6. Anggota Siswa Penerima Prestasi
@@ -236,7 +237,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
     setIsSubmitting(true);
     try {
       const yearMatch = date.match(/\d{4}/)?.[0] || '2024';
-      const mainImage = images[0] || 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=800';
+      const mainImage = images[0] || '';
 
       const finalAchievement: AchievementItem = {
         id: initialAchievement?.id || 'ach_' + Date.now(),
@@ -274,34 +275,14 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
 
   return (
     <div className={embeddedInWorkspace ? "w-full font-sans selection:bg-[#E52535] selection:text-white animate-in fade-in duration-200" : "min-h-screen bg-[#F8F9FA] pt-24 pb-16 px-4 sm:px-6 lg:px-8 font-sans selection:bg-[#E52535] selection:text-white"}>
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-5xl mx-auto">
         
-        {/* Top Breadcrumb Section strictly showing: Prestasi > Ajukan Prestasi */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500">
-          <button 
-            type="button"
-            onClick={onBack} 
-            className="hover:text-[#E52535] transition-colors cursor-pointer"
-          >
-            Prestasi
-          </button>
-          <ChevronRight className="w-3.5 h-3.5 text-zinc-400" />
-          <span className="text-[#E52535] font-bold">
-            {isEditing ? 'Sunting Prestasi' : 'Ajukan Prestasi'}
-          </span>
-        </div>
-
-        {/* Header Title Section */}
-        <div className="pb-4 border-b border-zinc-200/80">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
-              {isEditing ? 'Sunting Data Prestasi' : 'Ajukan Prestasi Baru'}
-            </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 mt-1 max-w-2xl">
-              Isi data lengkap pencapaian kejuaraan, sertifikasi industri, atau sertifikat perlombaan Anda.
-            </p>
-          </div>
-        </div>
+        <PageHeader
+          title={isEditing ? "Edit Prestasi" : "Tambah Prestasi"}
+          description="Catat lomba, penghargaan, atau sertifikasi beserta buktinya. Guru kesiswaan akan memvalidasi sebelum tampil di profil publik."
+          backLabel="Prestasi & Sertifikasi"
+          onBack={onBack}
+        />
 
         {/* Success Alert Banner */}
         {showSuccessNotice && (
@@ -312,8 +293,9 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
         )}
 
         {/* Single Consolidated Form Container */}
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit}>
           
+          <FormSection title="Bukti prestasi" description="Foto sertifikat, piagam, atau dokumentasi. Bukti mempercepat validasi.">
           {/* 1. UPLOAD FOTO SERTIFIKAT / DOKUMENTASI */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -364,9 +346,12 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
             </div>
           </div>
 
+          </FormSection>
+
+          <FormSection title="Informasi prestasi" description="Nama lomba, tingkat, penyelenggara, dan cerita singkatnya.">
           {/* 2. JUDUL PRESTASI */}
           <div>
-            <label className="block text-xs font-bold text-zinc-800 mb-1.5">
+            <label className="block text-sm font-medium text-zinc-800 mb-1.5">
               Judul Prestasi / Kejuaraan / Sertifikasi *
             </label>
             <input
@@ -375,7 +360,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Contoh: Juara 1 LKS Nasional Bidang Web Technologies 2026"
-              className="w-full text-xs sm:text-sm px-4 py-3 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#E52535] focus:ring-1 focus:ring-[#E52535] bg-zinc-50/50 font-medium text-zinc-900 placeholder:text-zinc-400"
+              className={`${inputClass}`}
             />
           </div>
 
@@ -389,7 +374,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               <select
                 value={level}
                 onChange={(e) => setLevel(e.target.value as TingkatJuara)}
-                className="w-full text-xs sm:text-sm px-4 py-3 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#E52535] focus:ring-1 focus:ring-[#E52535] bg-zinc-50/50 font-medium text-zinc-900 cursor-pointer"
+                className={`${inputClass} cursor-pointer`}
               >
                 {TINGKAT_JUARA_LEVELS.map((lvl) => (
                   <option key={lvl} value={lvl}>
@@ -407,7 +392,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full text-xs sm:text-sm px-4 py-3 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#E52535] focus:ring-1 focus:ring-[#E52535] bg-zinc-50/50 font-medium text-zinc-900 cursor-pointer"
+                className={`${inputClass} cursor-pointer`}
               >
                 {CATEGORIES_LIST.map((cat) => (
                   <option key={cat} value={cat}>
@@ -430,12 +415,12 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                 value={organizer}
                 onChange={(e) => setOrganizer(e.target.value)}
                 placeholder="misal: Kemendikbudristek / Google Cloud"
-                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50/50 text-zinc-900"
+                className={`${inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-zinc-800 mb-1.5">
+              <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                 Guru Pembimbing / Pendamping
               </label>
               <input
@@ -443,7 +428,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                 value={mentor}
                 onChange={(e) => setMentor(e.target.value)}
                 placeholder="misal: Bambang Sutrisno, S.T., M.Kom"
-                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50/50 text-zinc-900"
+                className={`${inputClass}`}
               />
             </div>
 
@@ -457,14 +442,14 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 placeholder="misal: 15 September 2026"
-                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50/50 text-zinc-900"
+                className={`${inputClass}`}
               />
             </div>
           </div>
 
           {/* 5. DESKRIPSI PRESTASI */}
           <div>
-            <label className="block text-xs font-bold text-zinc-800 mb-1.5">
+            <label className="block text-sm font-medium text-zinc-800 mb-1.5">
               Deskripsi Ringkas Pencapaian
             </label>
             <textarea
@@ -472,13 +457,16 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Uraikan detail pencapaian, jumlah peserta, tantangan, serta manfaat sertifikasi/kejuaraan ini..."
-              className="w-full text-xs sm:text-sm p-4 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#E52535] focus:ring-1 focus:ring-[#E52535] bg-zinc-50/50 font-medium text-zinc-900 leading-relaxed"
+              className={`${textareaClass}`}
             />
           </div>
 
+          </FormSection>
+
+          <FormSection title="Kata kunci" description="Bantu orang menemukan prestasi Anda.">
           {/* 6. TAGAR / KATA KUNCI */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-zinc-800">
+            <label className="block text-sm font-medium text-zinc-800">
               Tagar / Kata Kunci
             </label>
             <div className="flex gap-2">
@@ -493,18 +481,18 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                   }
                 }}
                 placeholder="Ketik tagar (e.g. #LKS2026, #JuaraEmas) lalu tekan Enter"
-                className="flex-1 text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#E52535] bg-zinc-50/50 text-zinc-900"
+                className={`${inputClass} flex-1`}
               />
               <button
                 type="button"
                 onClick={handleAddHashtag}
-                className="px-4 py-2.5 bg-zinc-900 hover:bg-black text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0"
+                className="h-11 px-4 rounded-xl border border-zinc-300 bg-white text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
               >
-                + Tagar
+                Tambah
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2 p-3 bg-zinc-50 rounded-xl border border-zinc-200 min-h-[46px]">
+            <div className={`flex flex-wrap gap-2 ${hashtags.length ? '' : 'hidden'}`}>
               {hashtags.map(tag => (
                 <span
                   key={tag}
@@ -523,10 +511,13 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
             </div>
           </div>
 
+          </FormSection>
+
+          <FormSection title="Anggota tim" description="Tambahkan siswa lain jika ini prestasi tim.">
           {/* 7. ANGGOTA SISWA PENERIMA PRESTASI */}
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-zinc-800">
+              <label className="block text-sm font-medium text-zinc-800">
                 Anggota Siswa Penerima Prestasi
               </label>
               <span className="text-[11px] font-semibold text-zinc-500">
@@ -583,8 +574,8 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                       setStudentSearchQuery(e.target.value);
                       setIsSearchOpen(true);
                     }}
-                    placeholder="Cari & tambah anggota siswa (e.g. Rizky, Anisa, 541221...)"
-                    className="w-full text-xs sm:text-sm pl-9 pr-4 py-2.5 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#E52535] bg-zinc-50/50 text-zinc-900 font-medium"
+                    placeholder="Cari nama siswa untuk ditambahkan"
+                    className={`${inputClass} pl-9`}
                   />
                 </div>
 
@@ -700,27 +691,14 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
             )}
           </div>
 
-          {/* Form Action Controls Row */}
-          <div className="pt-6 border-t border-zinc-200/80 flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-xs sm:text-sm font-bold text-zinc-700 transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Batal</span>
-            </button>
+          </FormSection>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-extrabold shadow-md transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-            >
-              <Check className="w-4 h-4 stroke-[3]" />
-              <span>{isSubmitting ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Simpan & Ajukan Prestasi')}</span>
-            </button>
-          </div>
-
+          <FormActions>
+            <SecondaryButton type="button" onClick={onBack}>Batal</SecondaryButton>
+            <PrimaryButton type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Simpan & Ajukan Prestasi')}
+            </PrimaryButton>
+          </FormActions>
         </form>
 
       </div>

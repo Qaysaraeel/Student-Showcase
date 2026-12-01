@@ -51,6 +51,7 @@ import { NavPageTab } from './Navbar';
 import { EditProfileModal, ProfileData } from './EditProfileModal';
 import { EditProfilePage } from './EditProfilePage';
 import { WorkspaceItemList } from './WorkspaceItemList';
+import { PageHeader, PrimaryButton, StatusTabs } from './FormKit';
 import { PixelFolderIcon } from './PixelIcons';
 import { ProjectSubmissionPage } from './ProjectSubmissionPage';
 import { EditProjectPage } from './EditProjectPage';
@@ -296,6 +297,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     e.preventDefault();
     if (!editingProject) return;
     await updateProject(editingProject.id, {
+      status: 'in_review', // edits are re-validated by the teacher
       title: editTitle,
       tagline: editTagline,
       description: editDescription,
@@ -1385,46 +1387,22 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         {activeTab === 'projects' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200/80">
-              <div>
-                <h1 className="text-2xl font-extrabold text-zinc-950">
-                  Proyek Saya
-                </h1>
-                <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-                  Kelola dan unggah karya PjBL untuk diverifikasi oleh Guru Pembimbing DTP.
-                </p>
-              </div>
+            <PageHeader
+              title="Proyek Saya"
+              description="Kelola karya PjBL Anda. Karya tampil di profil publik setelah divalidasi guru."
+              action={<PrimaryButton onClick={() => setIsSubmitProjectOpen(true)} icon={<Plus className="w-4 h-4" aria-hidden="true" />}>Tambah Proyek</PrimaryButton>}
+            />
 
-              <button
-                onClick={() => setIsSubmitProjectOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95"
-              >
-                <Plus className="w-4 h-4 text-white" />
-                <span>Tambah Proyek</span>
-              </button>
-            </div>
-
-            {/* Filter Pipeline Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {[
-                { id: 'all', label: 'Semua Status' },
-                { id: 'in_review', label: 'Menunggu validasi' },
-                { id: 'needs_revision', label: 'Perlu revisi' },
-                { id: 'approved', label: 'Terverifikasi' }
-              ].map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setPipelineFilter(p.id)}
-                  className={`px-4 py-1.5 rounded-full font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${
-                    pipelineFilter === p.id
-                      ? 'bg-zinc-900 text-white shadow-xs'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            <StatusTabs
+              value={pipelineFilter}
+              onChange={setPipelineFilter}
+              tabs={[
+                { id: 'all', label: 'Semua', count: studentProjects.length },
+                { id: 'in_review', label: 'Menunggu validasi', count: studentProjects.filter((p) => p.status === 'in_review').length },
+                { id: 'needs_revision', label: 'Perlu revisi', count: studentProjects.filter((p) => p.status === 'needs_revision').length },
+                { id: 'approved', label: 'Terverifikasi', count: studentProjects.filter((p) => p.status === 'approved').length }
+              ]}
+            />
 
             {/* Compact rows: karya, status (+ catatan revisi), tanggal, menu aksi */}
             {filteredProjects.length > 0 ? (
@@ -1464,23 +1442,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         {activeTab === 'achievements' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             
-            {/* Header Title & Add Button */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200/80">
-              <div>
-                <h1 className="text-2xl font-extrabold text-zinc-950">Prestasi & Sertifikasi</h1>
-                <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-                  Kelola penghargaan lomba, kejuaraan, dan sertifikasi industri untuk verifikasi profil & Living CV.
-                </p>
-              </div>
-
-              <button
-                onClick={handleOpenAddAchievement}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95"
-              >
-                <Plus className="w-4 h-4 text-white" />
-                <span>Tambah Prestasi</span>
-              </button>
-            </div>
+            <PageHeader
+              title="Prestasi & Sertifikasi"
+              description="Catat lomba, penghargaan, dan sertifikasi beserta buktinya untuk divalidasi guru kesiswaan."
+              action={<PrimaryButton onClick={handleOpenAddAchievement} icon={<Plus className="w-4 h-4" aria-hidden="true" />}>Tambah Prestasi</PrimaryButton>}
+            />
 
             {/* Alert Notifikasi Penghapusan / Sukses */}
             {deleteNotice && (
@@ -1499,32 +1465,16 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
             )}
 
-            {/* Filter Pipeline Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {[
-                { id: 'all', label: 'Semua Status', count: studentPrestasi.length },
-                { id: 'approved', label: 'Terverifikasi', count: studentPrestasi.filter(a => a.status === 'approved').length },
+            <StatusTabs
+              value={achPipelineFilter}
+              onChange={(id) => setAchPipelineFilter(id as any)}
+              tabs={[
+                { id: 'all', label: 'Semua', count: studentPrestasi.length },
                 { id: 'in_review', label: 'Menunggu validasi', count: studentPrestasi.filter(a => a.status === 'in_review').length },
-                { id: 'needs_revision', label: 'Perlu revisi', count: studentPrestasi.filter(a => a.status === 'needs_revision').length }
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => setAchPipelineFilter(f.id as any)}
-                  className={`px-4 py-1.5 rounded-full font-bold text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                    achPipelineFilter === f.id
-                      ? 'bg-zinc-900 text-white shadow-xs'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900'
-                  }`}
-                >
-                  <span>{f.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
-                    achPipelineFilter === f.id ? 'bg-zinc-700 text-white' : 'bg-zinc-200 text-zinc-700'
-                  }`}>
-                    {f.count}
-                  </span>
-                </button>
-              ))}
-            </div>
+                { id: 'needs_revision', label: 'Perlu revisi', count: studentPrestasi.filter(a => a.status === 'needs_revision').length },
+                { id: 'approved', label: 'Terverifikasi', count: studentPrestasi.filter(a => a.status === 'approved').length }
+              ]}
+            />
 
             {/* Compact rows: prestasi, status (+ catatan revisi), tanggal, menu aksi */}
             {filteredPrestasi.length > 0 ? (
