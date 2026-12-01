@@ -29,7 +29,7 @@ import { DTPTickerMarquee } from './DTPTickerMarquee';
 import { ProjectCard } from './ProjectCard';
 import { INITIAL_PROJECTS, SHOW_SEED } from '../data/mockSeed';
 import { useStudents } from '../context/useStudents';
-import { Project } from '../types';
+import { Project, ProjectCategory } from '../types';
 import {
   PixelVisualDesignIcon,
   PixelDigitalMarketingIcon,
@@ -50,6 +50,19 @@ interface DigitalTalentProgramProps {
   onSelectProject?: (project: Project) => void;
   selectedCategoryCode?: string;
 }
+
+// Track code -> DTP category as stored on projects (category) and students (specialization).
+const DTP_CODE_TO_CATEGORY: Record<string, ProjectCategory> = {
+  VCD: 'Visual Communication Designer',
+  DM: 'Digital Marketing',
+  AI: 'Artificial Intelligence',
+  SD: 'Software Developer',
+  CE: 'Cloud Engineer',
+  CS: 'Cyber Security',
+  SA: 'System Administrator',
+  IoT: 'Internet of Things',
+  NI: 'Network Infrastructure'
+};
 
 export interface DTPTrackFullData {
   id: string;
@@ -568,33 +581,15 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
 
   // Real student preview avatars for the talent count display
   const students = useStudents();
-  const studentPreviewAvatars = useMemo(() => students.filter(u => u.avatarUrl).slice(0, 3), [students]);
 
-  // Filtered projects specifically for active DTP Track (no category filter pills)
-  const trackProjects = useMemo(() => {
-    const codeLower = activeTrack.code.toLowerCase();
-    
-    const trackKeywords: Record<string, string[]> = {
-      vcd: ['ui/ux', 'design', 'visual', 'figma', 'branding', 'editing', 'multimedia', 'vcd'],
-      dm: ['digital marketing', 'marketing', 'growth', 'seo', 'sem', 'content', 'analytics', 'e-commerce'],
-      ai: ['ai', 'artificial intelligence', 'machine learning', 'python', 'nlp', 'vision', 'data science'],
-      sd: ['software developer', 'website', 'mobile', 'fullstack', 'react', 'next.js', 'app'],
-      ce: ['cloud engineer', 'cloud', 'docker', 'kubernetes', 'aws', 'devops'],
-      cs: ['cyber security', 'security', 'hacking', 'forensic', 'penetration', 'linux'],
-      sa: ['system administrator', 'sysadmin', 'server', 'linux', 'proxmox', 'active directory'],
-      iot: ['iot', 'internet of things', 'esp32', 'arduino', 'hardware', 'sensor', 'mqtt'],
-      ni: ['network infrastructure', 'networking', 'fiber', 'mikrotik', 'cisco', 'vlan', 'router']
-    };
-
-    const keywords = trackKeywords[codeLower] || [codeLower];
-
-    const matched = allProjects.filter(p => {
-      const textToSearch = `${p.title} ${p.category} ${p.tagline} ${p.description} ${p.techStack.join(' ')} ${p.major}`.toLowerCase();
-      return keywords.some(kw => textToSearch.includes(kw));
-    });
-
-    return matched.slice(0, 6);
-  }, [activeTrack.code, allProjects]);
+  // Projects and students of the active track: exact match on the DTP category stored in the data.
+  const trackCategory = DTP_CODE_TO_CATEGORY[activeTrack.code];
+  const trackProjects = useMemo(
+    () => allProjects.filter(p => p.category === trackCategory).slice(0, 6),
+    [trackCategory, allProjects]
+  );
+  const trackStudents = useMemo(() => students.filter(u => u.specialization === trackCategory), [students, trackCategory]);
+  const studentPreviewAvatars = useMemo(() => trackStudents.filter(u => u.avatarUrl).slice(0, 3), [trackStudents]);
 
   // Overview 9 Cards data for Beranda view
   const overviewCards = [
@@ -964,7 +959,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         ))}
                       </div>
                       <span className="text-xs sm:text-sm font-medium text-zinc-600 whitespace-nowrap tracking-tight">
-                        <strong className="font-bold text-zinc-900">{students.length}</strong> Siswa Terdaftar
+                        <strong className="font-bold text-zinc-900">{trackStudents.length}</strong> Siswa Terdaftar
                       </span>
                     </div>
                   </div>
@@ -1182,6 +1177,12 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                   </button>
                 )}
               </div>
+
+              {trackProjects.length === 0 && (
+                <div className="border border-dashed border-zinc-300 rounded-2xl p-10 text-center text-sm text-zinc-500">
+                  Belum ada karya terverifikasi di bidang {trackCategory}.
+                </div>
+              )}
 
               {/* Grid 3-6 Project Cards (Tampilan Persis Beranda via ProjectCard Component, Tanpa Filter Kategori) */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
