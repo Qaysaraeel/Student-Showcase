@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Project } from '../types';
 import { ProjectCard } from './ProjectCard';
+import { PixelFolderIcon } from './PixelIcons';
 
 interface ShowcaseGalleryProps {
   projects: Project[];
@@ -289,18 +290,35 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-zinc-200/80 p-12 text-center max-w-md mx-auto shadow-xs">
-          <FolderOpen className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-zinc-900">Tidak Ada Karya yang Cocok</h3>
-          <p className="mt-1 text-xs text-zinc-500">
-            Belum ada karya yang sesuai dengan kriteria pencarian atau kategori "{selectedFilter}".
+        // Empty state: open layout (no boxed card), message depends on what filtered the list.
+        <div className="py-16 sm:py-20 flex flex-col items-center text-center">
+          <div className="relative mb-6">
+            <div className="w-20 h-20 rounded-3xl bg-red-50 flex items-center justify-center rotate-3">
+              <PixelFolderIcon className="w-9 h-9 text-[#E52535] -rotate-3" />
+            </div>
+            <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-[#E52535]" />
+            <span aria-hidden="true" className="absolute -bottom-1 -left-2 w-2 h-2 bg-red-200" />
+          </div>
+          <h3 className="text-lg sm:text-xl font-bold text-zinc-900 tracking-tight">
+            {searchQuery.trim()
+              ? `Tidak ada hasil untuk "${searchQuery.trim()}"`
+              : selectedFilter !== 'Semua'
+                ? `Belum ada karya ${selectedFilter}`
+                : 'Belum ada karya'}
+          </h3>
+          <p className="mt-2 text-sm text-zinc-500 max-w-sm leading-relaxed">
+            {searchQuery.trim()
+              ? 'Coba kata kunci lain, misalnya judul karya, teknologi, atau nama siswa.'
+              : 'Karya siswa akan tampil di sini setelah divalidasi oleh guru.'}
           </p>
-          <button
-            onClick={resetFilters}
-            className="mt-4 px-5 py-2 bg-[#E52535] text-white text-xs font-semibold rounded-full hover:bg-red-700 transition-colors cursor-pointer"
-          >
-            Reset Filter
-          </button>
+          {(searchQuery.trim() || selectedFilter !== 'Semua') && (
+            <button
+              onClick={resetFilters}
+              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-200 bg-white text-sm font-semibold text-zinc-800 hover:border-[#E52535] hover:text-[#E52535] transition-colors cursor-pointer"
+            >
+              Lihat semua karya
+            </button>
+          )}
         </div>
       )}
 
