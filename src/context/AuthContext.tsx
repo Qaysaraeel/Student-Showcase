@@ -8,13 +8,11 @@ import {
 import { 
   doc, 
   getDoc, 
-  setDoc,
-  collection,
-  getDocs
+  setDoc
 } from 'firebase/firestore';
 import { auth, googleProvider, db, handleFirestoreError, OperationType } from '../firebase';
 import { UserProfile, Role, Project } from '../types';
-import { INITIAL_USERS, INITIAL_PROJECTS } from '../data/mockSeed';
+import { INITIAL_USERS } from '../data/mockSeed';
 
 interface AuthContextType {
   currentUser: FirebaseUser | null;
@@ -49,28 +47,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   useEffect(() => {
-    // Seed Firestore if empty on boot
-    const initializeDatabase = async () => {
-      try {
-        const projSnapshot = await getDocs(collection(db, 'projects'));
-        if (projSnapshot.empty) {
-          console.info('Seeding initial Showcase projects to Firestore...');
-          for (const proj of INITIAL_PROJECTS) {
-            await setDoc(doc(db, 'projects', proj.id), proj);
-          }
-          for (const u of INITIAL_USERS) {
-            await setDoc(doc(db, 'users', u.uid), u);
-          }
-        }
-      } catch (err) {
-        // Non-blocking catch to ensure app still loads in case of network latency
-        console.warn('Initial seed check skipped or handled locally:', err);
-      }
-    };
-    initializeDatabase();
-  }, []);
-
-  useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setIsLoading(true);
       if (user) {
@@ -92,16 +68,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const newProfile: UserProfile = {
               uid: user.uid,
               email: user.email || '',
-              displayName: user.displayName || 'Telkom Student',
+              // Only facts we actually know; angkatan/jurusan/DTP come from admin import (MVP P0).
+              displayName: user.displayName || user.email || '',
               role: newRole,
-              major: 'SIJA',
-              studentId: '541221' + Math.floor(100 + Math.random() * 900),
-              classGrade: 'XII SIJA 1',
-              avatarUrl: user.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-              bio: 'Siswa SMK Telkom Sidoarjo, Pengembang Perangkat Lunak & Antarmuka.',
-              skills: ['JavaScript', 'React', 'HTML/CSS', 'Git', 'Tailwind CSS'],
-              projectsCount: 1,
-              verifiedBadgesCount: 1,
+              avatarUrl: user.photoURL || undefined,
+              skills: [],
+              projectsCount: 0,
+              verifiedBadgesCount: 0,
               createdAt: new Date().toISOString()
             };
 
@@ -117,7 +90,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             email: user.email || '',
             displayName: user.displayName || 'User',
             role: user.email === 'qaysaraqeel71@gmail.com' ? 'admin' : 'siswa',
-            skills: ['React', 'TypeScript'],
+            skills: [],
             createdAt: new Date().toISOString()
           };
           setUserProfile(fallbackProfile);

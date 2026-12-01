@@ -246,8 +246,9 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
         authorName: activePersona.displayName,
         authorAvatar: activePersona.avatarUrl,
         authorStudentId: activePersona.studentId,
-        mentorId: 'guru_bambang_sutrisno',
-        mentorName: major === 'SIJA' ? 'Bambang Sutrisno, S.T., M.Kom' : 'Asesor Jurusan'
+        // Validator is assigned by routing (MVP P1), not hardcoded here.
+        mentorId: '',
+        mentorName: ''
       });
 
       setShowSuccessNotice(true);

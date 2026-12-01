@@ -78,17 +78,17 @@ export const ProjectProvider: React.FC<{ children: ReactNode }> = ({ children })
       demoUrl: projectData.demoUrl || '',
       githubUrl: projectData.githubUrl || '',
       figmaUrl: projectData.figmaUrl || '',
-      techStack: projectData.techStack || ['React', 'TypeScript'],
+      techStack: projectData.techStack || [],
       status: 'in_review', // default submission status is in_review for teacher
       isFeatured: false,
       isHeroShowcase: false,
       authorId: projectData.authorId || 'anonymous',
       authorName: projectData.authorName || 'Siswa SMK Telkom Sidoarjo',
       authorAvatar: projectData.authorAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-      authorStudentId: projectData.authorStudentId || '541221000',
+      authorStudentId: projectData.authorStudentId || '',
       teamMembers: projectData.teamMembers || [],
-      mentorId: projectData.mentorId || 'guru_bambang_sutrisno',
-      mentorName: projectData.mentorName || 'Bambang Sutrisno, S.T., M.Kom',
+      mentorId: projectData.mentorId || '',
+      mentorName: projectData.mentorName || '',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -198,33 +198,13 @@ export const ProjectProvider: React.FC<{ children: ReactNode }> = ({ children })
     });
   };
 
-  const approveProject = async (projectId: string, feedback?: string): Promise<void> => {
-    const current = projects.find(p => p.id === projectId);
-    const existingAssessment = current?.assessment || {
-      id: 'asm_' + Date.now(),
-      projectId,
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 90,
-        technicalExecution: 92,
-        innovation: 90,
-        presentationDocumentation: 88,
-        teamCollaboration: 90
-      },
-      finalScore: 90.2,
-      gradePredicate: 'A',
-      competencyFeedback: feedback || 'Karya memenuhi standar kompetensi industri dan diverifikasi secara resmi.',
-      status: 'published',
-      gradedAt: new Date().toISOString()
-    };
-
+  // Approval never invents rubric scores; a grade exists only if a teacher submitted one via gradeProject.
+  const approveProject = async (projectId: string, _feedback?: string): Promise<void> => {
     await updateProject(projectId, {
       status: 'approved',
       revisionNotes: '',
       verifiedAt: new Date().toISOString(),
-      verificationBadgeNumber: `SKADA-VERIFIED-${Date.now().toString().slice(-6)}`,
-      assessment: existingAssessment
+      verificationBadgeNumber: `SKADA-VERIFIED-${Date.now().toString().slice(-6)}`
     });
   };
 

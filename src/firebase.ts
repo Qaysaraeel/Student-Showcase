@@ -17,6 +17,8 @@ try {
     {
       experimentalAutoDetectLongPolling: true,
       experimentalForceLongPolling: false,
+      // Optional fields are often `undefined`; without this, every such write is rejected.
+      ignoreUndefinedProperties: true,
     },
     firebaseConfig.firestoreDatabaseId
   );

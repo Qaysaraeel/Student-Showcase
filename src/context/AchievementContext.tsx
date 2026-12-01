@@ -141,7 +141,7 @@ interface AchievementContextType {
   isLoading: boolean;
   addAchievement: (achievementData: Partial<UnifiedAchievement>) => Promise<string>;
   updateAchievement: (id: string, updates: Partial<UnifiedAchievement>) => Promise<void>;
-  approveAchievement: (id: string, verifiedBy?: string, mentorNotes?: string) => Promise<void>;
+  approveAchievement: (id: string, verifiedBy: string, mentorNotes?: string) => Promise<void>;
   requestRevisionAchievement: (id: string, revisionNotes: string) => Promise<void>;
   deleteAchievement: (id: string) => Promise<void>;
 }
@@ -234,7 +234,7 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
       authorClass: data.authorClass || 'XII SIJA 1',
       teamMembers: data.teamMembers || [],
       tags: data.tags || ['#PrestasiSiswa', '#SMKTelkomSidoarjo'],
-      mentor: data.mentor || 'Bambang Sutrisno, S.T., M.Kom',
+      mentor: data.mentor || '',
       createdAt: new Date().toISOString()
     };
 
@@ -269,7 +269,7 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
     }
   };
 
-  const approveAchievement = async (id: string, verifiedBy = 'Bambang Sutrisno, S.T., M.Kom', mentorNotes = 'Disetujui dan terverifikasi sesuai bukti sertifikat kejuaraan resmi.'): Promise<void> => {
+  const approveAchievement = async (id: string, verifiedBy: string, mentorNotes = 'Disetujui dan terverifikasi sesuai bukti sertifikat kejuaraan resmi.'): Promise<void> => {
     const updates: Partial<UnifiedAchievement> = {
       status: 'approved',
       verifiedBy,
