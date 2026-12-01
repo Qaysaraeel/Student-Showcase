@@ -43,7 +43,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
   onOpenAuth
 }) => {
   const [isCopied, setIsCopied] = useState(false);
-  const [likes, setLikes] = useState<number>(project.likesCount ?? 48);
+  const [likes, setLikes] = useState<number>(project.likesCount ?? 0);
   const [isLiked, setIsLiked] = useState<boolean>(false);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     setActiveImageIndex(0);
-    setLikes(project.likesCount ?? 48);
+    setLikes(project.likesCount ?? 0);
     setIsLiked(false);
 
     if (containerRef.current) {
@@ -108,7 +108,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
 
   // Find related projects for "Proyek Serupa" bottom grid (displaying 3 consistent project cards)
   const relatedProjects = allProjects
-    .filter(p => p.id !== project.id)
+    .filter(p => p.id !== project.id && p.status === 'approved')
     .slice(0, 3);
 
   return (

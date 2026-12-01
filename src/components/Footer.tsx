@@ -184,22 +184,6 @@ export const Footer: React.FC<FooterProps> = ({
               </ul>
             </div>
 
-            {/* Column 4: Pengunjung Website */}
-            <div className="lg:col-span-2">
-              <h4 className="font-bold text-zinc-900 text-sm mb-4">Pengunjung Website</h4>
-              <ul className="space-y-3 text-xs text-zinc-600">
-                <li className="flex items-center gap-1.5">
-                  <span>Pengunjung Hari ini : 46</span>
-                </li>
-                <li className="flex items-center gap-1.5">
-                  <span>Pengunjung Bulan ini : 1.243</span>
-                </li>
-                <li className="flex items-center gap-1.5">
-                  <span>Pengunjung Tahun ini : 44.620</span>
-                </li>
-              </ul>
-            </div>
-
             {/* Column 5: Lokasi Sekolah */}
             <div className="lg:col-span-2">
               <h4 className="font-bold text-zinc-900 text-sm mb-3">Lokasi Sekolah</h4>

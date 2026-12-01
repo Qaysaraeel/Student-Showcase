@@ -1,5 +1,8 @@
 import { Project, UserProfile } from '../types';
 
+// Mock data is for local development only; production shows real Firestore data or empty states.
+export const SHOW_SEED = import.meta.env.DEV;
+
 export const INITIAL_USERS: UserProfile[] = [
   {
     uid: 'siswa_muhammad_rizky',

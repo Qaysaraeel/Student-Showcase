@@ -21,11 +21,12 @@ import { StudentProfileCVModal } from './components/StudentProfileCVModal';
 import { ReportCardModal } from './components/ReportCardModal';
 import { AIChatbotWidget } from './components/AIChatbotWidget';
 import { Project, UserProfile } from './types';
-import { INITIAL_USERS } from './data/mockSeed';
+import { useStudents } from './context/useStudents';
 
 function MainApp() {
   const { userProfile, activePersona } = useAuth();
   const { projects } = useProjects();
+  const students = useStudents();
   const { achievements, addAchievement, updateAchievement } = useAchievements();
 
   // Navigation pages: 'beranda' (default) | 'projects' | 'students' | 'talent-program' | internal workspaces
@@ -91,10 +92,8 @@ function MainApp() {
   const heroProject = projects.find(p => p.isHeroShowcase) || projects.find(p => p.isFeatured) || projects[0];
 
   const handleOpenAuthorProfile = (authorId: string) => {
-    const foundUser = INITIAL_USERS.find(
-      u => u.uid === authorId || 
-      (u.displayName && u.displayName.toLowerCase().includes(authorId.toLowerCase()))
-    ) || activePersona;
+    const foundUser = students.find(u => u.uid === authorId);
+    if (!foundUser) return; // never open someone else's profile as a fallback
     setSelectedStudent(foundUser);
     setSelectedProject(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -221,6 +220,7 @@ function MainApp() {
               onSelectProject={(proj) => setSelectedProject(proj)}
               onOpenReportCard={(proj) => setReportCardProject(proj)}
               onNavigateExplore={handleNavigateExplore}
+              approvedCount={projects.filter((p) => p.status === 'approved').length}
             />
             
             {/* 3 PROYEK TERPOPULER (Matching exact Figma design) */}
@@ -478,7 +478,7 @@ function MainApp() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onNavigateTab={handleTabChange}
-        allStudents={INITIAL_USERS.filter((u) => u.role === 'siswa')}
+        allStudents={students}
         allProjects={projects}
         allPrestasi={prestasiList}
       />

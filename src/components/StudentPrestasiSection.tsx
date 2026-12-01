@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { SHOW_SEED } from '../data/mockSeed';
 import { 
   User, 
   ArrowRight, 
@@ -449,7 +450,13 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const activeItems = prestasiList && prestasiList.length > 0 ? prestasiList : PRESTASI_DATA;
+  // Public list: approved items only (seed data only in local development).
+  const activeItems = (prestasiList && prestasiList.length > 0 ? prestasiList : (SHOW_SEED ? PRESTASI_DATA : []))
+    .filter(item => !item.status || item.status === 'approved');
+  const levelStats = PRESTASI_STATS.map(stat => ({ ...stat, count: activeItems.filter(i => i.level === stat.level).length }));
+  const maxLevelCount = Math.max(1, ...levelStats.map(st => st.count));
+  // shortcut: medal rank is inferred from the title text; add a rank field to achievements when the data model is revised.
+  const medalCount = (pattern: RegExp) => activeItems.filter(i => pattern.test(i.title)).length;
   const categories = ['Semua', 'Kabupaten/Kota', 'Provinsi', 'Nasional', 'Internasional'];
 
   const filteredItems = activeItems.filter(item => {
@@ -570,7 +577,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                       </div>
                     </div>
                     <span className="text-xs sm:text-sm font-medium text-zinc-600 whitespace-nowrap tracking-tight">
-                      <strong className="font-bold text-zinc-900">50+</strong> Gelar Juara & Award
+                      <strong className="font-bold text-zinc-900">{activeItems.length}</strong> Gelar Juara & Award
                     </span>
                   </div>
 
@@ -656,7 +663,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                 <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
                     <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Total Penghargaan</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">126+</span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{activeItems.length}</span>
                     <span className="text-[10px] text-white/70 block mt-0.5">Akumulasi Seluruh Kategori</span>
                   </div>
                   <div className="w-11 h-11 rounded-xl bg-white text-[#E52535] flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
@@ -668,7 +675,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                 <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
                     <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Emas / Juara 1</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">71</span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{medalCount(/juara\s*(1|i\b)|emas|gold/i)}</span>
                     <span className="text-[10px] text-white/70 block mt-0.5">Juara Pertama & Gold Medal</span>
                   </div>
                   <div className="w-11 h-11 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
@@ -680,7 +687,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                 <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
                     <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Perak / Juara 2</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">34</span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{medalCount(/juara\s*(2|ii\b)|perak|silver/i)}</span>
                     <span className="text-[10px] text-white/70 block mt-0.5">Runner Up & Silver Medal</span>
                   </div>
                   <div className="w-11 h-11 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
@@ -692,7 +699,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                 <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
                     <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Perunggu / Juara 3</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">21</span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{medalCount(/juara\s*(3|iii\b)|perunggu|bronze/i)}</span>
                     <span className="text-[10px] text-white/70 block mt-0.5">Juara Ketiga & Bronze Medal</span>
                   </div>
                   <div className="w-11 h-11 rounded-xl bg-amber-700 text-amber-100 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
@@ -751,10 +758,10 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
                       {/* THE 4 VERTICAL BARS (RESTING EXACTLY ON THE BASELINE) */}
                       <div className="absolute inset-0 px-2 sm:px-6 flex items-end justify-around gap-2 sm:gap-6">
-                        {PRESTASI_STATS.map((stat) => {
+                        {levelStats.map((stat) => {
                           const isCurrent = selectedCategory === stat.level;
                           // 50 = 100% of plot area height
-                          const heightPercent = Math.min(Math.round((stat.count / 50) * 100), 100);
+                          const heightPercent = Math.round((stat.count / maxLevelCount) * 100);
 
                           return (
                             <div
@@ -804,7 +811,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
                     {/* 4 Category Labels */}
                     <div className="flex-1 px-2 sm:px-6 flex justify-around gap-2 sm:gap-6">
-                      {PRESTASI_STATS.map((stat) => {
+                      {levelStats.map((stat) => {
                         const isCurrent = selectedCategory === stat.level;
                         return (
                           <div
@@ -1089,7 +1096,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
       {selectedPrestasi && (
         <PrestasiDetailPage
           prestasi={selectedPrestasi}
-          allPrestasi={PRESTASI_DATA}
+          allPrestasi={activeItems}
           onBack={() => setSelectedPrestasi(null)}
           onSelectPrestasi={(item) => {
             setSelectedPrestasi(item);

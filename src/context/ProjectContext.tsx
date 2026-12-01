@@ -11,7 +11,9 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Project, ProjectAssessment, ProjectStatus, Major, ProjectCategory } from '../types';
-import { INITIAL_PROJECTS } from '../data/mockSeed';
+import { INITIAL_PROJECTS, SHOW_SEED } from '../data/mockSeed';
+
+const FALLBACK_PROJECTS: Project[] = SHOW_SEED ? INITIAL_PROJECTS : [];
 
 interface ProjectContextType {
   projects: Project[];
@@ -29,7 +31,7 @@ interface ProjectContextType {
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
 export const ProjectProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
+  const [projects, setProjects] = useState<Project[]>(FALLBACK_PROJECTS);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export const ProjectProvider: React.FC<{ children: ReactNode }> = ({ children })
           setProjects(fetchedProjects);
         } else {
           // If Firestore is still empty, keep initial projects
-          setProjects(INITIAL_PROJECTS);
+          setProjects(FALLBACK_PROJECTS);
         }
         setIsLoading(false);
       },

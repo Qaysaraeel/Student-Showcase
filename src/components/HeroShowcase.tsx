@@ -7,10 +7,12 @@ interface HeroShowcaseProps {
   onSelectProject?: (project: Project) => void;
   onOpenReportCard?: (project: Project) => void;
   onNavigateExplore: (type: 'projects' | 'students') => void;
+  approvedCount?: number;
 }
 
 export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
-  onNavigateExplore
+  onNavigateExplore,
+  approvedCount = 0
 }) => {
   return (
     <section className="relative w-full bg-white overflow-hidden select-none">
@@ -64,23 +66,12 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
                 </span>
               </button>
 
-              {/* Overlapping Avatar Stack with Project Count */}
-              <div className="flex items-center gap-3">
-                <div className="flex -space-x-2">
-                  <div className="w-8 h-8 rounded-full bg-[#E52535] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
-                    TW
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
-                    RP
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-[#1D2939] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
-                    NS
-                  </div>
-                </div>
+              {/* Real count of verified projects; hidden until there is at least one */}
+              {approvedCount > 0 && (
                 <span className="text-xs sm:text-sm font-medium text-zinc-600 whitespace-nowrap tracking-tight">
-                  <strong className="font-bold text-zinc-900">125+</strong> Project Terupload
+                  <strong className="font-bold text-zinc-900">{approvedCount}</strong> Proyek Terverifikasi
                 </span>
-              </div>
+              )}
 
             </div>
 

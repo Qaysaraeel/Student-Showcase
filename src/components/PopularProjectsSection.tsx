@@ -27,66 +27,6 @@ export interface PopularCardData {
   projectObj?: Project;
 }
 
-// 3 Default Curated Popular Projects matching Figma reference design
-const DEFAULT_POPULAR_PROJECTS: PopularCardData[] = [
-  {
-    id: 'popular-faathir-autokhana',
-    badge: 'Prestasi',
-    category: 'Otomotif & IoT',
-    title: 'Dari Perjuangan Lahir Prestasi: Faathir Sabet 3 Gelar Juara 1',
-    description: 'Kisah perjuangan Faathir menuju puncak juara Kejurnas Autokhana dengan optimasi telemetri mobil balap berbasis sensor IoT.',
-    date: '30 September 2026',
-    authorName: 'Faathir Rayyan',
-    authorClass: 'Angkatan 8',
-    authorAvatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
-    authorId: 'siswa_faathir',
-    image: '/assets/aistudio/popular_project_faathir.png',
-    fullContent: 'Prestasi membanggakan kembali ditorehkan oleh siswa SMK Telkom Sidoarjo, Faathir Rayyan. Ia sukses menyabet 3 gelar Juara 1 sekaligus dalam Kejuaraan Nasional (Kejurnas) Autokhana 2026 berkat ketelitian membaca telemetri mobil dan latihan intensif bersama mentor teknik.',
-    highlights: [
-      'Juara 1 Kelas Pemula Kejurnas Autokhana',
-      'Juara 1 Kategori RWD Pelajar Nasional',
-      'Penghargaan Fastest Lap of The Day 2026'
-    ]
-  },
-  {
-    id: 'popular-psts-semester-1',
-    badge: 'Akademik',
-    category: 'Asesmen Keahlian',
-    title: 'Sambut PSTS Semester 1: Buktikan Hasil Belajar Terbaikmu!',
-    description: 'Simulasi asesmen berbasis portofolio proyek industri nyata untuk membuktikan kompetensi kejuruan seluruh siswa.',
-    date: '29 September 2026',
-    authorName: 'Tim Kurikulum & Akademik',
-    authorClass: 'Kurikulum SIJA & TJAT',
-    authorAvatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-    authorId: 'guru_kurikulum',
-    image: '/assets/aistudio/popular_project_psts.png',
-    fullContent: 'Memasuki Penilaian Sumatif Tengah Semester (PSTS) Semester 1, SMK Telkom Sidoarjo menerapkan evaluasi berstandar industri dengan rubrik penilaian komprehensif mulai dari perencanaan, eksekusi kode, hingga presentasi produk.',
-    highlights: [
-      'Uji Kompetensi Berbasis Proyek Nyata',
-      'Standar Penilaian Rubrik Industri 5 Dimensi',
-      'Sertifikasi Kelayakan Portofolio Siswa SIJA & TJAT'
-    ]
-  },
-  {
-    id: 'popular-ai-agentic-teacher',
-    badge: 'Kegiatan',
-    category: 'Riset Inovasi AI',
-    title: 'Mengakselerasi Pembelajaran Masa Depan Melalui AI Agentic Teacher',
-    description: 'Workshop kolaborasi riset guru dan siswa dalam menciptakan agen asisten pintar untuk bimbingan coding mandiri.',
-    date: '27 September 2026',
-    authorName: 'M. Rizky Syahputra & Tim Lab AI',
-    authorClass: 'Angkatan 6',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    authorId: 'siswa_muhammad_rizky',
-    image: '/assets/aistudio/popular_project_ai_teacher.png',
-    fullContent: 'Penerapan agen AI cerdas otonom (AI Agentic Teacher) di laboratorium sekolah memungkinkan siswa mendapatkan feedback kode realtime, asistensi debugging otomatis, dan simulasi skenario deployment proyek skala besar.',
-    highlights: [
-      'Autonomous Code Mentor untuk Siswa SIJA & TJAT',
-      'Realtime Interactive Debugging Assistance',
-      'Kolaborasi Pembelajaran Masa Depan'
-    ]
-  }
-];
 
 export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
   projects,
@@ -97,11 +37,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
   const [selectedModalItem, setSelectedModalItem] = useState<PopularCardData | null>(null);
 
   // Likes state map for homepage cards
-  const [cardLikes, setCardLikes] = useState<Record<string, number>>({
-    'popular-faathir-autokhana': 128,
-    'popular-psts-semester-1': 74,
-    'popular-ai-agentic-teacher': 95
-  });
+  const [cardLikes, setCardLikes] = useState<Record<string, number>>({});
   const [likedCards, setLikedCards] = useState<Record<string, boolean>>({});
 
   const handleToggleLike = (e: React.MouseEvent, cardId: string) => {
@@ -110,67 +46,30 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
     setLikedCards(prev => ({ ...prev, [cardId]: !isLiked }));
     setCardLikes(prev => ({
       ...prev,
-      [cardId]: (prev[cardId] || 50) + (isLiked ? -1 : 1)
+      [cardId]: (prev[cardId] ?? 0) + (isLiked ? -1 : 1)
     }));
   };
 
-  // Compute dynamic items: merge uploaded projects if available or use curated items
+  // Top 3 approved projects by likes (real data only); section hides until 3 exist.
   const popularCards: PopularCardData[] = React.useMemo(() => {
-    if (!projects || projects.length === 0) {
-      return DEFAULT_POPULAR_PROJECTS;
-    }
-
-    // Look for featured projects from database/props
-    const approvedProjects = projects.filter(p => p.status === 'approved' || p.isFeatured);
-    if (approvedProjects.length < 3) {
-      return DEFAULT_POPULAR_PROJECTS;
-    }
-
-    // Map database projects into our dynamic card structure
-    return [
-      {
-        ...DEFAULT_POPULAR_PROJECTS[0],
-        title: approvedProjects[0]?.title || DEFAULT_POPULAR_PROJECTS[0].title,
-        badge: approvedProjects[0]?.category ? approvedProjects[0].category.split(' ')[0] : DEFAULT_POPULAR_PROJECTS[0].badge,
-        category: approvedProjects[0]?.major || 'TJAT',
-        description: approvedProjects[0]?.tagline || approvedProjects[0]?.description || DEFAULT_POPULAR_PROJECTS[0].description,
-        authorName: approvedProjects[0]?.authorName || DEFAULT_POPULAR_PROJECTS[0].authorName,
-        authorClass: approvedProjects[0]?.classGrade || DEFAULT_POPULAR_PROJECTS[0].authorClass,
-        authorAvatar: approvedProjects[0]?.authorAvatar || DEFAULT_POPULAR_PROJECTS[0].authorAvatar,
-        authorId: approvedProjects[0]?.authorId || DEFAULT_POPULAR_PROJECTS[0].authorId,
-        image: approvedProjects[0]?.thumbnailUrl || DEFAULT_POPULAR_PROJECTS[0].image,
-        date: approvedProjects[0]?.createdAt ? formatDate(approvedProjects[0].createdAt) : DEFAULT_POPULAR_PROJECTS[0].date,
-        projectObj: approvedProjects[0]
-      },
-      {
-        ...DEFAULT_POPULAR_PROJECTS[1],
-        title: approvedProjects[1]?.title || DEFAULT_POPULAR_PROJECTS[1].title,
-        badge: approvedProjects[1]?.category ? approvedProjects[1].category.split(' ')[0] : DEFAULT_POPULAR_PROJECTS[1].badge,
-        category: approvedProjects[1]?.major || 'SIJA',
-        description: approvedProjects[1]?.tagline || approvedProjects[1]?.description || DEFAULT_POPULAR_PROJECTS[1].description,
-        authorName: approvedProjects[1]?.authorName || DEFAULT_POPULAR_PROJECTS[1].authorName,
-        authorClass: approvedProjects[1]?.classGrade || DEFAULT_POPULAR_PROJECTS[1].authorClass,
-        authorAvatar: approvedProjects[1]?.authorAvatar || DEFAULT_POPULAR_PROJECTS[1].authorAvatar,
-        authorId: approvedProjects[1]?.authorId || DEFAULT_POPULAR_PROJECTS[1].authorId,
-        image: approvedProjects[1]?.thumbnailUrl || DEFAULT_POPULAR_PROJECTS[1].image,
-        date: approvedProjects[1]?.createdAt ? formatDate(approvedProjects[1].createdAt) : DEFAULT_POPULAR_PROJECTS[1].date,
-        projectObj: approvedProjects[1]
-      },
-      {
-        ...DEFAULT_POPULAR_PROJECTS[2],
-        title: approvedProjects[2]?.title || DEFAULT_POPULAR_PROJECTS[2].title,
-        badge: approvedProjects[2]?.category ? approvedProjects[2].category.split(' ')[0] : DEFAULT_POPULAR_PROJECTS[2].badge,
-        category: approvedProjects[2]?.major || 'SIJA',
-        description: approvedProjects[2]?.tagline || approvedProjects[2]?.description || DEFAULT_POPULAR_PROJECTS[2].description,
-        authorName: approvedProjects[2]?.authorName || DEFAULT_POPULAR_PROJECTS[2].authorName,
-        authorClass: approvedProjects[2]?.classGrade || DEFAULT_POPULAR_PROJECTS[2].authorClass,
-        authorAvatar: approvedProjects[2]?.authorAvatar || DEFAULT_POPULAR_PROJECTS[2].authorAvatar,
-        authorId: approvedProjects[2]?.authorId || DEFAULT_POPULAR_PROJECTS[2].authorId,
-        image: approvedProjects[2]?.thumbnailUrl || DEFAULT_POPULAR_PROJECTS[2].image,
-        date: approvedProjects[2]?.createdAt ? formatDate(approvedProjects[2].createdAt) : DEFAULT_POPULAR_PROJECTS[2].date,
-        projectObj: approvedProjects[2]
-      }
-    ];
+    return (projects || [])
+      .filter(p => p.status === 'approved')
+      .sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0))
+      .slice(0, 3)
+      .map(p => ({
+        id: p.id,
+        badge: p.category ? p.category.split(' ')[0] : '',
+        category: p.major,
+        title: p.title,
+        description: p.tagline || p.description || '',
+        date: p.createdAt ? formatDate(p.createdAt) : '',
+        authorName: p.authorName,
+        authorClass: '',
+        authorAvatar: p.authorAvatar || '',
+        authorId: p.authorId,
+        image: p.thumbnailUrl,
+        projectObj: p
+      }));
   }, [projects]);
 
   const featuredCard = popularCards[0];
@@ -210,6 +109,8 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
       setSelectedModalItem(card);
     }
   };
+
+  if (popularCards.length < 3) return null;
 
   return (
     <section 
@@ -314,7 +215,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                   title={likedCards[featuredCard.id] ? 'Batal Suka' : 'Sukai Proyek'}
                 >
                   <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[featuredCard.id] ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-                  <span className="font-mono text-[11px]">{cardLikes[featuredCard.id] || 128}</span>
+                  <span className="font-mono text-[11px]">{cardLikes[featuredCard.id] ?? featuredCard.projectObj?.likesCount ?? 0}</span>
                 </button>
 
                 <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-[#E91527] group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
@@ -424,7 +325,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                   title={likedCards[rightCard1.id] ? 'Batal Suka' : 'Sukai Proyek'}
                 >
                   <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard1.id] ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-                  <span className="font-mono text-[11px]">{cardLikes[rightCard1.id] || 74}</span>
+                  <span className="font-mono text-[11px]">{cardLikes[rightCard1.id] ?? rightCard1.projectObj?.likesCount ?? 0}</span>
                 </button>
 
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-[#E91527] group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
@@ -525,7 +426,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                   title={likedCards[rightCard2.id] ? 'Batal Suka' : 'Sukai Proyek'}
                 >
                   <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard2.id] ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-                  <span className="font-mono text-[11px]">{cardLikes[rightCard2.id] || 95}</span>
+                  <span className="font-mono text-[11px]">{cardLikes[rightCard2.id] ?? rightCard2.projectObj?.likesCount ?? 0}</span>
                 </button>
 
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-[#E91527] group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">

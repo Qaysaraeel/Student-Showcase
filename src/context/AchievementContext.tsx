@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { TeamMember } from '../types';
+import { SHOW_SEED } from '../data/mockSeed';
 import { INITIAL_STUDENT_ACHIEVEMENTS, AchievementItem } from '../components/StudentWorkspace';
 
 export type AchievementStatus = 'approved' | 'in_review' | 'needs_revision';
@@ -146,32 +147,14 @@ interface AchievementContextType {
   deleteAchievement: (id: string) => Promise<void>;
 }
 
+const SEED_ACHIEVEMENTS: UnifiedAchievement[] = SHOW_SEED ? ALL_SEED_ACHIEVEMENTS : [];
+
 const AchievementContext = createContext<AchievementContextType | undefined>(undefined);
 
 export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [achievements, setAchievements] = useState<UnifiedAchievement[]>(() => {
-    try {
-      const saved = localStorage.getItem('global_skada_achievements');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return ALL_SEED_ACHIEVEMENTS;
-  });
+  const [achievements, setAchievements] = useState<UnifiedAchievement[]>(SEED_ACHIEVEMENTS);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  // Sync to localStorage as backup
-  const saveToLocalBackup = (list: UnifiedAchievement[]) => {
-    try {
-      localStorage.setItem('global_skada_achievements', JSON.stringify(list));
-      localStorage.setItem('student_achievements_global', JSON.stringify(list));
-      localStorage.setItem('telkom_skada_prestasi_list', JSON.stringify(list));
-    } catch (e) {
-      console.warn('Local storage backup error:', e);
-    }
-  };
 
   useEffect(() => {
     const achCol = collection(db, 'achievements');
@@ -186,19 +169,9 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
             fetched.push({ id: docSnap.id, ...(docSnap.data() as any) } as UnifiedAchievement);
           });
 
-          // Merge fetched items with seed items (preferring fetched for duplicates)
-          const fetchedIds = new Set(fetched.map(f => f.id));
-          const merged = [
-            ...fetched,
-            ...ALL_SEED_ACHIEVEMENTS.filter(seed => !fetchedIds.has(seed.id))
-          ];
-
-          setAchievements(merged);
-          saveToLocalBackup(merged);
+          setAchievements(SHOW_SEED ? [...fetched, ...SEED_ACHIEVEMENTS.filter(seed => !fetched.some(f => f.id === seed.id))] : fetched);
         } else {
-          // If firestore is empty, seed it
-          setAchievements(ALL_SEED_ACHIEVEMENTS);
-          saveToLocalBackup(ALL_SEED_ACHIEVEMENTS);
+          setAchievements(SEED_ACHIEVEMENTS);
         }
         setIsLoading(false);
       },
@@ -241,7 +214,6 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
     // 1. Immediately update local state
     setAchievements(prev => {
       const updated = [newAchievement, ...prev.filter(item => item.id !== newId)];
-      saveToLocalBackup(updated);
       return updated;
     });
 
@@ -258,7 +230,6 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
   const updateAchievement = async (id: string, updates: Partial<UnifiedAchievement>): Promise<void> => {
     setAchievements(prev => {
       const updated = prev.map(item => item.id === id ? { ...item, ...updates } : item);
-      saveToLocalBackup(updated);
       return updated;
     });
 
@@ -290,7 +261,6 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
   const deleteAchievement = async (id: string): Promise<void> => {
     setAchievements(prev => {
       const updated = prev.filter(item => item.id !== id);
-      saveToLocalBackup(updated);
       return updated;
     });
 

@@ -19,11 +19,11 @@ import {
 } from 'lucide-react';
 import { UserProfile, Project } from '../types';
 import { useProjects } from '../context/ProjectContext';
+import { useAchievements } from '../context/AchievementContext';
 import { PRESTASI_DATA, PrestasiItem } from './StudentPrestasiSection';
 import { PrestasiDetailPage } from './PrestasiDetailPage';
 import { 
   AchievementItem, 
-  INITIAL_STUDENT_ACHIEVEMENTS, 
   normalizeTingkatJuara, 
   getTingkatJuaraBadgeStyle 
 } from './StudentWorkspace';
@@ -44,6 +44,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
   if (!user) return null;
 
   const { projects } = useProjects();
+  const { achievements } = useAchievements();
   const [selectedPrestasiForDetail, setSelectedPrestasiForDetail] = React.useState<PrestasiItem | null>(null);
 
   const handleOpenPrestasiDetail = (item: AchievementItem) => {
@@ -67,7 +68,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
       image: item.certImageUrl || (item.certUrl?.startsWith('http') ? item.certUrl : null) || 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=80',
       description: item.description || `Pencapaian prestasi membanggakan bidang ${item.category} persembahan siswa SMK Telkom Sidoarjo.`,
       fullContent: item.description || `Pencapaian prestasi ${item.title} tingkat ${verifiedLevel} oleh ${user.displayName} yang telah diverifikasi secara resmi.`,
-      organizer: item.organizer || 'Kemendikbudristek & Balai Pengembangan Talenta',
+      organizer: item.organizer || '',
       mentor: item.mentor || item.verifiedBy || 'Guru Pembimbing SMK Telkom Sidoarjo',
       tags: item.tags && item.tags.length > 0 ? item.tags : [`#${(item.badge || 'Prestasi').replace(/\s+/g, '')}`, '#SMKTelkomSidoarjo', '#GenerasiJuara'],
       likesCount: 1,
@@ -89,81 +90,10 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
     (p) => (p.authorId === user.uid || p.teamMembers.some((tm) => tm.name.toLowerCase() === user.displayName.toLowerCase())) && p.status === 'approved'
   );
 
-  // Aggregate real verified achievements/prestasi for this specific student
-  const verifiedPrestasiList = React.useMemo(() => {
-    let allAch: AchievementItem[] = [];
-
-    try {
-      const studentSaved = localStorage.getItem(`student_achievements_${user.uid}`);
-      if (studentSaved) {
-        const parsed = JSON.parse(studentSaved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          allAch.push(...parsed);
-        }
-      }
-
-      const globalSaved = localStorage.getItem('student_achievements_global');
-      if (globalSaved) {
-        const parsed = JSON.parse(globalSaved);
-        if (Array.isArray(parsed)) {
-          parsed.forEach((p) => {
-            if (!allAch.some((a) => a.id === p.id)) {
-              allAch.push(p);
-            }
-          });
-        }
-      }
-    } catch {}
-
-    // Fallback seed data if no items in localStorage
-    if (allAch.length === 0) {
-      allAch = [...INITIAL_STUDENT_ACHIEVEMENTS];
-    }
-
-    // Filter strictly for this student
-    const studentItems = allAch.filter((item) => {
-      const matchId = item.authorId === user.uid;
-      const matchName = item.authorName && (
-        item.authorName.toLowerCase().trim().includes(user.displayName.toLowerCase().trim()) ||
-        user.displayName.toLowerCase().trim().includes(item.authorName.toLowerCase().trim())
-      );
-      // Initial seed items match default student user
-      const isDefaultUserMatch = (!item.authorId || item.authorId === 'usr_student_1') && 
-        (user.displayName.toLowerCase().includes('rizky') || user.role === 'siswa');
-
-      return matchId || matchName || isDefaultUserMatch;
-    });
-
-    // Also check PRESTASI_DATA for any real verified records by this student
-    PRESTASI_DATA.forEach((pd) => {
-      const matchId = pd.authorId === user.uid;
-      const matchName = pd.authorName && (
-        pd.authorName.toLowerCase().trim().includes(user.displayName.toLowerCase().trim()) ||
-        user.displayName.toLowerCase().trim().includes(pd.authorName.toLowerCase().trim())
-      );
-      if ((matchId || matchName) && !studentItems.some((s) => s.title.toLowerCase().trim() === pd.title.toLowerCase().trim())) {
-        studentItems.push({
-          id: pd.id,
-          title: pd.title,
-          organizer: pd.organizer || 'Penyelenggara Resmi',
-          category: pd.category,
-          level: pd.level,
-          badge: pd.badge,
-          date: pd.date,
-          status: 'approved',
-          description: pd.description,
-          tags: pd.tags,
-          mentor: pd.mentor,
-          verifiedBy: pd.mentor || 'Asesor SMK Telkom Sidoarjo',
-          authorId: user.uid,
-          authorName: user.displayName
-        });
-      }
-    });
-
-    // STRICT: Only achievements with status === 'approved' (Terverifikasi)
-    return studentItems.filter((item) => item.status === 'approved');
-  }, [user.uid, user.displayName, user.role]);
+  // Only this student's own approved achievements (matched by uid, never by name or seed data).
+  const verifiedPrestasiList: AchievementItem[] = achievements.filter(
+    (item) => item.authorId === user.uid && item.status === 'approved'
+  );
 
   const [isDownloading, setIsDownloading] = React.useState(false);
   const [downloadNotice, setDownloadNotice] = React.useState<string | null>(null);
@@ -188,13 +118,13 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
         ? verifiedPrestasiList.map(a => `
           <div style="border: 1px solid #E4E7EC; border-radius: 12px; padding: 14px; background: #F8F9FA; margin-bottom: 12px;">
             <div style="font-size: 14px; font-weight: 700; color: #101828;">${a.title}</div>
-            <div style="font-size: 12px; color: #667085; margin-top: 2px;">Penyelenggara: ${a.organizer || 'Kemendikbudristek'} • ${a.date || a.year || '2026'} • Tingkat ${a.badge || a.level}</div>
+            <div style="font-size: 12px; color: #667085; margin-top: 2px;">${a.organizer ? `Penyelenggara: ${a.organizer} • ` : ''}${a.date || a.year || '2026'} • Tingkat ${a.badge || a.level}</div>
             <div style="font-size: 12px; color: #344054; margin-top: 6px;">Pembimbing: ${a.mentor || a.verifiedBy || 'Guru Pembimbing SMK Telkom Sidoarjo'}</div>
           </div>
         `).join('')
         : '<div style="border: 1px dashed #D0D5DD; border-radius: 12px; padding: 14px; color: #667085; font-size: 12px; text-align: center;">Prestasi tersertifikasi resmi SKADA Hub.</div>';
 
-      const skillsHTML = (user.skills && user.skills.length > 0 ? user.skills : ['TypeScript', 'React', 'Tailwind CSS', 'Docker', 'PostgreSQL'])
+      const skillsHTML = (user.skills || [])
         .map(s => `<span style="font-size: 11px; font-weight: 600; padding: 4px 10px; background: #FEF3F2; color: #E52535; border-radius: 6px; border: 1px solid #FECDCA; display: inline-block; margin-right: 6px; margin-bottom: 6px;">${s}</span>`)
         .join('');
 
@@ -241,7 +171,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
       <div style="margin-top: 8px;">
         <span class="meta-tag meta-red">${majorDisplay}</span>
         <span class="meta-tag">${batchDisplay}</span>
-        <span class="meta-tag">NISN: ${user.studentId || '541221045'}</span>
+        
       </div>
       <div style="font-size: 12px; color: #344054; margin-top: 10px; line-height: 1.6;">
         ${user.bio || `${user.displayName} adalah siswa SMK Telkom Sidoarjo jurusan ${majorDisplay} yang berfokus sebagai ${specializationDisplay}.`}
@@ -655,8 +585,6 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
 
             <div className="text-center shrink-0">
               <p className="text-xs text-[#667085] mb-8">Sidoarjo, {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-              <p className="text-xs font-bold text-[#101828] underline">Bambang Sutrisno, S.T., M.Kom</p>
-              <p className="text-[10px] font-mono text-[#667085]">Kepala Program Keahlian / Asesor</p>
             </div>
           </div>
 

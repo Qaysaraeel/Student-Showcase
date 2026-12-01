@@ -27,7 +27,8 @@ import {
 import heroStudentImg from '../assets/images/assets/aistudio/hero_student_illustration.png';
 import { DTPTickerMarquee } from './DTPTickerMarquee';
 import { ProjectCard } from './ProjectCard';
-import { INITIAL_PROJECTS, INITIAL_USERS } from '../data/mockSeed';
+import { INITIAL_PROJECTS, SHOW_SEED } from '../data/mockSeed';
+import { useStudents } from '../context/useStudents';
 import { Project } from '../types';
 import {
   PixelVisualDesignIcon,
@@ -562,12 +563,12 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
   const activeTrack = MASTER_DTP_TRACKS.find(t => t.code === activeCode) || MASTER_DTP_TRACKS[0];
 
   // List of projects (using prop or fallback INITIAL_PROJECTS)
-  const allProjects = projects && projects.length > 0 ? projects : INITIAL_PROJECTS;
+  const allProjects = (projects && projects.length > 0 ? projects : (SHOW_SEED ? INITIAL_PROJECTS : []))
+    .filter(p => p.status === 'approved');
 
   // Real student preview avatars for the talent count display
-  const studentPreviewAvatars = useMemo(() => {
-    return INITIAL_USERS.filter(u => u.role === 'siswa' && u.avatarUrl).slice(0, 3);
-  }, []);
+  const students = useStudents();
+  const studentPreviewAvatars = useMemo(() => students.filter(u => u.avatarUrl).slice(0, 3), [students]);
 
   // Filtered projects specifically for active DTP Track (no category filter pills)
   const trackProjects = useMemo(() => {
@@ -591,11 +592,6 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
       const textToSearch = `${p.title} ${p.category} ${p.tagline} ${p.description} ${p.techStack.join(' ')} ${p.major}`.toLowerCase();
       return keywords.some(kw => textToSearch.includes(kw));
     });
-
-    if (matched.length < 3) {
-      const remaining = allProjects.filter(p => !matched.some(m => m.id === p.id));
-      return [...matched, ...remaining].slice(0, 3);
-    }
 
     return matched.slice(0, 6);
   }, [activeTrack.code, allProjects]);
@@ -968,7 +964,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         ))}
                       </div>
                       <span className="text-xs sm:text-sm font-medium text-zinc-600 whitespace-nowrap tracking-tight">
-                        <strong className="font-bold text-zinc-900">120+</strong> Siswa Berbakat
+                        <strong className="font-bold text-zinc-900">{students.length}</strong> Siswa Terdaftar
                       </span>
                     </div>
                   </div>

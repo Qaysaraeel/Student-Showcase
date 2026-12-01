@@ -45,6 +45,7 @@ import { EditProfileModal, ProfileData } from './EditProfileModal';
 import { EditProfilePage } from './EditProfilePage';
 import { Footer } from './Footer';
 import { NavPageTab } from './Navbar';
+import { useAuth } from '../context/AuthContext';
 
 interface StudentProfilePageProps {
   student: UserProfile;
@@ -123,29 +124,15 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
     }));
   };
 
-  // Find all projects where this student is the author or team member
-  const rawProjects = allProjects.filter((p) => {
-    const isAuthor = p.authorId === student.uid || 
-      (p.authorName && p.authorName.toLowerCase() === student.displayName.toLowerCase());
-    const isTeamMember = p.teamMembers && p.teamMembers.some(
-      (tm) => tm.name.toLowerCase() === student.displayName.toLowerCase() ||
-              (student.studentId && tm.studentId === student.studentId)
-    );
-    return isAuthor || isTeamMember;
-  });
+  // Public profile: only this student's approved work, matched by uid (never by name or other students' projects).
+  const studentProjects = allProjects.filter((p) =>
+    p.status === 'approved' &&
+    (p.authorId === student.uid || p.teamMembers?.some((tm) => tm.id === student.uid))
+  );
 
-  // If mock data for this specific student has fewer than 2 projects, provide relevant sample showcase projects matching their major
-  const fallbackProjects = allProjects.filter(p => p.major === (student.major || 'SIJA')).slice(0, 4);
-  const studentProjects = rawProjects.length > 0 ? rawProjects : (fallbackProjects.length > 0 ? fallbackProjects : allProjects.slice(0, 6));
-
-  // Find all achievements (prestasi) belonging to this student
-  const studentPrestasi = (allPrestasi || []).filter((item) => {
-    const isAuthorId = item.authorId === student.uid;
-    const isAuthorName = item.authorName && 
-      (item.authorName.toLowerCase().includes(student.displayName.toLowerCase()) || 
-       student.displayName.toLowerCase().includes(item.authorName.toLowerCase()));
-    return isAuthorId || isAuthorName;
-  });
+  const studentPrestasi = (allPrestasi || []).filter((item) =>
+    item.authorId === student.uid && (!item.status || item.status === 'approved')
+  );
 
   // Sort projects according to dropdown choice
   const sortedProjects = [...studentProjects].sort((a, b) => {
@@ -158,17 +145,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
     return new Date(b.createdAt || '2026-01-01').getTime() - new Date(a.createdAt || '2026-01-01').getTime();
   });
 
-  const nisnDisplay = student.studentId || '541221045';
-
-  // Check if current logged-in user owns this profile or is admin
-  const isOwner = !!(
-    currentUser && 
-    (currentUser.uid === student.uid || 
-     (currentUser.email && student.email && currentUser.email.toLowerCase() === student.email.toLowerCase()) || 
-     (currentUser.studentId && student.studentId && currentUser.studentId === student.studentId) || 
-     (currentUser.displayName && student.displayName && currentUser.displayName.toLowerCase() === student.displayName.toLowerCase()) || 
-     currentUser.role === 'admin')
-  );
+  // Only the profile owner (real signed-in user) or an admin may edit.
+  const { userProfile } = useAuth();
+  const isOwner = !!userProfile && (userProfile.uid === student.uid || userProfile.role === 'admin');
 
   // Consolidated Edit Profile state
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
@@ -179,19 +158,19 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
     }
     return {
       displayName: student.displayName,
-      specialization: student.specialization || (student.skills && student.skills[0]) || 'Full Stack Software Engineer',
-      major: student.major || 'SIJA',
-      batch: student.batch || student.classGrade || 'Angkatan 6',
-      studentId: student.studentId || '541221045',
-      bio: student.bio || `${student.displayName} adalah siswa SMK Telkom Sidoarjo jurusan ${student.major || 'SIJA'} yang berfokus sebagai ${student.specialization || 'Full Stack Software Engineer'}. Memiliki pengalaman mengerjakan berbagai proyek berbasis industri (PjBL) berstandar tinggi, berorientasi pada solusi digital fungsional, dan siap berkontribusi dalam program magang DUDI.`,
-      skills: student.skills && student.skills.length > 0 ? student.skills : ['TypeScript', 'React', 'Next.js', 'Tailwind CSS', 'Docker', 'PostgreSQL', 'Figma'],
-      avatarUrl: student.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300',
+      specialization: student.specialization || '',
+      major: student.major || '',
+      batch: student.batch || '',
+      studentId: student.studentId || '',
+      bio: student.bio || '',
+      skills: student.skills || [],
+      avatarUrl: student.avatarUrl || '',
       bannerUrl: student.bannerUrl || localStorage.getItem(`banner_url_${student.uid}`) || '',
-      email: student.email || 'student@smktelkom-sda.sch.id',
-      githubUrl: student.githubUrl || 'https://github.com',
-      linkedinUrl: student.linkedinUrl || 'https://linkedin.com',
-      portfolioUrl: student.portfolioUrl || 'https://portfolio.dev',
-      instagramUrl: `https://instagram.com/${student.displayName.toLowerCase().replace(/\s+/g, '')}`,
+      email: student.email || '',
+      githubUrl: student.githubUrl || '',
+      linkedinUrl: student.linkedinUrl || '',
+      portfolioUrl: student.portfolioUrl || '',
+      instagramUrl: '',
     };
   });
 
@@ -368,14 +347,14 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               </div>
 
               {/* Button Sunting Profil di Samping Bagikan */}
-              <button
+              {isOwner && <button
                 onClick={() => setIsEditProfileModalOpen(true)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95 shrink-0"
                 title="Sunting Profil Siswa"
               >
                 <Pencil className="w-4 h-4 text-white" />
                 <span>Sunting Profil</span>
-              </button>
+              </button>}
 
               <button
                 onClick={() => onOpenCVModal({ ...student, displayName: profileData.displayName, avatarUrl: profileData.avatarUrl, bio: profileData.bio, skills: profileData.skills, major: profileData.major as any, specialization: profileData.specialization })}
@@ -742,9 +721,6 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-[10px] font-bold bg-[#E52535] text-white px-2 py-0.5 rounded-xs uppercase">
                       {majorDisplay}
-                    </span>
-                    <span className="text-[10px] text-zinc-400 font-mono">
-                      NISN: {nisnDisplay}
                     </span>
                   </div>
                 </div>
