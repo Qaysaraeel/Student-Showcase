@@ -161,3 +161,25 @@ export interface UserProfile {
   mustChangePassword?: boolean; // set by admin import; cleared after the first-login password change
   createdAt?: string;
 }
+
+// Student Skill Mapping (Peta Kompetensi). Stored privately in skillProfiles/{uid}.
+export type SkillAxis = 'technical' | 'problemSolving' | 'creativity' | 'communication' | 'teamwork' | 'planning' | 'learning';
+
+export interface SkillProfile {
+  uid: string;
+  questionnaireVersion: number;
+  consentAt?: string;
+  status: 'draft' | 'completed';
+  answers: Record<string, number | string | string[]>; // raw, autosaved
+  draftAnswers?: Record<string, number | string | string[]>; // retake in progress; the completed result stays until submit
+  scores?: Record<SkillAxis, number>; // 0-100, from the questionnaire only
+  dtpFit?: { code: string; score: number; reason: string }[]; // all 9, sorted desc
+  regions?: string[]; // 3 PKL regions, priority order
+  placeTypes?: string[];
+  careerTarget?: string;
+  learnGoal?: string;
+  pklWorries?: string;
+  completedAt?: string;
+  updatedAt?: string;
+  history: { completedAt: string; scores: Record<SkillAxis, number>; topDtp: string[]; regions?: string[] }[];
+}

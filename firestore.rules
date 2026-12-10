@@ -59,6 +59,18 @@ service cloud.firestore {
         || request.resource.data.status == 'in_review';
     }
 
+    // Only the questionnaire's own fields, a known status, and bounded answer sets.
+    function skillProfileOk(uid) {
+      let d = request.resource.data;
+      return d.uid == uid
+        && d.keys().hasOnly(['uid', 'questionnaireVersion', 'consentAt', 'status', 'answers', 'draftAnswers', 'scores',
+             'dtpFit', 'regions', 'placeTypes', 'careerTarget', 'learnGoal', 'pklWorries', 'completedAt', 'updatedAt', 'history'])
+        && d.status in ['draft', 'completed']
+        && d.get('answers', {}).size() <= 80
+        && d.get('draftAnswers', {}).size() <= 80
+        && d.get('history', []).size() <= 50;
+    }
+
     // Default deny catch-all
     match /{document=**} {
       allow read, write: if false;
@@ -80,6 +92,17 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys()
               .hasAny(['role', 'uid', 'email', 'major', 'batch', 'specialization'])
         && (request.resource.data.get('mustChangePassword', false) == false));
+      allow delete: if isAdmin();
+    }
+
+    // Skill mapping questionnaire: private to the student (minors' self-assessment); admin reads.
+    // Hubin/guru read access comes in a later phase.
+    match /skillProfiles/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && skillProfileOk(uid);
+      // History only grows, so a student cannot erase earlier results.
+      allow update: if isOwner(uid) && skillProfileOk(uid)
+        && request.resource.data.get('history', []).size() >= resource.data.get('history', []).size();
       allow delete: if isAdmin();
     }
 

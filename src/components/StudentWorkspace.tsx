@@ -42,7 +42,9 @@ import {
   X,
   UserCircle,
 } from 'lucide-react';
-import { User as DockUser, Folder } from 'lucide-react';
+import { User as DockUser, Folder, Radar as RadarIcon } from 'lucide-react';
+import { SkillMapTab } from './skill/SkillMapTab';
+import { useSkillProfile } from '../context/useSkillProfile';
 import { Project, ProjectStatus, UserProfile, TeamMember } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
@@ -71,7 +73,7 @@ interface StudentWorkspaceProps {
   initialSubView?: 'overview' | 'projects' | 'submit-project' | 'achievements';
 }
 
-export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'cv';
+export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'cv' | 'skill';
 
 // DTP Categories & Mentors Mapping
 export const DTP_CATEGORIES = [
@@ -314,6 +316,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   // Achievements State & Persistence (Synced with Firestore)
   const { achievements, addAchievement, updateAchievement, deleteAchievement } = useAchievements();
+  const skillProfile = useSkillProfile(activePersona.uid).profile;
   const [achPipelineFilter, setAchPipelineFilter] = useState<'all' | 'approved' | 'in_review' | 'needs_revision'>('all');
   const [isAddAchModalOpen, setIsAddAchModalOpen] = useState(false);
   const [editingAch, setEditingAch] = useState<AchievementItem | null>(null);
@@ -783,7 +786,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           { id: 'overview' as SidebarTab, label: 'Profil Saya', icon: DockUser },
           { id: 'projects' as SidebarTab, label: 'Proyek Saya', icon: Folder },
           { id: 'achievements' as SidebarTab, label: 'Prestasi & Sertifikasi', icon: Award },
-          { id: 'cv' as SidebarTab, label: 'CV Saya', icon: FileText }
+          { id: 'cv' as SidebarTab, label: 'CV Saya', icon: FileText },
+          { id: 'skill' as SidebarTab, label: 'Peta Kompetensi', icon: RadarIcon }
         ].map((m) => ({
           ...m,
           active: activeTab === m.id && !isEditProfileModalOpen && !isSubmitProjectOpen,
@@ -1047,6 +1051,25 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
 
 
+            {skillProfile?.status !== 'completed' && (
+              <div className="bg-white rounded-panel border border-zinc-200 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="w-11 h-11 rounded-card bg-brand-subtle text-brand flex items-center justify-center shrink-0">
+                  <RadarIcon className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-base font-bold text-zinc-900">Kenali kompetensimu</p>
+                  <p className="text-sm text-zinc-500">Isi kuesioner ±12 menit untuk peta kompetensi, rekomendasi bidang, dan preferensi PKL.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('skill')}
+                  className="h-10 px-5 rounded-full bg-zinc-900 hover:bg-zinc-700 text-white text-sm font-medium transition-colors cursor-pointer shrink-0"
+                >
+                  {skillProfile && Object.keys(skillProfile.answers).length ? 'Lanjutkan' : 'Mulai'}
+                </button>
+              </div>
+            )}
+
             {/* SEGMENTED CONTROL TABS & FILTER BAR (Exact StudentProfilePage Design) */}
             <div className="pt-2 pb-2 w-full">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/80 pb-4">
@@ -1290,6 +1313,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         )}
 
         {activeTab === 'cv' && <StudentCVBuilder user={activePersona} onPreview={(u) => onOpenCVModal(u)} />}
+
+        {activeTab === 'skill' && <SkillMapTab user={activePersona} projects={projects} achievements={achievements} />}
 
         {/* TAB 3: PRESTASI & SERTIFIKASI (MANAGE ACHIEVEMENTS - Table Dashboard View) */}
         {activeTab === 'achievements' && (

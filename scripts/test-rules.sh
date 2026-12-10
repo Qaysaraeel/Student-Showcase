@@ -28,3 +28,16 @@ NT=$(echo "$N" | python3 -c "import json,sys;print(json.load(sys.stdin)['idToken
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$FS/users/$NU" -H 'Content-Type: application/json' -H "Authorization: Bearer $NT" -d '{"fields":{"role":{"stringValue":"siswa"},"email":{"stringValue":"x"}}}'); echo "self-register profile (403) -> $code"
 t "siswa change own major (403)" users/siswa_muhammad_rizky major "$S" TJAT
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$FS/users/siswa_muhammad_rizky?updateMask.fieldPaths=mustChangePassword&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d '{"fields":{"mustChangePassword":{"booleanValue":true}}}'); echo "siswa set mustChangePassword true (403) -> $code"
+# skillProfiles: private to the owner (and admin)
+SP="$FS/skillProfiles/siswa_muhammad_rizky"; S2=$(tok ahmad.fauzi@smktelkom-sda.sch.id)
+g(){ local h=(); [ -n "$3" ] && h=(-H "Authorization: Bearer $3"); echo "$1 -> $(curl -s -o /dev/null -w '%{http_code}' "$2" "${h[@]}")"; }
+g "siswa read own skillProfile (200)" "$SP" "$S"
+g "anon read skillProfile (403)" "$SP" ""
+g "guru read skillProfile (403)" "$SP" "$G"
+t "other siswa write skillProfile (403)" skillProfiles/siswa_muhammad_rizky careerTarget "$S2" x
+t "siswa write own skillProfile (200)" skillProfiles/siswa_muhammad_rizky careerTarget "$S" "AI Engineer"
+t "siswa write own skillProfile with other uid field (403)" skillProfiles/siswa_muhammad_rizky uid "$S" siswa_ahmad_fauzi
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$SP?updateMask.fieldPaths=evil&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d '{"fields":{"evil":{"stringValue":"x"}}}'); echo "siswa add unknown field to skillProfile (403) -> $code"
+t "siswa set invalid skillProfile status (403)" skillProfiles/siswa_muhammad_rizky status "$S" hacked
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$SP?updateMask.fieldPaths=history&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d '{"fields":{"history":{"arrayValue":{"values":[{"mapValue":{"fields":{"completedAt":{"stringValue":"x"}}}}]}}}}'); echo "siswa append history (200) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$SP?updateMask.fieldPaths=history&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d '{"fields":{"history":{"arrayValue":{}}}}'); echo "siswa wipe history (403) -> $code"

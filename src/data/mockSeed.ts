@@ -1,4 +1,6 @@
-import { KESISWAAN, Major, Project, ProjectCategory, RubricCriteria, UserProfile } from '../types';
+import { KESISWAAN, Major, Project, ProjectCategory, RubricCriteria, SkillProfile, UserProfile } from '../types';
+import { ABILITY_ITEMS, INTEREST_ITEMS, QUESTIONNAIRE_VERSION, SCENARIO_ITEMS } from './skillQuestionnaire';
+import { computeDtpFit, computeScores, type Answers } from '../lib/skillScoring';
 
 // Mock data is for local development only; production shows real Firestore data or empty states.
 // Emulator-only sample credentials (see scripts/seed-emulator.ts). Never used against production.
@@ -461,4 +463,33 @@ export const INITIAL_ACHIEVEMENTS: SeedAchievement[] = [
     description: 'Pengurus OSIS bidang teknologi periode berjalan.',
     createdAt: ago(12)
   }
+];
+
+// Completed skill-mapping questionnaires for a few sample students. Scores come from the real scoring code.
+const sampleSkillProfile = (
+  uid: string,
+  likes: Record<string, number>, // interest item id -> 1-5 (others default 3)
+  ability: Partial<Record<string, number>>, // axis -> 1-5 for its three items (default 3)
+  scenarioWeight: 67 | 100, // option weight picked for every scenario
+  regions: string[],
+  careerTarget: string
+): SkillProfile => {
+  const answers: Answers = {};
+  for (const i of INTEREST_ITEMS) answers[i.id] = likes[i.id] ?? 3;
+  for (const i of ABILITY_ITEMS) answers[i.id] = ability[i.axis] ?? 3;
+  for (const s of SCENARIO_ITEMS) answers[s.id] = s.options.findIndex((o) => o.weight === scenarioWeight);
+  Object.assign(answers, { regions, placeTypes: ['Startup', 'Perusahaan besar'], careerTarget, learnGoal: 'Ingin belajar alur kerja tim profesional.' });
+  const scores = computeScores(answers);
+  const at = ago(20);
+  return {
+    uid, questionnaireVersion: QUESTIONNAIRE_VERSION, consentAt: at, status: 'completed', answers, scores,
+    dtpFit: computeDtpFit(answers, scores), regions, placeTypes: answers.placeTypes as string[], careerTarget,
+    learnGoal: answers.learnGoal as string, completedAt: at, updatedAt: at, history: []
+  };
+};
+
+export const INITIAL_SKILL_PROFILES: SkillProfile[] = [
+  sampleSkillProfile('siswa_muhammad_rizky', { i4: 5, i5: 5, i11: 4, i1: 2 }, { technical: 4, problemSolving: 5, learning: 5, communication: 3, planning: 3 }, 100, ['Surabaya', 'Sidoarjo', 'Jakarta'], 'AI Engineer'),
+  sampleSkillProfile('siswa_ahmad_fauzi', { i5: 5, i2: 4, i12: 4 }, { technical: 4, problemSolving: 4, teamwork: 5, planning: 4 }, 67, ['Sidoarjo', 'Surabaya', 'Malang'], 'Frontend Developer'),
+  sampleSkillProfile('siswa_putri_maharani', { i6: 5, i12: 5, i8: 4 }, { technical: 4, planning: 5, learning: 4 }, 67, ['Jakarta', 'Surabaya', 'Bandung'], 'Cloud Engineer')
 ];
