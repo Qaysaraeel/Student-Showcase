@@ -15,7 +15,7 @@ const AuthorAvatar: React.FC<{ src?: string; name: string; className: string }> 
   src ? (
     <img src={src} alt={name} className={className} />
   ) : (
-    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-[#E52535] text-white text-xs font-bold`}>
+    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-brand text-white text-xs font-bold`}>
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );
@@ -60,12 +60,14 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
     }));
   };
 
-  // Top 3 approved projects by likes (real data only); section hides until 3 exist.
+  // Karya Pilihan: approved projects the admin featured (latest pick first), topped up with the
+  // newest approved projects so the section always has 3 cards. Hides until 3 approved exist.
   const popularCards: PopularCardData[] = React.useMemo(() => {
-    return (projects || [])
-      .filter(p => p.status === 'approved')
-      // Most liked first; ties (e.g. no likes yet) fall back to newest.
-      .sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0) || (b.createdAt || '').localeCompare(a.createdAt || ''))
+    const approved = (projects || []).filter(p => p.status === 'approved');
+    const byRecent = (key: 'updatedAt' | 'createdAt') => (a: Project, b: Project) => (b[key] || '').localeCompare(a[key] || '');
+    const picked = approved.filter(p => p.isFeatured).sort(byRecent('updatedAt')).slice(0, 3);
+    const rest = approved.filter(p => !picked.includes(p)).sort(byRecent('createdAt'));
+    return [...picked, ...rest]
       .slice(0, 3)
       .map(p => ({
         id: p.id,
@@ -126,7 +128,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
   return (
     <section 
       id="karya" 
-      className="relative w-full bg-[#E91527] overflow-hidden pt-14 sm:pt-16 md:pt-20 pb-10 sm:pb-12 md:pb-14 text-white font-sans selection:bg-white selection:text-[#E91527]"
+      className="relative w-full bg-brand overflow-hidden pt-14 sm:pt-16 md:pt-20 pb-10 sm:pb-12 md:pb-14 text-white font-sans selection:bg-white selection:text-brand"
     >
       {/* 1. ARCHITECTURAL DRAFTING CROSSHAIR & DASHED GRID PATTERN */}
       <div 
@@ -172,7 +174,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-8 sm:mb-10">
           <div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] font-extrabold text-white tracking-tight leading-tight">
-              Proyek Terpopuler
+              Karya Pilihan
             </h2>
           </div>
 
@@ -183,7 +185,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
               className="group self-start sm:self-auto inline-flex items-center gap-3 bg-white hover:bg-zinc-50 text-zinc-900 font-bold text-sm sm:text-base px-5 sm:px-6 py-2.5 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer active:scale-95"
             >
               <span>Lihat Semua</span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#E52535] text-white flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-xs">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand text-white flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-xs">
                 <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
               </div>
             </button>
@@ -199,7 +201,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
           <div className="lg:col-span-7 flex flex-col">
             <div
               onClick={() => handleCardClick(featuredCard)}
-              className="group relative flex-1 w-full bg-[#11141D] rounded-[24px] sm:rounded-[28px] overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[480px] sm:min-h-[520px] lg:min-h-[560px] flex flex-col justify-end"
+              className="group relative flex-1 w-full bg-[#11141D] rounded-panel sm:rounded-panel overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[480px] sm:min-h-[520px] lg:min-h-[560px] flex flex-col justify-end"
               role="button"
               tabIndex={0}
               aria-label={featuredCard.title}
@@ -220,16 +222,16 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                   onClick={(e) => handleToggleLike(e, featuredCard.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
                     likedCards[featuredCard.id]
-                      ? 'bg-[#E52535] text-white ring-2 ring-white/40 scale-105'
+                      ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
                       : 'bg-black/50 hover:bg-black/80 text-white border border-white/20'
                   }`}
                   title={likedCards[featuredCard.id] ? 'Batal Suka' : 'Sukai Proyek'}
                 >
-                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[featuredCard.id] ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-                  <span className="font-mono text-[11px]">{cardLikes[featuredCard.id] ?? featuredCard.projectObj?.likesCount ?? 0}</span>
+                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[featuredCard.id] ? 'text-white scale-110' : 'text-brand'}`} />
+                  <span className="font-mono text-xs">{cardLikes[featuredCard.id] ?? featuredCard.projectObj?.likesCount ?? 0}</span>
                 </button>
 
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-[#E91527] group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-brand group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
                   <ArrowUpRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </div>
@@ -239,7 +241,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                 
                 {/* 1. BADGE DINAMIS (Hanya badge utama, tanpa badge jurusan/kelas) */}
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="inline-flex items-center px-3.5 py-1 bg-[#E52535] text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
+                  <span className="inline-flex items-center px-3.5 py-1 bg-brand text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
                     {featuredCard.badge}
                   </span>
                 </div>
@@ -270,7 +272,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                     <AuthorAvatar
                       src={featuredCard.authorAvatar}
                       name={featuredCard.authorName}
-                      className="w-9 h-9 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-[#E52535] transition-all"
+                      className="w-9 h-9 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-brand transition-all"
                     />
                     <div>
                       <div className="flex items-center gap-1.5">
@@ -309,7 +311,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
             {/* ------------------------------------------------------ */}
             <div
               onClick={() => handleCardClick(rightCard1)}
-              className="group relative flex-1 w-full bg-[#11141D] rounded-[22px] sm:rounded-[24px] overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[250px] sm:min-h-[265px] flex flex-col justify-end"
+              className="group relative flex-1 w-full bg-[#11141D] rounded-panel sm:rounded-panel overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[250px] sm:min-h-[265px] flex flex-col justify-end"
               role="button"
               tabIndex={0}
               aria-label={rightCard1.title}
@@ -330,16 +332,16 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                   onClick={(e) => handleToggleLike(e, rightCard1.id)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
                     likedCards[rightCard1.id]
-                      ? 'bg-[#E52535] text-white ring-2 ring-white/40 scale-105'
+                      ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
                       : 'bg-black/50 hover:bg-black/80 text-white border border-white/20'
                   }`}
                   title={likedCards[rightCard1.id] ? 'Batal Suka' : 'Sukai Proyek'}
                 >
-                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard1.id] ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-                  <span className="font-mono text-[11px]">{cardLikes[rightCard1.id] ?? rightCard1.projectObj?.likesCount ?? 0}</span>
+                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard1.id] ? 'text-white scale-110' : 'text-brand'}`} />
+                  <span className="font-mono text-xs">{cardLikes[rightCard1.id] ?? rightCard1.projectObj?.likesCount ?? 0}</span>
                 </button>
 
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-[#E91527] group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-brand group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
                   <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </div>
@@ -349,7 +351,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                 
                 {/* 1. BADGE DINAMIS (Hanya badge utama, tanpa badge jurusan/kelas) */}
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="inline-flex items-center px-3 py-0.5 bg-[#E52535] text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
+                  <span className="inline-flex items-center px-3 py-0.5 bg-brand text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
                     {rightCard1.badge}
                   </span>
                 </div>
@@ -380,14 +382,14 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                     <AuthorAvatar
                       src={rightCard1.authorAvatar}
                       name={rightCard1.authorName}
-                      className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-[#E52535] transition-all"
+                      className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-brand transition-all"
                     />
                     <div>
                       <span className="font-semibold text-white block text-xs leading-tight group-hover/author:text-red-200">
                         {rightCard1.authorName}
                       </span>
                       {rightCard1.authorClass && (
-                        <p className="text-[11px] text-white/80 font-medium leading-tight mt-0.5">
+                        <p className="text-xs text-white/80 font-medium leading-tight mt-0.5">
                           {rightCard1.authorClass}
                         </p>
                       )}
@@ -410,7 +412,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
             {/* ------------------------------------------------------ */}
             <div
               onClick={() => handleCardClick(rightCard2)}
-              className="group relative flex-1 w-full bg-[#11141D] rounded-[22px] sm:rounded-[24px] overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[250px] sm:min-h-[265px] flex flex-col justify-end"
+              className="group relative flex-1 w-full bg-[#11141D] rounded-panel sm:rounded-panel overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[250px] sm:min-h-[265px] flex flex-col justify-end"
               role="button"
               tabIndex={0}
               aria-label={rightCard2.title}
@@ -431,16 +433,16 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                   onClick={(e) => handleToggleLike(e, rightCard2.id)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
                     likedCards[rightCard2.id]
-                      ? 'bg-[#E52535] text-white ring-2 ring-white/40 scale-105'
+                      ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
                       : 'bg-black/50 hover:bg-black/80 text-white border border-white/20'
                   }`}
                   title={likedCards[rightCard2.id] ? 'Batal Suka' : 'Sukai Proyek'}
                 >
-                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard2.id] ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-                  <span className="font-mono text-[11px]">{cardLikes[rightCard2.id] ?? rightCard2.projectObj?.likesCount ?? 0}</span>
+                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard2.id] ? 'text-white scale-110' : 'text-brand'}`} />
+                  <span className="font-mono text-xs">{cardLikes[rightCard2.id] ?? rightCard2.projectObj?.likesCount ?? 0}</span>
                 </button>
 
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-[#E91527] group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-brand group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
                   <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </div>
@@ -450,7 +452,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                 
                 {/* 1. BADGE DINAMIS (Hanya badge utama, tanpa badge jurusan/kelas) */}
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="inline-flex items-center px-3 py-0.5 bg-[#E52535] text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
+                  <span className="inline-flex items-center px-3 py-0.5 bg-brand text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
                     {rightCard2.badge}
                   </span>
                 </div>
@@ -481,14 +483,14 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                     <AuthorAvatar
                       src={rightCard2.authorAvatar}
                       name={rightCard2.authorName}
-                      className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-[#E52535] transition-all"
+                      className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-brand transition-all"
                     />
                     <div>
                       <span className="font-semibold text-white block text-xs leading-tight group-hover/author:text-red-200">
                         {rightCard2.authorName}
                       </span>
                       {rightCard2.authorClass && (
-                        <p className="text-[11px] text-white/80 font-medium leading-tight mt-0.5">
+                        <p className="text-xs text-white/80 font-medium leading-tight mt-0.5">
                           {rightCard2.authorClass}
                         </p>
                       )}
@@ -519,7 +521,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
           onClick={() => setSelectedModalItem(null)}
         >
           <div 
-            className="bg-white text-zinc-900 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-zinc-200 animate-in zoom-in-95 duration-200"
+            className="bg-white text-zinc-900 rounded-panel max-w-2xl w-full overflow-hidden shadow-2xl border border-zinc-200 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Image */}
@@ -542,7 +544,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 bg-[#E52535] text-white text-xs font-bold rounded-full uppercase">
+                  <span className="px-3 py-1 bg-brand text-white text-xs font-bold rounded-full uppercase">
                     {selectedModalItem.badge}
                   </span>
                 </div>
@@ -558,7 +560,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
               </h3>
 
               {/* Uploader Card inside Modal */}
-              <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-2xl border border-zinc-200/80 mb-5">
+              <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-panel border border-zinc-200/80 mb-5">
                 <AuthorAvatar
                   src={selectedModalItem.authorAvatar}
                   name={selectedModalItem.authorName}
@@ -569,7 +571,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                     <span className="text-sm font-bold text-zinc-900">
                       {selectedModalItem.authorName}
                     </span>
-                    <span className="text-[10px] font-semibold bg-[#FEF3F2] text-[#E52535] px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-semibold bg-brand-subtle text-brand px-2 py-0.5 rounded-full">
                       Pengunggah Proyek
                     </span>
                   </div>
@@ -587,15 +589,15 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
 
               {/* Highlights */}
               {selectedModalItem.highlights && selectedModalItem.highlights.length > 0 && (
-                <div className="bg-[#FEF3F2] border border-[#E52535]/20 rounded-2xl p-4 sm:p-5 mb-6">
-                  <div className="flex items-center gap-2 mb-2 text-[#E52535] font-bold text-sm">
+                <div className="bg-brand-subtle border border-brand/20 rounded-panel p-4 sm:p-5 mb-6">
+                  <div className="flex items-center gap-2 mb-2 text-brand font-bold text-sm">
                     <Sparkles className="w-4 h-4" />
                     <span>Sorotan Utama</span>
                   </div>
                   <ul className="space-y-1.5 text-xs sm:text-sm text-zinc-700">
                     {selectedModalItem.highlights.map((h, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#E52535] mt-1.5 shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand mt-1.5 shrink-0" />
                         <span>{h}</span>
                       </li>
                     ))}
@@ -617,7 +619,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                       setSelectedModalItem(null);
                       onNavigateAllProjects();
                     }}
-                    className="px-5 py-2.5 rounded-full bg-[#E52535] text-white text-sm font-bold hover:bg-red-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
+                    className="px-5 py-2.5 rounded-full bg-brand text-white text-sm font-bold hover:bg-red-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
                   >
                     <span>Eksplorasi Semua Proyek</span>
                     <ArrowUpRight className="w-4 h-4" />

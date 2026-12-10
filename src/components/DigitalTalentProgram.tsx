@@ -670,9 +670,9 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
           {/* Header Section */}
           <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
             <div>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#111827] tracking-tight leading-tight">
+              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-zinc-900 tracking-tight leading-tight">
                 Program Unggulan <br />
-                <span className="text-[#E52535]">Digital Talent Program</span>
+                <span className="text-brand">Digital Talent Program</span>
               </h2>
             </div>
 
@@ -680,10 +680,10 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
             {onExploreProjects && (
               <button
                 onClick={onExploreProjects}
-                className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-brand text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
               >
                 <span>Jelajah Selengkapnya</span>
-                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                   <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                 </span>
               </button>
@@ -703,21 +703,21 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                     setActiveCode(card.code);
                     if (onExploreProjects) onExploreProjects();
                   }}
-                  className={`bg-white rounded-3xl border transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between group cursor-pointer shadow-2xs hover:shadow-md ${
-                    isSelected ? 'border-[#E52535] ring-2 ring-[#E52535]/30 bg-red-50/20 scale-[1.01]' : 'border-zinc-200 hover:border-[#E52535]/40'
+                  className={`bg-white rounded-panel border transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between group cursor-pointer shadow-2xs hover:shadow-md ${
+                    isSelected ? 'border-brand ring-2 ring-brand/30 bg-red-50/20 scale-[1.01]' : 'border-zinc-200 hover:border-brand/40'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-5">
-                      <div className="w-12 h-12 rounded-xl bg-[#FEF3F2] flex items-center justify-center text-[#E52535] group-hover:bg-[#E52535] group-hover:text-white transition-all duration-200 shadow-none">
+                      <div className="w-12 h-12 rounded-card bg-brand-subtle flex items-center justify-center text-brand group-hover:bg-brand group-hover:text-white transition-all duration-200 shadow-none">
                         <Icon className="w-6 h-6 transition-transform duration-200 group-hover:scale-110" />
                       </div>
-                      <span className="text-xs font-bold text-zinc-400 group-hover:text-[#E52535] transition-colors font-mono">
+                      <span className="text-xs font-bold text-zinc-400 group-hover:text-brand transition-colors font-mono">
                         {card.num}
                       </span>
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-bold text-zinc-900 group-hover:text-[#E52535] transition-colors leading-snug mb-2.5">
+                    <h3 className="text-lg sm:text-xl font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug mb-2.5">
                       {card.title}
                     </h3>
 
@@ -735,7 +735,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
             <img 
               src="/assets/aistudio/Container_55d34e35.png" 
               alt="Dari ide kecil untuk perubahan besar." 
-              className="w-full h-auto block object-cover rounded-2xl select-none"
+              className="w-full h-auto block object-cover rounded-panel select-none"
             />
           </div>
 
@@ -764,11 +764,11 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
               }}
             />
 
-            <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-[#E52535]/[0.05] rounded-xs pointer-events-none" />
-            <div className="absolute top-48 left-1/4 w-5 h-5 bg-[#101828]/[0.04] rounded-xs pointer-events-none" />
-            <div className="absolute top-36 right-1/4 w-7 h-7 bg-[#E52535]/[0.06] rounded-xs pointer-events-none" />
-            <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-[#E52535]/[0.04] rounded-xs pointer-events-none" />
-            <div className="absolute bottom-48 left-12 w-6 h-6 bg-[#101828]/[0.03] rounded-xs pointer-events-none" />
+            <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-brand/[0.05] rounded-xs pointer-events-none" />
+            <div className="absolute top-48 left-1/4 w-5 h-5 bg-zinc-900/[0.04] rounded-xs pointer-events-none" />
+            <div className="absolute top-36 right-1/4 w-7 h-7 bg-brand/[0.06] rounded-xs pointer-events-none" />
+            <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-brand/[0.04] rounded-xs pointer-events-none" />
+            <div className="absolute bottom-48 left-12 w-6 h-6 bg-zinc-900/[0.03] rounded-xs pointer-events-none" />
 
             <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-28 sm:pt-36 lg:pt-40 pb-6 lg:pb-10">
               <div className="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14">
@@ -778,11 +778,11 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                   <div className="flex items-center gap-1.5 text-sm sm:text-[15px] mb-3 sm:mb-4 tracking-[-0.01em]">
                     <span className="font-semibold text-zinc-800">Program</span>
                     <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-                    <span className="font-semibold text-[#E52535]">Digital Talent Program</span>
+                    <span className="font-semibold text-brand">Digital Talent Program</span>
                   </div>
 
                   <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[60px] font-extrabold tracking-[-0.03em] leading-[1.1] text-zinc-900 mb-4 sm:mb-5">
-                    <span className="text-[#E52535] block">9 Peminatan</span>
+                    <span className="text-brand block">9 Peminatan</span>
                     <span className="text-zinc-900">Keahlian Siswa</span>
                   </h1>
 
@@ -794,10 +794,10 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                     {onExploreProjects && (
                       <button 
                         onClick={onExploreProjects}
-                        className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-[#E52535] text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
+                        className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-brand text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
                       >
                         <span>Eksplorasi Proyek</span>
-                        <span className="w-8 h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                        <span className="w-8 h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                           <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
                         </span>
                       </button>
@@ -805,13 +805,13 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
 
                     <div className="flex items-center gap-3">
                       <div className="flex -space-x-2">
-                        <div className="w-8 h-8 rounded-full bg-[#E52535] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                        <div className="w-8 h-8 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                           09
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                        <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                           DTP
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-[#1D2939] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                        <div className="w-8 h-8 rounded-full bg-zinc-800 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                           EK
                         </div>
                       </div>
@@ -868,7 +868,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                   Program Peminatan
                 </p>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight">
-                  9 Pilihan <span className="text-[#E52535]">Digital Talent Program</span>
+                  9 Pilihan <span className="text-brand">Digital Talent Program</span>
                 </h2>
               </div>
 
@@ -887,8 +887,8 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         onClick={() => setActiveCode(t.code)}
                         className={`relative px-5 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base font-extrabold rounded-t-xl sm:rounded-t-2xl transition-all duration-200 cursor-pointer shrink-0 border-t-2 border-x-2 active:scale-95 ${
                           isActive
-                            ? 'bg-[#E52535] text-white border-[#E52535] shadow-md shadow-red-500/20 z-10'
-                            : 'bg-white text-zinc-600 border-zinc-400 hover:text-[#E52535] hover:border-zinc-500 z-0'
+                            ? 'bg-brand text-white border-brand shadow-md shadow-red-500/20 z-10'
+                            : 'bg-white text-zinc-600 border-zinc-400 hover:text-brand hover:border-zinc-500 z-0'
                         }`}
                       >
                         {t.code}
@@ -906,13 +906,13 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                 </div>
 
                 <div className="lg:col-span-7 flex flex-col justify-center text-left">
-                  <span className="text-xs sm:text-sm font-mono font-bold text-[#E52535] mb-2 tracking-wide block">
+                  <span className="text-xs sm:text-sm font-mono font-bold text-brand mb-2 tracking-wide block">
                     [ {activeTrack.num} ]
                   </span>
 
                   <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight leading-tight mb-3">
                     <span>{activeTrack.titleFirst} </span>
-                    <span className="text-[#E52535]">{activeTrack.titleSecond}</span>
+                    <span className="text-brand">{activeTrack.titleSecond}</span>
                   </h3>
 
                   <p className="text-sm sm:text-base text-zinc-600 leading-relaxed mb-6 font-normal">
@@ -927,7 +927,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                     {activeTrack.learningFocus.map((focusItem, idx) => (
                       <span
                         key={idx}
-                        className="bg-[#E52535] text-white text-xs font-semibold px-3 py-1.5 rounded-md shadow-2xs tracking-tight"
+                        className="bg-brand text-white text-xs font-semibold px-3 py-1.5 rounded-control shadow-2xs tracking-tight"
                       >
                         {focusItem}
                       </span>
@@ -939,10 +939,10 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                     <button
                       type="button"
                       onClick={() => onExploreStudents?.()}
-                      className="inline-flex items-center gap-2.5 sm:gap-3 pl-4 sm:pl-5 pr-1.5 sm:pr-2 py-1.5 sm:py-2 rounded-full bg-[#111827] text-white text-xs sm:text-sm font-semibold tracking-[-0.01em] shadow-sm hover:bg-black hover:shadow-md transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                      className="inline-flex items-center gap-2.5 sm:gap-3 pl-4 sm:pl-5 pr-1.5 sm:pr-2 py-1.5 sm:py-2 rounded-full bg-zinc-900 text-white text-xs sm:text-sm font-semibold tracking-[-0.01em] shadow-sm hover:bg-black hover:shadow-md transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
                     >
                       <span>Lihat Talent</span>
-                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white text-[#111827] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white text-zinc-900 flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                         <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
                       </span>
                     </button>
@@ -982,7 +982,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
           {/* =========================================================================
               GABUNGAN SECTION: SKILL & PROSPEK KARIER (FULL-WIDTH RED SECTION)
              ========================================================================= */}
-          <section className="w-full bg-[#E52535] py-16 sm:py-20 text-white select-none relative overflow-hidden">
+          <section className="w-full bg-brand py-16 sm:py-20 text-white select-none relative overflow-hidden">
             
             {/* Blueprint Dashed Grid Overlay (Subtle) */}
             <svg 
@@ -1019,20 +1019,20 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 
                 {/* Left Column: 2 Category Toggle Buttons Stacked */}
-                <div className="lg:col-span-4 flex flex-col gap-3.5 bg-white/10 p-3 sm:p-4 rounded-2xl border border-white/20 backdrop-blur-xs">
+                <div className="lg:col-span-4 flex flex-col gap-3.5 bg-white/10 p-3 sm:p-4 rounded-panel border border-white/20 backdrop-blur-xs">
                   
                   {/* Button 1: Skill & Kompetensi */}
                   <button
                     onClick={() => setSubTab('skill')}
-                    className={`w-full text-left p-4 sm:p-5 rounded-xl font-extrabold transition-all duration-200 flex items-center justify-between cursor-pointer border active:scale-98 ${
+                    className={`w-full text-left p-4 sm:p-5 rounded-card font-extrabold transition-all duration-200 flex items-center justify-between cursor-pointer border active:scale-98 ${
                       subTab === 'skill'
-                        ? 'bg-white text-[#E52535] border-white shadow-lg shadow-black/10 scale-[1.02]'
+                        ? 'bg-white text-brand border-white shadow-lg shadow-black/10 scale-[1.02]'
                         : 'bg-white/5 text-white border-white/10 hover:bg-white/15'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                        subTab === 'skill' ? 'bg-[#E52535] text-white' : 'bg-white/20 text-white'
+                      <div className={`w-9 h-9 rounded-control flex items-center justify-center shrink-0 ${
+                        subTab === 'skill' ? 'bg-brand text-white' : 'bg-white/20 text-white'
                       }`}>
                         <Wrench className="w-4 h-4" />
                       </div>
@@ -1040,26 +1040,26 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         <div className="text-xs sm:text-sm font-extrabold leading-snug">
                           Skill & Kompetensi
                         </div>
-                        <div className={`text-[11px] font-medium ${subTab === 'skill' ? 'text-zinc-500' : 'text-white/80'}`}>
+                        <div className={`text-xs font-medium ${subTab === 'skill' ? 'text-zinc-500' : 'text-white/80'}`}>
                           8 Keahlian Utama
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className={`w-4 h-4 transition-transform ${subTab === 'skill' ? 'text-[#E52535] translate-x-1' : 'text-white/60'}`} />
+                    <ChevronRight className={`w-4 h-4 transition-transform ${subTab === 'skill' ? 'text-brand translate-x-1' : 'text-white/60'}`} />
                   </button>
 
                   {/* Button 2: Prospek Karier */}
                   <button
                     onClick={() => setSubTab('career')}
-                    className={`w-full text-left p-4 sm:p-5 rounded-xl font-extrabold transition-all duration-200 flex items-center justify-between cursor-pointer border active:scale-98 ${
+                    className={`w-full text-left p-4 sm:p-5 rounded-card font-extrabold transition-all duration-200 flex items-center justify-between cursor-pointer border active:scale-98 ${
                       subTab === 'career'
-                        ? 'bg-white text-[#E52535] border-white shadow-lg shadow-black/10 scale-[1.02]'
+                        ? 'bg-white text-brand border-white shadow-lg shadow-black/10 scale-[1.02]'
                         : 'bg-white/5 text-white border-white/10 hover:bg-white/15'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                        subTab === 'career' ? 'bg-[#E52535] text-white' : 'bg-white/20 text-white'
+                      <div className={`w-9 h-9 rounded-control flex items-center justify-center shrink-0 ${
+                        subTab === 'career' ? 'bg-brand text-white' : 'bg-white/20 text-white'
                       }`}>
                         <Briefcase className="w-4 h-4" />
                       </div>
@@ -1067,12 +1067,12 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         <div className="text-xs sm:text-sm font-extrabold leading-snug">
                           Prospek Karier
                         </div>
-                        <div className={`text-[11px] font-medium ${subTab === 'career' ? 'text-zinc-500' : 'text-white/80'}`}>
+                        <div className={`text-xs font-medium ${subTab === 'career' ? 'text-zinc-500' : 'text-white/80'}`}>
                           6 Pilihan Peran Kerja
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className={`w-4 h-4 transition-transform ${subTab === 'career' ? 'text-[#E52535] translate-x-1' : 'text-white/60'}`} />
+                    <ChevronRight className={`w-4 h-4 transition-transform ${subTab === 'career' ? 'text-brand translate-x-1' : 'text-white/60'}`} />
                   </button>
 
                 </div>
@@ -1087,9 +1087,9 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         return (
                           <div
                             key={idx}
-                            className="bg-white rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 text-zinc-900 shadow-md hover:shadow-lg transition-all group"
+                            className="bg-white rounded-panel p-4 sm:p-5 flex items-center gap-3.5 text-zinc-900 shadow-md hover:shadow-lg transition-all group"
                           >
-                            <div className="w-10 h-10 rounded-xl bg-red-50 text-[#E52535] flex items-center justify-center shrink-0 group-hover:bg-[#E52535] group-hover:text-white transition-colors">
+                            <div className="w-10 h-10 rounded-card bg-red-50 text-brand flex items-center justify-center shrink-0 group-hover:bg-brand group-hover:text-white transition-colors">
                               <IconComponent className="w-5 h-5" />
                             </div>
                             <span className="text-xs sm:text-sm font-extrabold text-zinc-900 leading-snug">
@@ -1107,17 +1107,17 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         return (
                           <div
                             key={idx}
-                            className="bg-white rounded-2xl p-4 sm:p-5 flex items-center justify-between text-zinc-900 shadow-md hover:shadow-lg transition-all"
+                            className="bg-white rounded-panel p-4 sm:p-5 flex items-center justify-between text-zinc-900 shadow-md hover:shadow-lg transition-all"
                           >
                             <div className="flex items-center gap-3.5 truncate">
-                              <div className="w-10 h-10 rounded-full bg-[#E52535] text-white flex items-center justify-center shrink-0 shadow-2xs">
+                              <div className="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center shrink-0 shadow-2xs">
                                 <IconComp className="w-5 h-5" />
                               </div>
                               <div className="truncate">
                                 <h5 className="text-xs sm:text-sm font-extrabold text-zinc-900 truncate">
                                   {cp.title}
                                 </h5>
-                                <p className="text-[11px] text-zinc-500 font-medium truncate mt-0.5">
+                                <p className="text-xs text-zinc-500 font-medium truncate mt-0.5">
                                   {cp.sub}
                                 </p>
                               </div>
@@ -1152,12 +1152,12 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
               {/* Header Section */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
                 <div>
-                  <span className="text-xs font-mono font-bold text-[#E52535] uppercase tracking-wider block mb-1">
+                  <span className="text-xs font-mono font-bold text-brand uppercase tracking-wider block mb-1">
                     PROYEK UNGGULAN SISWA
                   </span>
                   <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight leading-tight">
                     Proyek Karya Siswa <br />
-                    <span className="text-[#E52535]">{activeTrack.titleFirst} {activeTrack.titleSecond}</span>
+                    <span className="text-brand">{activeTrack.titleFirst} {activeTrack.titleSecond}</span>
                   </h3>
                   <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-2 max-w-xl leading-relaxed">
                     Kumpulan proyek riil (*PjBL*) hasil inovasi siswa SMK Telkom Sidoarjo yang selaras dengan bidang kompetensi {activeTrack.code}.
@@ -1168,10 +1168,10 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                 {onExploreProjects && (
                   <button
                     onClick={onExploreProjects}
-                    className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                    className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-brand text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
                   >
                     <span>Jelajah Galeri Proyek</span>
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                       <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                     </span>
                   </button>
@@ -1179,7 +1179,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
               </div>
 
               {trackProjects.length === 0 && (
-                <div className="border border-dashed border-zinc-300 rounded-2xl p-10 text-center text-sm text-zinc-500">
+                <div className="border border-dashed border-zinc-300 rounded-panel p-10 text-center text-sm text-zinc-500">
                   Belum ada karya terverifikasi di bidang {trackCategory}.
                 </div>
               )}

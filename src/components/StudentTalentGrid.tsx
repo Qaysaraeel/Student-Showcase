@@ -264,11 +264,11 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
       />
 
       {/* 3. SUBTLE FLOATING GEOMETRIC SQUARES (ORNAME KOTAK ACAK LOW OPACITY SESUAI IDENTITAS TELKOM) */}
-      <div className="absolute top-44 left-8 sm:left-14 w-8 h-8 bg-[#E52535]/[0.035] rounded-xs pointer-events-none" />
-      <div className="absolute top-80 right-10 sm:right-24 w-12 h-12 bg-[#101828]/[0.025] rounded-xs pointer-events-none" />
-      <div className="absolute top-[52%] left-1/4 w-7 h-7 bg-[#E52535]/[0.03] rounded-xs pointer-events-none" />
-      <div className="absolute bottom-72 right-1/3 w-10 h-10 bg-[#101828]/[0.025] rounded-xs pointer-events-none" />
-      <div className="absolute bottom-28 left-10 sm:left-20 w-14 h-14 bg-[#E52535]/[0.035] rounded-xs pointer-events-none" />
+      <div className="absolute top-44 left-8 sm:left-14 w-8 h-8 bg-brand/[0.035] rounded-xs pointer-events-none" />
+      <div className="absolute top-80 right-10 sm:right-24 w-12 h-12 bg-zinc-900/[0.025] rounded-xs pointer-events-none" />
+      <div className="absolute top-[52%] left-1/4 w-7 h-7 bg-brand/[0.03] rounded-xs pointer-events-none" />
+      <div className="absolute bottom-72 right-1/3 w-10 h-10 bg-zinc-900/[0.025] rounded-xs pointer-events-none" />
+      <div className="absolute bottom-28 left-10 sm:left-20 w-14 h-14 bg-brand/[0.035] rounded-xs pointer-events-none" />
 
       {/* =========================================================================
           FULL-WIDTH STEPPED PIXEL DIVIDER AT THE TOP (HANYA DI HOMEPAGE PREVIEW,
@@ -294,8 +294,8 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
           <div className="mb-14 sm:mb-16">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">
-                  Jelajahi <span className="text-[#E52535]">Karya Siswa</span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold text-zinc-900 tracking-tight">
+                  Jelajahi <span className="text-brand">Karya Siswa</span>
                 </h2>
                 <p className="text-sm sm:text-base text-zinc-500 mt-2">
                   Eksplorasi karya, eksperimen, dan projek siswa dari berbagai bidang keahlian.
@@ -306,10 +306,10 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
               {onNavigateToProjects && (
                 <button
                   onClick={onNavigateToProjects}
-                  className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                  className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-brand text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
                 >
                   <span>Jelajah Proyek</span>
-                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                     <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                   </span>
                 </button>
@@ -337,7 +337,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
             </div>
 
             {previewProjects.length === 0 && (
-              <div className="border border-dashed border-zinc-300 rounded-2xl p-10 text-center text-sm text-zinc-500">
+              <div className="border border-dashed border-zinc-300 rounded-panel p-10 text-center text-sm text-zinc-500">
                 Belum ada karya terverifikasi{selectedCategory !== 'Semua' ? ` di bidang ${selectedCategory}` : ''}. Karya siswa akan tampil di sini setelah divalidasi guru.
               </div>
             )}
@@ -348,7 +348,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                 <div
                   key={proj.id}
                   onClick={() => handleProjectClick(proj)}
-                  className="bg-white rounded-2xl overflow-hidden border border-zinc-200/90 hover:border-zinc-300 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between group cursor-pointer"
+                  className="bg-white rounded-panel overflow-hidden border border-zinc-200/90 hover:border-zinc-300 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between group cursor-pointer"
                 >
                   {/* Project Thumbnail Image with Top-Right Pixel Love Icon & "Ilustrasi" Badge */}
                   <div className="relative aspect-[16/10] overflow-hidden bg-zinc-100">
@@ -363,18 +363,18 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                       onClick={(e) => handleTogglePreviewLike(e, proj.id)}
                       className={`absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
                         likedPreviewSet.has(proj.id)
-                          ? 'bg-[#E52535] text-white ring-2 ring-white/40 scale-105'
+                          ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
                           : 'bg-black/60 hover:bg-black/80 text-white hover:text-white border border-white/20'
                       }`}
                       title={likedPreviewSet.has(proj.id) ? 'Batal Suka' : 'Sukai Proyek'}
                     >
-                      <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${likedPreviewSet.has(proj.id) ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-                      <span className="font-mono text-[11px] tracking-tight">
+                      <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${likedPreviewSet.has(proj.id) ? 'text-white scale-110' : 'text-brand'}`} />
+                      <span className="font-mono text-xs tracking-tight">
                         {previewLikes[proj.id] ?? proj.rawProject?.likesCount ?? 0}
                       </span>
                     </button>
 
-                    <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-white text-[11px] font-medium tracking-wide">
+                    <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-white text-xs font-medium tracking-wide">
                       Ilustrasi
                     </span>
                   </div>
@@ -384,10 +384,10 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                     <div>
                       {/* Red Badge & Upload Date */}
                       <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <span className="inline-block bg-[#E52535] text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+                        <span className="inline-block bg-brand text-white text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0">
                           {proj.category}
                         </span>
-                        <div className="flex items-center gap-1 text-[11px] text-zinc-400 font-medium shrink-0">
+                        <div className="flex items-center gap-1 text-xs text-zinc-400 font-medium shrink-0">
                           <Calendar className="w-3 h-3 text-zinc-400 shrink-0" />
                           <span>{proj.rawProject?.createdAt ? (
                             new Date(proj.rawProject.createdAt).toLocaleDateString('id-ID', {
@@ -400,7 +400,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                       </div>
 
                       {/* Title */}
-                      <h3 className="font-bold text-base sm:text-lg text-zinc-900 group-hover:text-[#E52535] transition-colors leading-snug">
+                      <h3 className="font-bold text-base sm:text-lg text-zinc-900 group-hover:text-brand transition-colors leading-snug">
                         {proj.title}
                       </h3>
 
@@ -416,7 +416,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                         <User className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                         <span className="truncate font-medium">{proj.authorName}</span>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-[#E52535] shrink-0 group-hover:translate-x-1 transition-transform" />
+                      <ArrowRight className="w-4 h-4 text-brand shrink-0 group-hover:translate-x-1 transition-transform" />
                     </div>
                   </div>
                 </div>
@@ -432,9 +432,9 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
           <>
             <div className="mb-10 sm:mb-12 mt-16 sm:mt-20 flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div>
-                <h2 className="text-4xl sm:text-5xl font-extrabold text-[#111827] tracking-tight leading-[1.12]">
+                <h2 className="text-4xl sm:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.12]">
                   Kontributor <br />
-                  <span className="text-[#E52535]">Proyek Terpopuler</span>
+                  <span className="text-brand">Proyek Terpopuler</span>
                 </h2>
               </div>
               <div>
@@ -455,16 +455,16 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                   >
                     <div className="bg-white rounded-t-2xl sm:rounded-t-3xl border border-b-0 border-zinc-200/90 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300">
                       <div className="flex items-center justify-between mb-2">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#E52535] rounded-md shadow-2xs">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-control shadow-2xs">
                           <PixelCrownIcon className="w-3.5 h-3.5" />
                           <span>Top 2 Kontributor</span>
                         </div>
-                        <div className="px-3 py-1.5 text-xs font-semibold text-[#E52535] bg-red-50/70 border border-red-200/90 rounded-md">
+                        <div className="px-3 py-1.5 text-xs font-semibold text-brand bg-red-50/70 border border-red-200/90 rounded-control">
                           <span>{topContributors[1].projectsCount} Proyek</span>
                         </div>
                       </div>
 
-                      <div className="relative aspect-[16/10] rounded-xl sm:rounded-2xl overflow-hidden my-4 sm:my-5 bg-zinc-100">
+                      <div className="relative aspect-[16/10] rounded-card sm:rounded-panel overflow-hidden my-4 sm:my-5 bg-zinc-100">
                         <img
                           src={topContributors[1].imageUrl}
                           alt={topContributors[1].profile.displayName}
@@ -476,17 +476,17 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
 
                       <div>
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wide">
+                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wide">
                             {topContributors[1].majorBadge}
                           </span>
-                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-[#F3F4F6] rounded-xs">
+                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-xs">
                             {topContributors[1].batchBadge}
                           </span>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-[#E52535] transition-colors leading-snug">
+                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug">
                           {topContributors[1].profile.displayName}
                         </h3>
-                        <p className="text-sm font-semibold text-[#E52535] mt-1">
+                        <p className="text-sm font-semibold text-brand mt-1">
                           {topContributors[1].specialization}
                         </p>
                         <p className="text-xs sm:text-sm text-zinc-500 mt-2.5 leading-relaxed min-h-[44px]">
@@ -494,13 +494,13 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                         </p>
                       </div>
 
-                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-zinc-700 group-hover:text-[#E52535] transition-colors">
+                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-zinc-700 group-hover:text-brand transition-colors">
                         <span>Lihat Profil Siswa</span>
                         <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                       </div>
                     </div>
 
-                    <div className="w-full h-24 sm:h-28 bg-[#DE1B26] relative overflow-hidden">
+                    <div className="w-full h-24 sm:h-28 bg-brand relative overflow-hidden">
                       <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
                         <defs>
                           <pattern id="red-podium-pattern-2" width="56" height="56" patternUnits="userSpaceOnUse">
@@ -524,38 +524,38 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                   >
                     <div className="bg-white rounded-t-2xl sm:rounded-t-3xl border border-b-0 border-zinc-200/90 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300">
                       <div className="flex items-center justify-between mb-2">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#E52535] rounded-md shadow-2xs">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-control shadow-2xs">
                           <PixelCrownIcon className="w-3.5 h-3.5" />
                           <span>Top 1 Kontributor</span>
                         </div>
-                        <div className="px-3 py-1.5 text-xs font-semibold text-[#E52535] bg-red-50/70 border border-red-200/90 rounded-md">
+                        <div className="px-3 py-1.5 text-xs font-semibold text-brand bg-red-50/70 border border-red-200/90 rounded-control">
                           <span>{topContributors[0].projectsCount} Proyek</span>
                         </div>
                       </div>
 
-                      <div className="relative aspect-[16/10] rounded-xl sm:rounded-2xl overflow-hidden my-4 sm:my-5 bg-zinc-100">
+                      <div className="relative aspect-[16/10] rounded-card sm:rounded-panel overflow-hidden my-4 sm:my-5 bg-zinc-100">
                         <img
                           src={topContributors[0].imageUrl}
                           alt={topContributors[0].profile.displayName}
                           className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
                         />
-                        <div className="absolute top-2.5 right-2.5 w-3 h-3 bg-[#E52535]" />
+                        <div className="absolute top-2.5 right-2.5 w-3 h-3 bg-brand" />
                         <div className="absolute bottom-2.5 left-2.5 w-3 h-3 bg-white" />
                       </div>
 
                       <div>
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wide">
+                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wide">
                             {topContributors[0].majorBadge}
                           </span>
-                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-[#F3F4F6] rounded-xs">
+                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-xs">
                             {topContributors[0].batchBadge}
                           </span>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-[#E52535] transition-colors leading-snug">
+                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug">
                           {topContributors[0].profile.displayName}
                         </h3>
-                        <p className="text-sm font-semibold text-[#E52535] mt-1">
+                        <p className="text-sm font-semibold text-brand mt-1">
                           {topContributors[0].specialization}
                         </p>
                         <p className="text-xs sm:text-sm text-zinc-500 mt-2.5 leading-relaxed min-h-[44px]">
@@ -563,13 +563,13 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                         </p>
                       </div>
 
-                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-[#E52535] transition-colors">
+                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-brand transition-colors">
                         <span>Lihat Profil Siswa</span>
                         <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                       </div>
                     </div>
 
-                    <div className="w-full h-40 sm:h-44 bg-[#DE1B26] relative overflow-hidden">
+                    <div className="w-full h-40 sm:h-44 bg-brand relative overflow-hidden">
                       <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
                         <defs>
                           <pattern id="red-podium-pattern-1" width="56" height="56" patternUnits="userSpaceOnUse">
@@ -593,16 +593,16 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                   >
                     <div className="bg-white rounded-t-2xl sm:rounded-t-3xl border border-b-0 border-zinc-200/90 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300">
                       <div className="flex items-center justify-between mb-2">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#E52535] rounded-md shadow-2xs">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-control shadow-2xs">
                           <PixelCrownIcon className="w-3.5 h-3.5" />
                           <span>Top 3 Kontributor</span>
                         </div>
-                        <div className="px-3 py-1.5 text-xs font-semibold text-[#E52535] bg-red-50/70 border border-red-200/90 rounded-md">
+                        <div className="px-3 py-1.5 text-xs font-semibold text-brand bg-red-50/70 border border-red-200/90 rounded-control">
                           <span>{topContributors[2].projectsCount} Proyek</span>
                         </div>
                       </div>
 
-                      <div className="relative aspect-[16/10] rounded-xl sm:rounded-2xl overflow-hidden my-4 sm:my-5 bg-zinc-100">
+                      <div className="relative aspect-[16/10] rounded-card sm:rounded-panel overflow-hidden my-4 sm:my-5 bg-zinc-100">
                         <img
                           src={topContributors[2].imageUrl}
                           alt={topContributors[2].profile.displayName}
@@ -614,17 +614,17 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
 
                       <div>
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wide">
+                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wide">
                             {topContributors[2].majorBadge}
                           </span>
-                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-[#F3F4F6] rounded-xs">
+                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-xs">
                             {topContributors[2].batchBadge}
                           </span>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-[#E52535] transition-colors leading-snug">
+                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug">
                           {topContributors[2].profile.displayName}
                         </h3>
-                        <p className="text-sm font-semibold text-[#E52535] mt-1">
+                        <p className="text-sm font-semibold text-brand mt-1">
                           {topContributors[2].specialization}
                         </p>
                         <p className="text-xs sm:text-sm text-zinc-500 mt-2.5 leading-relaxed min-h-[44px]">
@@ -632,13 +632,13 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                         </p>
                       </div>
 
-                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-zinc-700 group-hover:text-[#E52535] transition-colors">
+                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-zinc-700 group-hover:text-brand transition-colors">
                         <span>Lihat Profil Siswa</span>
                         <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                       </div>
                     </div>
 
-                    <div className="w-full h-14 sm:h-16 bg-[#DE1B26] relative overflow-hidden">
+                    <div className="w-full h-14 sm:h-16 bg-brand relative overflow-hidden">
                       <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
                         <defs>
                           <pattern id="red-podium-pattern-3" width="56" height="56" patternUnits="userSpaceOnUse">
@@ -667,8 +667,8 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
           <div className="mt-2 sm:mt-4">
             {/* Header Section (Centered Headline without Badge) */}
             <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-[#111827] tracking-tight leading-tight">
-                Direktori Talenta <span className="text-[#E52535]">SMK Telkom Sidoarjo</span>
+              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-zinc-900 tracking-tight leading-tight">
+                Direktori Talenta <span className="text-brand">SMK Telkom Sidoarjo</span>
               </h2>
               <p className="text-sm sm:text-base text-zinc-500 mt-2 sm:mt-2.5 leading-normal">
                 Eksplorasi profil dan Living CV terverifikasi talenta siswa SIJA &amp; TJAT.
@@ -685,7 +685,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery?.(e.target.value)}
                 placeholder="Cari nama siswa, keahlian, angkatan, atau NIS..."
-                className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-[#E52535]/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
+                className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
               />
               {searchQuery && (
                 <button
@@ -705,7 +705,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
               <select
                 value={selectedMajor}
                 onChange={(e) => setSelectedMajor(e.target.value)}
-                className="h-11 sm:h-12 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-[#E52535]/10 shadow-xs cursor-pointer transition-all hover:border-zinc-300"
+                className="h-11 sm:h-12 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs cursor-pointer transition-all hover:border-zinc-300"
               >
                 <option value="Semua">Semua Jurusan</option>
                 <option value="SIJA">SIJA</option>
@@ -716,7 +716,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
               <select
                 value={selectedBatch}
                 onChange={(e) => setSelectedBatch(e.target.value)}
-                className="h-11 sm:h-12 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-[#E52535]/10 shadow-xs cursor-pointer transition-all hover:border-zinc-300"
+                className="h-11 sm:h-12 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs cursor-pointer transition-all hover:border-zinc-300"
               >
                 <option value="Semua">Semua Angkatan</option>
                 {batchOptions.map((b) => (
@@ -761,7 +761,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                   <div
                     key={student.uid}
                     onClick={() => (onSelectStudent ? onSelectStudent(student) : onOpenCVModal(student))}
-                    className="bg-white rounded-2xl border border-zinc-200/90 hover:border-[#E52535]/40 shadow-[0_2px_10px_rgba(0,0,0,0.025)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.07)] p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 group cursor-pointer"
+                    className="bg-white rounded-panel border border-zinc-200/90 hover:border-brand/40 shadow-[0_2px_10px_rgba(0,0,0,0.025)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.07)] p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 group cursor-pointer"
                   >
                     <div>
                       {/* Top Header Row: Small Circular Avatar + Name + DTP/Major/Batch badges matching Student Profile Page */}
@@ -772,18 +772,18 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                             <img
                               src={student.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
                               alt={student.displayName}
-                              className="w-12 h-12 rounded-full object-cover ring-2 ring-zinc-100 group-hover:ring-[#E52535]/30 shadow-2xs transition-all"
+                              className="w-12 h-12 rounded-full object-cover ring-2 ring-zinc-100 group-hover:ring-brand/30 shadow-2xs transition-all"
                             />
                             {/* Signature Telkom Red Pixel Dot Accent */}
-                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#E52535] rounded-xs border-2 border-white" />
+                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-brand rounded-xs border-2 border-white" />
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-sm sm:text-base font-bold text-zinc-900 group-hover:text-[#E52535] transition-colors leading-snug truncate">
+                            <h3 className="text-sm sm:text-base font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug truncate">
                               {student.displayName}
                             </h3>
                             {/* DTP - Jurusan - Angkatan Badge Row (Matching Student Profile Page) */}
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-zinc-700 mt-1">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-700 mt-1">
                               {dtpCategory && (
                                 <>
                                   <span className="text-zinc-950 font-bold truncate max-w-[130px] sm:max-w-[160px]">
@@ -793,12 +793,12 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                                 </>
                               )}
                               {student.major && (
-                                <span className="px-2 py-0.5 text-[10px] font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wider shrink-0 shadow-2xs">
+                                <span className="px-2 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shrink-0 shadow-2xs">
                                   {student.major}
                                 </span>
                               )}
                               {batchOrClass && (
-                                <span className="px-2 py-0.5 text-[10px] font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80 shrink-0">
+                                <span className="px-2 py-0.5 text-xs font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80 shrink-0">
                                   {batchOrClass}
                                 </span>
                               )}
@@ -807,7 +807,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                         </div>
 
                         {/* Badge Jumlah Proyek */}
-                        <span className="px-2.5 py-0.5 text-[11px] font-semibold text-[#E52535] bg-red-50/80 border border-red-200/80 rounded-md shrink-0">
+                        <span className="px-2.5 py-0.5 text-xs font-semibold text-brand bg-red-50/80 border border-red-200/80 rounded-control shrink-0">
                           {projectCount} Proyek
                         </span>
                       </div>
@@ -823,7 +823,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
               })}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-zinc-200/80 p-12 text-center max-w-md mx-auto shadow-xs">
+            <div className="bg-white rounded-panel border border-zinc-200/80 p-12 text-center max-w-md mx-auto shadow-xs">
               <FolderOpen className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
               <h3 className="text-base font-bold text-zinc-900">Tidak Ada Siswa yang Cocok</h3>
               <p className="mt-1 text-xs text-zinc-500">
@@ -836,7 +836,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                   setSelectedDtpCategory('Semua');
                   setSearchQuery?.('');
                 }}
-                className="mt-4 px-5 py-2 bg-[#E52535] text-white text-xs font-semibold rounded-full hover:bg-red-700 transition-colors cursor-pointer"
+                className="mt-4 px-5 py-2 bg-brand text-white text-xs font-semibold rounded-full hover:bg-red-700 transition-colors cursor-pointer"
               >
                 Reset Semua Filter
               </button>

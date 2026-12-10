@@ -2,6 +2,7 @@
 // it only talks to 127.0.0.1 and the demo- project id, which has no real backend.
 import firebaseConfig from '../firebase-applet-config.json';
 import { INITIAL_USERS, INITIAL_PROJECTS, SAMPLE_PASSWORD, ADMIN_SAMPLE_EMAIL } from '../src/data/mockSeed';
+import { buildDemoAnalytics } from './demo-analytics';
 
 const PROJECT = 'demo-showcase-skomda';
 const DB = firebaseConfig.firestoreDatabaseId;
@@ -56,7 +57,13 @@ async function main() {
   for (const p of INITIAL_PROJECTS) await putDoc('projects', p.id, p as unknown as Record<string, unknown>);
   for (const a of SAMPLE_ACHIEVEMENTS) await putDoc('achievements', a.id, { ...a, createdAt: new Date().toISOString() });
 
-  console.log(`Seeded emulator: ${INITIAL_USERS.length} accounts, ${INITIAL_PROJECTS.length} projects, ${SAMPLE_ACHIEVEMENTS.length} achievements. Password: ${SAMPLE_PASSWORD}`);
+  // Extra students/projects/prestasi (no login accounts) so the Analitik charts are not empty.
+  const demo = buildDemoAnalytics();
+  for (const u of demo.users) await putDoc('users', u.uid, u as unknown as Record<string, unknown>);
+  for (const p of demo.projects) await putDoc('projects', p.id, p as unknown as Record<string, unknown>);
+  for (const a of demo.achievements) await putDoc('achievements', a.id as string, a);
+
+  console.log(`Seeded emulator: ${INITIAL_USERS.length} accounts, ${INITIAL_PROJECTS.length} projects, ${SAMPLE_ACHIEVEMENTS.length} achievements, plus demo ${demo.users.length} students / ${demo.projects.length} projects / ${demo.achievements.length} achievements. Password: ${SAMPLE_PASSWORD}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

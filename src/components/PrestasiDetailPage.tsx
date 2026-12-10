@@ -138,7 +138,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
       case 'Internasional':
         return <Globe className="w-3.5 h-3.5 text-emerald-600" />;
       case 'Nasional':
-        return <Award className="w-3.5 h-3.5 text-[#E52535]" />;
+        return <Award className="w-3.5 h-3.5 text-brand" />;
       case 'Provinsi':
         return <Building2 className="w-3.5 h-3.5 text-blue-600" />;
       default:
@@ -191,13 +191,13 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                   ))}
                 </div>
               ) : (
-                <div className="w-11 h-11 rounded-full bg-[#E52535]/10 text-[#E52535] group-hover:bg-[#E52535] group-hover:text-white transition-colors font-bold text-lg flex items-center justify-center shrink-0 border border-red-200">
+                <div className="w-11 h-11 rounded-full bg-brand/10 text-brand group-hover:bg-brand group-hover:text-white transition-colors font-bold text-lg flex items-center justify-center shrink-0 border border-red-200">
                   {prestasi.authorName.charAt(0)}
                 </div>
               )}
 
               <div>
-                <h3 className="font-bold text-base text-zinc-900 group-hover:text-[#E52535] transition-colors leading-none flex items-center gap-1.5 flex-wrap">
+                <h3 className="font-bold text-base text-zinc-900 group-hover:text-brand transition-colors leading-none flex items-center gap-1.5 flex-wrap">
                   <span>{prestasi.authorName}</span>
                   {teamMembers.length > 1 && (
                     <span className="font-normal text-zinc-500 text-xs">
@@ -212,7 +212,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                   {teamMembers.length > 1 && (
                     <>
                       <span>•</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#E52535]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-brand">
                         <Users className="w-3 h-3" />
                         <span>{teamMembers.length} Siswa</span>
                       </span>
@@ -243,12 +243,12 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                 onClick={handleLikeToggle}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-2xs shrink-0 active:scale-95 ${
                   isLiked
-                    ? 'bg-[#E52535] text-white ring-2 ring-red-300'
+                    ? 'bg-brand text-white ring-2 ring-red-300'
                     : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-200/80'
                 }`}
                 title={isLiked ? 'Batal Suka' : 'Sukai Prestasi'}
               >
-                <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${isLiked ? 'text-white scale-110' : 'text-[#E52535]'}`} />
+                <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${isLiked ? 'text-white scale-110' : 'text-brand'}`} />
                 <span className="font-mono text-xs tracking-tight">{likes}</span>
               </button>
 
@@ -262,7 +262,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
           </div>
 
           {/* 2. FOTO IMAGE PRESTASI (Di Bawah Profil, Matching Card Prestasi) */}
-          <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-zinc-950 border border-zinc-200/80 shadow-md group">
+          <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-panel sm:rounded-panel overflow-hidden bg-zinc-950 border border-zinc-200/80 shadow-md group">
             <img
               src={prestasi.image}
               alt={prestasi.title}
@@ -270,15 +270,15 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
             />
 
             {/* Aksen Piksel Khas Telkom (Sesuai Card Prestasi) */}
-            <div className="w-4 h-4 bg-[#E52535] absolute top-3.5 right-3.5 rounded-xs shadow-md z-10" />
+            <div className="w-4 h-4 bg-brand absolute top-3.5 right-3.5 rounded-xs shadow-md z-10" />
             <div className="w-4 h-4 bg-white absolute bottom-3.5 left-3.5 rounded-xs shadow-md z-10" />
 
             {/* Top-Left: Badge & Tanggal */}
             <div className="absolute top-3.5 left-3.5 flex items-center gap-2 z-10">
-              <span className="bg-[#E52535] text-white text-xs font-bold px-3 py-1 rounded-xl shadow-md uppercase tracking-wider">
+              <span className="bg-brand text-white text-xs font-bold px-3 py-1 rounded-card shadow-md uppercase tracking-wider">
                 {prestasi.badge}
               </span>
-              <span className="bg-black/60 backdrop-blur-md text-white text-xs font-medium px-3 py-1 rounded-xl shadow-xs border border-white/10">
+              <span className="bg-black/60 backdrop-blur-md text-white text-xs font-medium px-3 py-1 rounded-card shadow-xs border border-white/10">
                 {prestasi.date}
               </span>
             </div>
@@ -314,7 +314,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
               {tags.map((tag, i) => (
                 <span
                   key={i}
-                  className="font-mono text-xs px-3.5 py-1.5 rounded-xl bg-zinc-100 text-zinc-700 font-semibold border border-zinc-200/80 hover:bg-zinc-200 transition-colors"
+                  className="font-mono text-xs px-3.5 py-1.5 rounded-card bg-zinc-100 text-zinc-700 font-semibold border border-zinc-200/80 hover:bg-zinc-200 transition-colors"
                 >
                   {tag}
                 </span>
@@ -327,7 +327,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
                 <span>Anggota Siswa Peraih Prestasi</span>
-                <span className="font-mono text-[10px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-full font-semibold">
+                <span className="font-mono text-xs bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-full font-semibold">
                   {teamMembers.length}
                 </span>
               </h3>
@@ -342,7 +342,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                       onOpenAuthorProfile(member.studentId || prestasi.authorId || 'usr_student_1');
                     }
                   }}
-                  className={`p-3.5 rounded-2xl border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-zinc-300 transition-colors ${
+                  className={`p-3.5 rounded-panel border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-zinc-300 transition-colors ${
                     onOpenAuthorProfile ? 'cursor-pointer hover:shadow-xs group' : ''
                   }`}
                 >
@@ -352,7 +352,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                     className="w-11 h-11 rounded-full object-cover border border-zinc-200 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm text-zinc-900 truncate leading-snug group-hover:text-[#E52535] transition-colors">
+                    <p className="font-bold text-sm text-zinc-900 truncate leading-snug group-hover:text-brand transition-colors">
                       {member.name}
                     </p>
                     <div className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium mt-0.5">
@@ -378,7 +378,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
 
               <button
                 onClick={onBack}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#E52535] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
               >
                 <span>Lihat Semua Prestasi</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -393,27 +393,27 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                   onClick={() => {
                     onSelectPrestasi(item);
                   }}
-                  className="bg-white rounded-[24px] p-4 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between"
+                  className="bg-white rounded-panel p-4 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between"
                 >
                   {/* Gambar dengan Aksen Piksel */}
-                  <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-zinc-100 mb-3.5">
+                  <div className="relative aspect-[16/10] w-full rounded-panel overflow-hidden bg-zinc-100 mb-3.5">
                     <img
                       src={item.image}
                       alt={item.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <div className="w-3 h-3 bg-[#E52535] absolute top-2 right-2 rounded-xs shadow-xs z-10" />
-                    <span className="absolute bottom-2 left-2 bg-[#E52535] text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wide">
+                    <div className="w-3 h-3 bg-brand absolute top-2 right-2 rounded-xs shadow-xs z-10" />
+                    <span className="absolute bottom-2 left-2 bg-brand text-white text-xs font-bold px-2 py-0.5 rounded-control uppercase tracking-wide">
                       {item.badge}
                     </span>
                   </div>
 
                   {/* Keterangan */}
                   <div>
-                    <span className="text-[11px] font-semibold text-zinc-400 block mb-1">
+                    <span className="text-xs font-semibold text-zinc-400 block mb-1">
                       {item.date} • {item.level}
                     </span>
-                    <h4 className="text-sm font-bold text-zinc-900 leading-snug group-hover:text-[#E52535] transition-colors line-clamp-2">
+                    <h4 className="text-sm font-bold text-zinc-900 leading-snug group-hover:text-brand transition-colors line-clamp-2">
                       {item.title}
                     </h4>
                   </div>
@@ -421,7 +421,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                   {/* Footer Siswa & Panah */}
                   <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-100 text-xs text-zinc-600">
                     <span className="truncate font-medium">{item.authorName}</span>
-                    <div className="w-7 h-7 rounded-full bg-zinc-100 group-hover:bg-[#E52535] flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-zinc-100 group-hover:bg-brand flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </div>

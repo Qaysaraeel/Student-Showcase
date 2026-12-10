@@ -317,6 +317,17 @@ export const INITIAL_USERS: UserProfile[] = [
     createdAt: '2023-04-15T08:00:00.000Z'
   },
   {
+    uid: 'guru_kesiswaan_ratna',
+    email: 'ratna.k@smktelkom-sda.sch.id',
+    displayName: 'Ratna Kusuma, S.Pd.',
+    role: 'guru',
+    teacherNip: '198803142014022003',
+    specialization: 'Kesiswaan',
+    bio: 'Guru Kesiswaan SMK Telkom Sidoarjo: validasi prestasi dan organisasi siswa.',
+    skills: ['Kesiswaan', 'Pembinaan Prestasi', 'Organisasi Siswa'],
+    createdAt: '2023-05-02T08:00:00.000Z'
+  },
+  {
     uid: 'admin_smk_telkom',
     email: 'qaysaraqeel71@gmail.com',
     displayName: 'Administrator PjBL Telkom',

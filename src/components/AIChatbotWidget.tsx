@@ -404,8 +404,8 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
         <div 
           className={`fixed z-50 bg-white border border-slate-200 flex flex-col overflow-hidden transition-all duration-300 ease-out ${
             isExpanded 
-              ? 'inset-3 sm:inset-6 md:inset-x-12 lg:inset-x-1/5 md:inset-y-6 max-w-5xl mx-auto rounded-[32px] shadow-2xl animate-in fade-in zoom-in-95' 
-              : 'bottom-22 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[630px] h-[80vh] rounded-[28px] animate-in fade-in slide-in-from-bottom-5 shadow-xl'
+              ? 'inset-3 sm:inset-6 md:inset-x-12 lg:inset-x-1/5 md:inset-y-6 max-w-5xl mx-auto rounded-panel shadow-2xl animate-in fade-in zoom-in-95' 
+              : 'bottom-22 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[630px] h-[80vh] rounded-panel animate-in fade-in slide-in-from-bottom-5 shadow-xl'
           }`}
         >
           {/* Messages Scroll Area */}
@@ -443,7 +443,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                       key={i}
                       onClick={() => handleSendMessage(promptText)}
                       disabled={isLoading}
-                      className="px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl text-xs font-medium text-slate-700 hover:text-slate-900 transition flex items-center justify-between group active:scale-98 cursor-pointer"
+                      className="px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 rounded-card text-xs font-medium text-slate-700 hover:text-slate-900 transition flex items-center justify-between group active:scale-98 cursor-pointer"
                     >
                       <span>{promptText}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 transition-colors" />
@@ -462,7 +462,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                 }`}
               >
                 <div
-                  className={`max-w-[88%] rounded-2xl p-3.5 text-xs ${
+                  className={`max-w-[88%] rounded-panel p-3.5 text-xs ${
                     msg.role === 'user'
                       ? 'bg-slate-900 text-white rounded-br-xs font-medium'
                       : 'bg-slate-100/90 text-slate-800 rounded-bl-xs'
@@ -471,7 +471,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                   <p className="whitespace-pre-line leading-relaxed">{cleanAIText(msg.text)}</p>
 
                   <span
-                    className={`block text-[10px] mt-1.5 text-right ${
+                    className={`block text-xs mt-1.5 text-right ${
                       msg.role === 'user' ? 'text-slate-400' : 'text-slate-400'
                     }`}
                   >
@@ -482,7 +482,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                 {/* Interactive Navigation Recommendation Action Buttons */}
                 {msg.role === 'assistant' && msg.recommendations && msg.recommendations.length > 0 && (
                   <div className="mt-2.5 w-full max-w-[92%] flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
-                    <span className="text-[10px] font-bold text-slate-400 tracking-wider uppercase px-1">
+                    <span className="text-xs font-bold text-slate-400 tracking-wider uppercase px-1">
                       Rekomendasi Navigasi:
                     </span>
                     <div className="grid grid-cols-1 gap-1.5">
@@ -495,10 +495,10 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                           <button
                             key={rIdx}
                             onClick={() => handleRecommendationClick(rec)}
-                            className="p-2.5 rounded-xl bg-slate-50 hover:bg-red-50/80 border border-slate-200/80 hover:border-red-200 text-left transition-all cursor-pointer flex items-center justify-between group active:scale-98"
+                            className="p-2.5 rounded-card bg-slate-50 hover:bg-red-50/80 border border-slate-200/80 hover:border-red-200 text-left transition-all cursor-pointer flex items-center justify-between group active:scale-98"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                              <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                              <div className={`w-7 h-7 rounded-control flex items-center justify-center shrink-0 ${
                                 isStudent ? 'bg-blue-100 text-blue-700' :
                                 isProject ? 'bg-amber-100 text-amber-700' :
                                 isAchievement ? 'bg-red-100 text-red-700' : 'bg-zinc-100 text-zinc-700'
@@ -514,7 +514,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                                   {rec.title}
                                 </h5>
                                 {rec.subtitle && (
-                                  <p className="text-[10px] text-slate-500 truncate">
+                                  <p className="text-xs text-slate-500 truncate">
                                     {rec.subtitle}
                                   </p>
                                 )}
@@ -523,7 +523,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
 
                             <div className="flex items-center gap-1 shrink-0">
                               {rec.badge && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-200/80 text-slate-700 group-hover:bg-red-600 group-hover:text-white transition-colors">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200/80 text-slate-700 group-hover:bg-red-600 group-hover:text-white transition-colors">
                                   {rec.badge}
                                 </span>
                               )}
@@ -539,7 +539,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
             ))}
 
             {isLoading && (
-              <div className="flex items-center gap-2 text-slate-500 text-xs p-2.5 bg-slate-100 rounded-xl w-fit animate-pulse">
+              <div className="flex items-center gap-2 text-slate-500 text-xs p-2.5 bg-slate-100 rounded-card w-fit animate-pulse">
                 <Sparkles className="w-3.5 h-3.5 text-red-500 animate-spin" />
                 <span>Memproses jawaban & analisis website...</span>
               </div>

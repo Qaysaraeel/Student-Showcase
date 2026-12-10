@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    // Pre-bundle at startup: recharts is only reached via a lazy import, so a mid-session
+    // re-optimize would otherwise break that import with "504 Outdated Optimize Dep".
+    optimizeDeps: { include: ['recharts'] },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

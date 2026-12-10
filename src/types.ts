@@ -15,6 +15,10 @@ export type ProjectCategory =
   | 'System Administrator'
   | 'Network Infrastructure';
 
+// Teacher specialization for the guru kesiswaan, who validates prestasi and organisasi.
+// Every other teacher's specialization is the DTP field whose projects they grade.
+export const KESISWAAN = 'Kesiswaan';
+
 export interface TeamMember {
   id: string;
   name: string;
@@ -105,7 +109,7 @@ export interface UserProfile {
   bannerUrl?: string;
   bio?: string;
   skills: string[];
-  specialization?: string; // e.g. "Software Developer", "Cloud Engineer", "Artificial Intellegence"
+  specialization?: string; // DTP field (siswa, guru DTP) or KESISWAAN (guru kesiswaan); e.g. "Software Developer", "Cloud Engineer", "Artificial Intellegence"
   batch?: string; // e.g. "Angkatan 6", "Angkatan 8"
   githubUrl?: string;
   linkedinUrl?: string;

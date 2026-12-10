@@ -22,11 +22,24 @@ service cloud.firestore {
       );
     }
 
-    function isTeacher() {
-      return isSignedIn() && (
-        isAdmin() ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && userRole() == 'guru')
-      );
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Guru DTP: grades only projects in their own DTP field (specialization == project category).
+    function isDtpTeacherFor(category) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'guru'
+        && me().get('specialization', '') == category;
+    }
+
+    // Guru kesiswaan: validates prestasi and organisasi.
+    function isKesiswaan() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'guru'
+        && me().get('specialization', '') == 'Kesiswaan';
     }
 
     // Fields only a teacher/admin may set on projects.
@@ -73,13 +86,16 @@ service cloud.firestore {
     // Projects Collection (Public showcase portfolio)
     match /projects/{projectId} {
       allow read: if true;
-      allow create: if isTeacher() || (isSignedIn()
+      allow create: if isAdmin() || (isSignedIn()
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.status == 'in_review'
         && request.resource.data.isFeatured == false
         && request.resource.data.isHeroShowcase == false
         && !request.resource.data.keys().hasAny(['assessment', 'verifiedAt', 'verificationBadgeNumber']));
-      allow update: if isTeacher() || (isSignedIn()
+      // Guru DTP: only review fields (plus updatedAt) on projects of their own DTP field.
+      allow update: if isAdmin() || (isDtpTeacherFor(resource.data.category)
+        && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(projectReviewFields().removeAll(['authorId']).concat(['updatedAt']))) || (isSignedIn()
         && resource.data.authorId == request.auth.uid
         && !request.resource.data.diff(resource.data).affectedKeys()
               .hasAny(projectReviewFields().removeAll(['status']))
@@ -90,18 +106,22 @@ service cloud.firestore {
     // Assessments Collection (PjBL Rubrics & Raport Proyek)
     match /assessments/{assessmentId} {
       allow read: if true;
-      allow create, update: if isTeacher();
+      allow create, update: if isAdmin() || isDtpTeacherFor(
+        get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.category);
       allow delete: if isAdmin();
     }
 
     // Achievements Collection (Prestasi Siswa & Validasi Guru)
     match /achievements/{achievementId} {
       allow read: if true;
-      allow create: if isTeacher() || (isSignedIn()
+      allow create: if isAdmin() || (isSignedIn()
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.status == 'in_review'
         && !request.resource.data.keys().hasAny(['verifiedBy', 'mentorNotes']));
-      allow update: if isTeacher() || (isSignedIn()
+      // Guru kesiswaan: only review fields (plus updatedAt), never authorship.
+      allow update: if isAdmin() || (isKesiswaan()
+        && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(achievementReviewFields().removeAll(['authorId']).concat(['updatedAt']))) || (isSignedIn()
         && resource.data.authorId == request.auth.uid
         && !request.resource.data.diff(resource.data).affectedKeys()
               .hasAny(achievementReviewFields().removeAll(['status']))

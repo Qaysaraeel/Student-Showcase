@@ -115,7 +115,7 @@ export const getTingkatJuaraBadgeStyle = (tingkat: TingkatJuara) => {
     case 'Internasional':
       return 'bg-purple-50 text-purple-700 border-purple-200';
     case 'Nasional':
-      return 'bg-red-50 text-[#E52535] border-red-200';
+      return 'bg-red-50 text-brand border-red-200';
     case 'Provinsi':
       return 'bg-blue-50 text-blue-700 border-blue-200';
     case 'Kab/Kota':
@@ -784,23 +784,23 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     },
     needs_revision: {
       label: 'Perlu Revisi',
-      badgeClass: 'bg-[#FEE4E2] text-[#D92D20] border-[#FECDCA]',
+      badgeClass: 'bg-[#FEE4E2] text-brand border-brand-border',
       icon: AlertTriangle
     },
     approved: {
       label: 'Terverifikasi (Nilai A)',
-      badgeClass: 'bg-[#ECFDF3] text-[#079455] border-[#A6F4C5]',
+      badgeClass: 'bg-[#ECFDF3] text-success border-[#A6F4C5]',
       icon: CheckCircle2
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#101828] font-sans flex flex-col select-none relative">
+    <div className="min-h-screen bg-[#F8F9FA] text-zinc-900 font-sans flex flex-col select-none relative">
       
       {/* =========================================================================
           [FLOATING VERTICAL ICON DOCK SIDEBAR (Width: 72px, Fixed Left)]
          ========================================================================= */}
-      <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-[#D92D20] border border-[#B91C1C] rounded-[20px] flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
+      <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-brand border border-brand-pressed rounded-panel flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
         
         {/* 1. Top: Minimalist White Geometric/Pixel Brand Mark */}
         <div className="flex flex-col items-center gap-1 group relative">
@@ -815,7 +815,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               className="w-full h-full object-contain"
             />
           </button>
-          <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+          <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
             SMK Telkom Sidoarjo
           </div>
         </div>
@@ -838,17 +838,17 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     setIsSubmitProjectOpen(false);
                     setActiveTab(menu.id);
                   }}
-                  className={`w-[44px] h-[44px] rounded-[12px] flex items-center justify-center transition-all cursor-pointer relative ${
+                  className={`w-[44px] h-[44px] rounded-card flex items-center justify-center transition-all cursor-pointer relative ${
                     isActive
-                      ? 'bg-white shadow-md text-[#D92D20] scale-105'
+                      ? 'bg-white shadow-md text-brand scale-105'
                       : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
                   }`}
                 >
-                  <Icon className={`w-5 h-5 stroke-[2] ${isActive ? 'text-[#D92D20]' : 'text-white'}`} />
+                  <Icon className={`w-5 h-5 stroke-[2] ${isActive ? 'text-brand' : 'text-white'}`} />
                 </button>
 
                 {/* Instant Floating Label Tooltip popping out to the right */}
-                <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+                <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
                   {menu.label}
                 </div>
               </div>
@@ -863,11 +863,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 setIsSubmitProjectOpen(false);
                 if (onNavigateTab) onNavigateTab('beranda');
               }}
-              className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
+              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
             >
               <Globe className="w-5 h-5 stroke-[2]" />
             </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
               Kembali ke Beranda
             </div>
           </div>
@@ -878,11 +878,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           <div className="relative group flex items-center">
             <button
               onClick={handleLogout}
-              className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
+              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
             >
               <LogOut className="w-5 h-5 stroke-[2]" />
             </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
               Keluar / Logout
             </div>
           </div>
@@ -891,7 +891,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       </aside>
 
       {/* Mobile Top Floating Header Bar (< lg screens) */}
-      <div className="lg:hidden bg-[#D92D20] text-white p-4 sticky top-0 z-30 shadow-md flex items-center justify-between">
+      <div className="lg:hidden bg-brand text-white p-4 sticky top-0 z-30 shadow-md flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 flex items-center justify-center">
             <img
@@ -902,7 +902,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           </div>
           <div>
             <span className="font-extrabold text-sm block leading-none">Portal Siswa</span>
-            <span className="text-[10px] opacity-80 leading-none">SMK Telkom Sidoarjo</span>
+            <span className="text-xs opacity-80 leading-none">SMK Telkom Sidoarjo</span>
           </div>
         </div>
 
@@ -922,8 +922,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   setIsSubmitProjectOpen(false);
                   setActiveTab(m.id);
                 }}
-                className={`p-2 rounded-lg transition-all ${
-                  isActive ? 'bg-white text-[#D92D20] shadow-xs' : 'text-white/80 hover:bg-white/10'
+                className={`p-2 rounded-control transition-all ${
+                  isActive ? 'bg-white text-brand shadow-xs' : 'text-white/80 hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -933,7 +933,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
           <button
             onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="p-2 rounded-lg transition-all text-white/80 hover:bg-white/10"
+            className="p-2 rounded-control transition-all text-white/80 hover:bg-white/10"
             title="Kembali ke Beranda"
           >
             <Globe className="w-4 h-4" />
@@ -1038,7 +1038,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="w-full space-y-4">
               
               {/* Top Hero Banner behind profile */}
-              <div className="relative h-44 sm:h-60 lg:h-68 w-full rounded-[24px] sm:rounded-[32px] bg-[#F4F4F5] overflow-hidden border border-zinc-200/80 shadow-xs group">
+              <div className="relative h-44 sm:h-60 lg:h-68 w-full rounded-panel sm:rounded-panel bg-[#F4F4F5] overflow-hidden border border-zinc-200/80 shadow-xs group">
                 {/* Full banner image: student's own or the school photo (no decorative overlays) */}
                 <img
                   src={profileData.bannerUrl || customBanner || '/assets/aistudio/magnific__bisakah-kamu-perluas-image-sekolah-smk-telkom-sido__54962_2_e370344b.png'}
@@ -1058,7 +1058,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     className="w-full h-full object-cover rounded-full"
                   />
                   {/* Telkom Red Pixel Dot Accent */}
-                  <span className="absolute bottom-2 right-2 w-5 h-5 bg-[#E52535] rounded-full border-2 border-white shadow-xs" />
+                  <span className="absolute bottom-2 right-2 w-5 h-5 bg-brand rounded-full border-2 border-white shadow-xs" />
                 </div>
 
                 {/* Action Buttons: Sunting Profil, Lihat Living CV */}
@@ -1066,7 +1066,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   {/* Button Sunting Profil */}
                   <button
                     onClick={() => setIsEditProfileModalOpen(true)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95 shrink-0"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95 shrink-0"
                     title="Sunting Profil Siswa"
                   >
                     <Pencil className="w-4 h-4 text-white" />
@@ -1096,7 +1096,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <p className="text-sm sm:text-base font-semibold text-zinc-700 flex flex-wrap items-center gap-2 sm:gap-2.5">
                       <span className="text-zinc-950 font-bold">{profileData.specialization}</span>
                       <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
-                      <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wider shadow-2xs">
+                      <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shadow-2xs">
                         {profileData.major}
                       </span>
                       <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80">
@@ -1116,7 +1116,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       {profileData.skills.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-0.5 bg-zinc-100 hover:bg-[#FEF3F2] hover:text-[#E52535] text-zinc-700 text-xs font-semibold rounded-md border border-zinc-200/80 transition-colors"
+                          className="px-2.5 py-0.5 bg-zinc-100 hover:bg-brand-subtle hover:text-brand text-zinc-700 text-xs font-semibold rounded-control border border-zinc-200/80 transition-colors"
                         >
                           {skill}
                         </span>
@@ -1128,7 +1128,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       {profileData.email && (
                         <a
                           href={`mailto:${profileData.email}`}
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title={`Email: ${profileData.email}`}
                         >
                           <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1139,7 +1139,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.githubUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="GitHub"
                         >
                           <Github className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1150,7 +1150,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.linkedinUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="LinkedIn"
                         >
                           <Linkedin className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1161,7 +1161,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.portfolioUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="Portfolio Website"
                         >
                           <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1172,7 +1172,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.instagramUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="Instagram"
                         >
                           <Instagram className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1266,7 +1266,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   ))}
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-zinc-200/90 p-12 text-center shadow-2xs">
+                <div className="bg-white rounded-panel border border-zinc-200/90 p-12 text-center shadow-2xs">
                   <FolderPlus className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
                   <h3 className="text-base font-bold text-zinc-900">Belum Ada Proyek Terdaftar</h3>
                   <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
@@ -1274,7 +1274,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </p>
                   <button
                     onClick={() => setIsSubmitProjectOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
+                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand text-white text-xs font-bold hover:bg-brand-hover transition-colors cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Tambah Proyek Pertama</span>
@@ -1293,14 +1293,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       <div
                         key={item.id}
                         onClick={() => setSelectedPrestasiForDetail(convertToPrestasiItem(item))}
-                        className="bg-white rounded-[22px] sm:rounded-[24px] p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-lg transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 justify-between items-stretch overflow-hidden w-full max-w-full"
+                        className="bg-white rounded-panel sm:rounded-panel p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-lg transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 justify-between items-stretch overflow-hidden w-full max-w-full"
                       >
                         {/* Left Column: Text Info */}
                         <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                           <div className="min-w-0">
                             {/* Top Row: Tingkat Juara Badge & Date */}
                             <div className="flex items-center justify-between gap-2 mb-2">
-                              <span className="bg-[#E52535] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-lg uppercase tracking-wide shadow-2xs truncate max-w-[65%]">
+                              <span className="bg-brand text-white text-xs font-bold px-2.5 py-0.5 rounded-control uppercase tracking-wide shadow-2xs truncate max-w-[65%]">
                                 {tingkat}
                               </span>
                               <span className="text-zinc-500 text-xs font-medium whitespace-nowrap shrink-0">
@@ -1309,7 +1309,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             </div>
 
                             {/* Middle Title */}
-                            <h3 className="text-zinc-900 font-bold text-sm sm:text-base leading-snug group-hover:text-[#E52535] transition-colors line-clamp-2 my-1">
+                            <h3 className="text-zinc-900 font-bold text-sm sm:text-base leading-snug group-hover:text-brand transition-colors line-clamp-2 my-1">
                               {item.title}
                             </h3>
 
@@ -1328,20 +1328,20 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
                           {/* Bottom Row: Author Student & Red Arrow */}
                           <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-zinc-100 min-w-0">
-                            <div className="flex items-center gap-1.5 text-zinc-600 hover:text-[#E52535] text-xs font-medium transition-colors cursor-pointer group/author min-w-0 pr-2">
-                              <User className="w-3.5 h-3.5 text-zinc-400 group-hover/author:text-[#E52535] shrink-0" />
+                            <div className="flex items-center gap-1.5 text-zinc-600 hover:text-brand text-xs font-medium transition-colors cursor-pointer group/author min-w-0 pr-2">
+                              <User className="w-3.5 h-3.5 text-zinc-400 group-hover/author:text-brand shrink-0" />
                               <span className="truncate group-hover/author:underline">
                                 {item.authorName || activePersona.displayName} - {activePersona.batch || 'XII'} {activePersona.major || 'SIJA'}
                               </span>
                             </div>
-                            <div className="w-7 h-7 rounded-full bg-zinc-100 group-hover:bg-[#E52535] flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-zinc-100 group-hover:bg-brand flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
                               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                             </div>
                           </div>
                         </div>
 
                         {/* Right Column: Image with Corner Pixel Accent Markers */}
-                        <div className="relative w-full sm:w-[150px] md:w-[160px] lg:w-[170px] h-[130px] sm:h-auto min-h-[120px] max-h-[160px] rounded-[16px] sm:rounded-[18px] overflow-hidden shrink-0 bg-zinc-100 border border-zinc-100">
+                        <div className="relative w-full sm:w-[150px] md:w-[160px] lg:w-[170px] h-[130px] sm:h-auto min-h-[120px] max-h-[160px] rounded-panel sm:rounded-panel overflow-hidden shrink-0 bg-zinc-100 border border-zinc-100">
                           <img
                             src={imgUrl}
                             alt={item.title}
@@ -1353,7 +1353,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           />
                           
                           {/* Top-Right Red Accent Block */}
-                          <div className="w-3 h-3 bg-[#E52535] absolute top-2 right-2 rounded-xs shadow-xs z-10" />
+                          <div className="w-3 h-3 bg-brand absolute top-2 right-2 rounded-xs shadow-xs z-10" />
 
                           {/* Bottom-Left White Accent Block */}
                           <div className="w-3 h-3 bg-white absolute bottom-2 left-2 rounded-xs shadow-xs z-10" />
@@ -1363,7 +1363,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-zinc-200/90 p-12 text-center shadow-2xs">
+                <div className="bg-white rounded-panel border border-zinc-200/90 p-12 text-center shadow-2xs">
                   <Trophy className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
                   <h3 className="text-base font-bold text-zinc-900">Belum Ada Prestasi Terdaftar</h3>
                   <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
@@ -1371,7 +1371,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </p>
                   <button
                     onClick={() => setIsAddAchModalOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
+                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand text-white text-xs font-bold hover:bg-brand-hover transition-colors cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>+ Unggah Prestasi Pertama</span>
@@ -1427,9 +1427,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 }))}
               />
             ) : (
-              <div className="py-14 flex flex-col items-center text-center bg-white rounded-2xl border border-zinc-200">
-                <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mb-4">
-                  <PixelFolderIcon className="w-7 h-7 text-[#E52535]" />
+              <div className="py-14 flex flex-col items-center text-center bg-white rounded-panel border border-zinc-200">
+                <div className="w-14 h-14 rounded-panel bg-red-50 flex items-center justify-center mb-4">
+                  <PixelFolderIcon className="w-7 h-7 text-brand" />
                 </div>
                 <p className="text-sm font-semibold text-zinc-900">Belum ada proyek pada status ini.</p>
               </div>
@@ -1450,7 +1450,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
             {/* Alert Notifikasi Penghapusan / Sukses */}
             {deleteNotice && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs font-bold text-emerald-800 flex items-center justify-between animate-in fade-in">
+              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-panel text-xs font-bold text-emerald-800 flex items-center justify-between animate-in fade-in">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{deleteNotice}</span>
@@ -1496,9 +1496,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 }))}
               />
             ) : (
-              <div className="py-14 flex flex-col items-center text-center bg-white rounded-2xl border border-zinc-200">
-                <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mb-4">
-                  <PixelFolderIcon className="w-7 h-7 text-[#E52535]" />
+              <div className="py-14 flex flex-col items-center text-center bg-white rounded-panel border border-zinc-200">
+                <div className="w-14 h-14 rounded-panel bg-red-50 flex items-center justify-center mb-4">
+                  <PixelFolderIcon className="w-7 h-7 text-brand" />
                 </div>
                 <p className="text-sm font-semibold text-zinc-900">Belum ada prestasi pada status ini.</p>
               </div>
@@ -1515,9 +1515,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         {activeTab === 'profile' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             
-            <div className="pb-4 border-b-2 border-[#101828] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="pb-4 border-b-2 border-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-black text-[#101828]">
+                <h1 className="text-2xl font-black text-zinc-900">
                   Kelola Profil & Living CV
                 </h1>
                 <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
@@ -1527,7 +1527,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setIsEditProfileModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-card shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
               >
                 <Pencil className="w-4 h-4 text-white" />
                 <span>Buka Form Edit Profil Penuh (1 Full Page)</span>
@@ -1535,22 +1535,22 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             </div>
 
             {isSavedNotice && (
-              <div className="p-4 bg-emerald-50 border-2 border-emerald-500 rounded-2xl text-xs font-bold text-emerald-800 flex items-center gap-2">
+              <div className="p-4 bg-emerald-50 border-2 border-emerald-500 rounded-panel text-xs font-bold text-emerald-800 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>Perubahan profil berhasil disimpan dan diperbarui!</span>
               </div>
             )}
 
-            <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl border-2 border-[#101828] p-6 sm:p-8 shadow-[4px_4px_0px_#101828] space-y-6">
+            <form onSubmit={handleSaveProfile} className="bg-white rounded-panel border-2 border-zinc-900 p-6 sm:p-8 shadow-[4px_4px_0px_#101828] space-y-6">
               
               <div className="flex items-center gap-4 pb-6 border-b border-zinc-200">
                 <img
                   src={activePersona.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
                   alt={activePersona.displayName}
-                  className="w-20 h-20 rounded-2xl object-cover border-2 border-[#101828] shrink-0 shadow-[2px_2px_0px_#101828]"
+                  className="w-20 h-20 rounded-panel object-cover border-2 border-zinc-900 shrink-0 shadow-[2px_2px_0px_#101828]"
                 />
                 <div>
-                  <h3 className="font-extrabold text-lg text-[#101828]">
+                  <h3 className="font-extrabold text-lg text-zinc-900">
                     {activePersona.displayName}
                   </h3>
                   <p className="text-xs font-mono text-zinc-500 mt-0.5">
@@ -1559,7 +1559,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={onOpenCVModal}
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#E52535] hover:underline cursor-pointer"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
                   >
                     <span>Generate / Download Living CV PDF</span>
                     <ExternalLink className="w-3 h-3" />
@@ -1576,7 +1576,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   rows={3}
                   value={profileBio}
                   onChange={(e) => setProfileBio(e.target.value)}
-                  className="w-full p-3 bg-zinc-50 border border-zinc-300 focus:border-[#E52535] rounded-xl text-xs text-zinc-900 focus:outline-none"
+                  className="w-full p-3 bg-zinc-50 border border-zinc-300 focus:border-brand rounded-card text-xs text-zinc-900 focus:outline-none"
                 />
               </div>
 
@@ -1588,7 +1588,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 <select
                   value={profileDtp}
                   onChange={(e) => setProfileDtp(e.target.value)}
-                  className="w-full h-11 px-3 bg-zinc-50 border border-zinc-300 focus:border-[#E52535] rounded-xl text-xs text-zinc-900 focus:outline-none"
+                  className="w-full h-11 px-3 bg-zinc-50 border border-zinc-300 focus:border-brand rounded-card text-xs text-zinc-900 focus:outline-none"
                 >
                   {DTP_CATEGORIES.map((dtp) => (
                     <option key={dtp.code} value={dtp.name}>
@@ -1609,7 +1609,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     type="url"
                     value={profileGithub}
                     onChange={(e) => setProfileGithub(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-card text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
 
@@ -1622,7 +1622,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     type="url"
                     value={profileLinkedin}
                     onChange={(e) => setProfileLinkedin(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-card text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
 
@@ -1635,18 +1635,18 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     type="url"
                     value={profilePortfolio}
                     onChange={(e) => setProfilePortfolio(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-card text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
 
               {/* Public Portfolio Visibility Toggle */}
-              <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-200 flex items-center justify-between">
+              <div className="p-4 bg-zinc-50 rounded-panel border border-zinc-200 flex items-center justify-between">
                 <div>
                   <span className="block text-xs font-bold text-zinc-900">
                     Visibilitas Portofolio Publik (DUDI & Industri)
                   </span>
-                  <span className="block text-[11px] text-zinc-500 mt-0.5">
+                  <span className="block text-xs text-zinc-500 mt-0.5">
                     Izinkan industri/perusahaan mitra melihat profil dan karya PjBL Anda di Galeri Publik.
                   </span>
                 </div>
@@ -1654,14 +1654,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   type="checkbox"
                   checked={isPublicVisible}
                   onChange={(e) => setIsPublicVisible(e.target.checked)}
-                  className="w-5 h-5 accent-[#E52535] cursor-pointer"
+                  className="w-5 h-5 accent-brand cursor-pointer"
                 />
               </div>
 
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
-                  className="px-6 py-3 rounded-xl border-2 border-[#101828] bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-extrabold shadow-[3px_3px_0px_#101828] cursor-pointer active:translate-x-0.5 transition-all"
+                  className="px-6 py-3 rounded-card border-2 border-zinc-900 bg-brand hover:bg-brand-hover text-white text-xs font-extrabold shadow-[3px_3px_0px_#101828] cursor-pointer active:translate-x-0.5 transition-all"
                 >
                   Simpan Perubahan Profil
                 </button>
@@ -1679,10 +1679,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* BANNER EDIT MODAL */}
       {isBannerModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full border border-zinc-200 shadow-2xl space-y-4">
+          <div className="bg-white rounded-panel p-6 max-w-lg w-full border border-zinc-200 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2 text-zinc-900 font-extrabold text-lg">
-                <Camera className="w-5 h-5 text-[#E52535]" />
+                <Camera className="w-5 h-5 text-brand" />
                 <span>Sunting Banner Profil</span>
               </div>
               <button
@@ -1707,7 +1707,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={bannerInputUrl}
                   onChange={(e) => setBannerInputUrl(e.target.value)}
                   placeholder="https://images.unsplash.com/..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-4 py-2.5 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -1728,7 +1728,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <button
                       key={i}
                       onClick={() => handleSaveBanner(preset.url)}
-                      className="p-2 text-left rounded-xl border border-zinc-200 hover:border-[#E52535] bg-zinc-50 hover:bg-[#FEF3F2] text-[11px] font-semibold text-zinc-700 hover:text-[#E52535] transition-all cursor-pointer truncate"
+                      className="p-2 text-left rounded-card border border-zinc-200 hover:border-brand bg-zinc-50 hover:bg-brand-subtle text-xs font-semibold text-zinc-700 hover:text-brand transition-all cursor-pointer truncate"
                     >
                       {preset.label}
                     </button>
@@ -1746,7 +1746,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </button>
               <button
                 onClick={() => handleSaveBanner(bannerInputUrl)}
-                className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 Simpan Banner
               </button>
@@ -1758,10 +1758,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* Sunting Foto Profil Modal */}
       {isAvatarModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-panel max-w-md w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-[#FEF3F2] flex items-center justify-center text-[#E52535]">
+                <div className="w-8 h-8 rounded-full bg-brand-subtle flex items-center justify-center text-brand">
                   <Camera className="w-4 h-4" />
                 </div>
                 <h3 className="text-base font-bold text-zinc-900">Sunting Foto Profil</h3>
@@ -1777,7 +1777,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="space-y-4">
               {/* Preview Avatar */}
               <div className="flex justify-center">
-                <div className="w-24 h-24 rounded-full p-1 bg-white border-2 border-[#E52535] shadow-md overflow-hidden">
+                <div className="w-24 h-24 rounded-full p-1 bg-white border-2 border-brand shadow-md overflow-hidden">
                   <img
                     src={avatarInputUrl || customAvatar}
                     alt="Preview Avatar"
@@ -1798,7 +1798,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={avatarInputUrl}
                   onChange={(e) => setAvatarInputUrl(e.target.value)}
                   placeholder="https://images.unsplash.com/..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-4 py-2.5 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -1821,7 +1821,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <button
                       key={i}
                       onClick={() => handleSaveAvatar(preset.url)}
-                      className="group relative rounded-full overflow-hidden border-2 border-zinc-200 hover:border-[#E52535] transition-all cursor-pointer aspect-square"
+                      className="group relative rounded-full overflow-hidden border-2 border-zinc-200 hover:border-brand transition-all cursor-pointer aspect-square"
                       title={preset.label}
                     >
                       <img src={preset.url} alt={preset.label} className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
@@ -1840,7 +1840,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </button>
               <button
                 onClick={() => handleSaveAvatar(avatarInputUrl)}
-                className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 Simpan Foto
               </button>
@@ -1852,10 +1852,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* Sunting Detail Profil & Bio Modal */}
       {isEditBioModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-panel max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-[#FEF3F2] flex items-center justify-center text-[#E52535]">
+                <div className="w-8 h-8 rounded-full bg-brand-subtle flex items-center justify-center text-brand">
                   <FileEdit className="w-4 h-4" />
                 </div>
                 <h3 className="text-base font-bold text-zinc-900">Sunting Detail Profil & Bio</h3>
@@ -1876,7 +1876,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 <select
                   value={inputSpec}
                   onChange={(e) => setInputSpec(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-3.5 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 >
                   {DTP_CATEGORIES.map((cat) => (
                     <option key={cat.code} value={cat.name}>
@@ -1895,7 +1895,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={inputBio}
                   onChange={(e) => setInputBio(e.target.value)}
                   placeholder="Tuliskan bio atau deskripsi diri..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] resize-none"
+                  className="w-full px-3.5 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none"
                 />
               </div>
 
@@ -1908,7 +1908,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={inputSkillsText}
                   onChange={(e) => setInputSkillsText(e.target.value)}
                   placeholder="TypeScript, React, Tailwind CSS, PostgreSQL"
-                  className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-3.5 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -1917,33 +1917,33 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   Tautan Portofolio & Jejaring Media Sosial
                 </label>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-500 mb-0.5">GitHub URL</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-0.5">GitHub URL</label>
                   <input
                     type="url"
                     value={inputGithub}
                     onChange={(e) => setInputGithub(e.target.value)}
                     placeholder="https://github.com/username"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full px-3 py-1.5 rounded-control border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-500 mb-0.5">LinkedIn URL</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-0.5">LinkedIn URL</label>
                   <input
                     type="url"
                     value={inputLinkedin}
                     onChange={(e) => setInputLinkedin(e.target.value)}
                     placeholder="https://linkedin.com/in/username"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full px-3 py-1.5 rounded-control border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-500 mb-0.5">Website / Portofolio URL</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-0.5">Website / Portofolio URL</label>
                   <input
                     type="url"
                     value={inputPortfolio}
                     onChange={(e) => setInputPortfolio(e.target.value)}
                     placeholder="https://portofolio-kamu.dev"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full px-3 py-1.5 rounded-control border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -1958,7 +1958,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </button>
               <button
                 onClick={handleSaveBio}
-                className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 Simpan Perubahan
               </button>
@@ -1970,17 +1970,17 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* Kelola Link Kontak & Sosial Media Pop-up Modal */}
       {isSocialModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-panel max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[#FEF3F2] flex items-center justify-center text-[#E52535]">
+                <div className="w-8 h-8 rounded-full bg-brand-subtle flex items-center justify-center text-brand">
                   <LinkIcon className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-zinc-900">Kelola Link Kontak & Sosial Media</h3>
-                  <p className="text-[11px] text-zinc-500">Tambah, sunting, atau hapus link publik profil siswa Anda</p>
+                  <p className="text-xs text-zinc-500">Tambah, sunting, atau hapus link publik profil siswa Anda</p>
                 </div>
               </div>
               <button
@@ -1995,7 +1995,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="space-y-2">
               <label className="block text-xs font-bold text-zinc-700">Daftar Link Aktif ({socialLinks.length}):</label>
               {socialLinks.length === 0 ? (
-                <div className="p-4 rounded-xl bg-zinc-50 border border-dashed border-zinc-200 text-center text-xs text-zinc-500">
+                <div className="p-4 rounded-card bg-zinc-50 border border-dashed border-zinc-200 text-center text-xs text-zinc-500">
                   Belum ada link sosial media. Tambahkan melalui formulir di bawah.
                 </div>
               ) : (
@@ -2003,15 +2003,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   {socialLinks.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-zinc-200 hover:border-zinc-300 bg-zinc-50/80 transition-all gap-2"
+                      className="flex items-center justify-between p-2.5 rounded-card border border-zinc-200 hover:border-zinc-300 bg-zinc-50/80 transition-all gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded-lg bg-[#E52535] text-white flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-control bg-brand text-white flex items-center justify-center shrink-0">
                           {renderSocialIcon(item.platform)}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-zinc-900 truncate">{item.title}</p>
-                          <p className="text-[11px] text-zinc-500 font-mono truncate">{item.url}</p>
+                          <p className="text-xs text-zinc-500 font-mono truncate">{item.url}</p>
                         </div>
                       </div>
 
@@ -2023,14 +2023,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             setInputSocialTitle(item.title);
                             setInputSocialUrl(item.url);
                           }}
-                          className="p-1.5 rounded-lg text-zinc-500 hover:text-[#E52535] hover:bg-zinc-200/60 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-control text-zinc-500 hover:text-brand hover:bg-zinc-200/60 transition-colors cursor-pointer"
                           title="Sunting Link"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteSocialLink(item.id)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-control text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                           title="Hapus Link"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2056,7 +2056,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       setInputSocialTitle('');
                       setInputSocialUrl('');
                     }}
-                    className="text-[11px] font-semibold text-[#E52535] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                   >
                     Batal Edit
                   </button>
@@ -2065,11 +2065,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">Platform / Ikon</label>
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">Platform / Ikon</label>
                   <select
                     value={inputPlatform}
                     onChange={(e) => setInputPlatform(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                    className="w-full px-3 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                   >
                     <option value="github">GitHub</option>
                     <option value="linkedin">LinkedIn</option>
@@ -2081,26 +2081,26 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">Judul / Label Tautan</label>
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">Judul / Label Tautan</label>
                   <input
                     type="text"
                     value={inputSocialTitle}
                     onChange={(e) => setInputSocialTitle(e.target.value)}
                     placeholder="mis. GitHub Profil / Blog Saya"
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                    className="w-full px-3 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-700 mb-1">URL Tautan</label>
+                <label className="block text-xs font-bold text-zinc-700 mb-1">URL Tautan</label>
                 <input
                   type="text"
                   required
                   value={inputSocialUrl}
                   onChange={(e) => setInputSocialUrl(e.target.value)}
                   placeholder="https://... atau mailto:..."
-                  className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-3 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -2114,7 +2114,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{editingSocialId ? 'Simpan Perubahan' : 'Tambah Link'}</span>
@@ -2145,9 +2145,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* MODAL KONFIRMASI HAPUS PRESTASI (IFRAME-SAFE, NO WINDOW.CONFIRM) */}
       {deleteConfirmAch && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
+          <div className="bg-white rounded-panel border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-red-100 text-[#E52535] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-panel bg-red-100 text-brand flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
@@ -2156,7 +2156,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
             </div>
 
-            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-xl border border-zinc-200/80 leading-relaxed">
+            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-card border border-zinc-200/80 leading-relaxed">
               Apakah Anda yakin ingin menghapus prestasi <strong className="text-zinc-900">"{deleteConfirmAch.title}"</strong> dari portofolio Anda?
             </p>
 
@@ -2164,14 +2164,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteConfirmAch(null)}
-                className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-card border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={() => executeDeleteAchievement(deleteConfirmAch.id, deleteConfirmAch.title)}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-card bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Ya, Hapus</span>
@@ -2184,9 +2184,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* MODAL KONFIRMASI HAPUS PROYEK (IFRAME-SAFE) */}
       {deleteConfirmProject && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
+          <div className="bg-white rounded-panel border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-red-100 text-[#E52535] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-panel bg-red-100 text-brand flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
@@ -2195,7 +2195,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
             </div>
 
-            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-xl border border-zinc-200/80 leading-relaxed">
+            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-card border border-zinc-200/80 leading-relaxed">
               Apakah Anda yakin ingin menghapus proyek <strong className="text-zinc-900">"{deleteConfirmProject.title}"</strong> dari portofolio DTP Anda?
             </p>
 
@@ -2203,7 +2203,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteConfirmProject(null)}
-                className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-card border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
               >
                 Batal
               </button>
@@ -2213,7 +2213,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   deleteProject(deleteConfirmProject.id);
                   setDeleteConfirmProject(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-card bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Ya, Hapus</span>

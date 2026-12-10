@@ -263,7 +263,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
   };
 
   return (
-    <div className={embeddedInWorkspace ? "w-full font-sans selection:bg-[#E52535] selection:text-white animate-in fade-in duration-200" : "min-h-screen bg-[#F8F9FA] pt-24 pb-16 px-4 sm:px-6 lg:px-8 font-sans selection:bg-[#E52535] selection:text-white"}>
+    <div className={embeddedInWorkspace ? "w-full font-sans selection:bg-brand selection:text-white animate-in fade-in duration-200" : "min-h-screen bg-[#F8F9FA] pt-24 pb-16 px-4 sm:px-6 lg:px-8 font-sans selection:bg-brand selection:text-white"}>
       <div className="max-w-5xl mx-auto">
         
         <PageHeader
@@ -275,7 +275,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
 
         {/* Success Alert Banner */}
         {showSuccessNotice && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs sm:text-sm font-bold text-emerald-800 flex items-center gap-3 animate-in fade-in">
+          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-panel text-xs sm:text-sm font-bold text-emerald-800 flex items-center gap-3 animate-in fade-in">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
             <span>Perubahan proyek berhasil disimpan!</span>
           </div>
@@ -289,11 +289,11 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
-                <ImageIcon className="w-3.5 h-3.5 text-[#E52535]" />
+                <ImageIcon className="w-3.5 h-3.5 text-brand" />
                 <span>Upload Foto Proyek *</span>
-                <span className="text-[11px] font-normal text-zinc-400">(Maksimal 5 Foto)</span>
+                <span className="text-xs font-normal text-zinc-400">(Maksimal 5 Foto)</span>
               </label>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
                 {photos.length}/5 Foto
               </span>
             </div>
@@ -301,10 +301,10 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
             {/* Photo Previews Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {photos.map((url, idx) => (
-                <div key={idx} className="relative group rounded-xl overflow-hidden border border-zinc-200 aspect-video sm:aspect-square bg-zinc-100 shadow-2xs">
+                <div key={idx} className="relative group rounded-card overflow-hidden border border-zinc-200 aspect-video sm:aspect-square bg-zinc-100 shadow-2xs">
                   <img src={url} alt={`Foto Proyek ${idx + 1}`} className="w-full h-full object-cover" />
                   {idx === 0 && (
-                    <span className="absolute top-1.5 left-1.5 bg-[#E52535] text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow">
+                    <span className="absolute top-1.5 left-1.5 bg-brand text-white text-xs font-extrabold px-1.5 py-0.5 rounded shadow">
                       Sampul
                     </span>
                   )}
@@ -320,9 +320,9 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
               ))}
 
               {photos.length < 5 && (
-                <label className="border-2 border-dashed border-zinc-300 hover:border-[#E52535] rounded-xl p-3 flex flex-col items-center justify-center text-center bg-zinc-50 hover:bg-red-50/30 transition-colors aspect-video sm:aspect-square cursor-pointer group">
-                  <Upload className="w-5 h-5 text-zinc-400 group-hover:text-[#E52535] mb-1 transition-colors" />
-                  <span className="text-[11px] font-bold text-zinc-700 group-hover:text-[#E52535] transition-colors">Tambah Foto</span>
+                <label className="border-2 border-dashed border-zinc-300 hover:border-brand rounded-card p-3 flex flex-col items-center justify-center text-center bg-zinc-50 hover:bg-red-50/30 transition-colors aspect-video sm:aspect-square cursor-pointer group">
+                  <Upload className="w-5 h-5 text-zinc-400 group-hover:text-brand mb-1 transition-colors" />
+                  <span className="text-xs font-bold text-zinc-700 group-hover:text-brand transition-colors">Tambah Foto</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -410,7 +410,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
               <button
                 type="button"
                 onClick={handleAddHashtag}
-                className="h-11 px-4 rounded-xl border border-zinc-300 bg-white text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
+                className="h-11 px-4 rounded-card border border-zinc-300 bg-white text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
               >
                 Tambah
               </button>
@@ -420,7 +420,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
               {hashtags.map(tag => (
                 <span
                   key={tag}
-                  className="text-xs font-bold px-2.5 py-1 rounded-lg bg-white text-[#E52535] border border-red-200 flex items-center gap-1.5 shadow-2xs"
+                  className="text-xs font-bold px-2.5 py-1 rounded-control bg-white text-brand border border-red-200 flex items-center gap-1.5 shadow-2xs"
                 >
                   <span>{tag}</span>
                   <button
@@ -518,7 +518,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
               <label className="block text-sm font-medium text-zinc-800">
                 Anggota Tim Pengembang
               </label>
-              <span className="text-[11px] font-semibold text-zinc-500">
+              <span className="text-xs font-semibold text-zinc-500">
                 {teamMembers.length} Anggota
               </span>
             </div>
@@ -528,7 +528,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
               {teamMembers.map((member) => (
                 <div
                   key={member.id}
-                  className="p-3 bg-zinc-50 rounded-xl border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="p-3 bg-zinc-50 rounded-card border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-zinc-200 overflow-hidden shrink-0 border border-zinc-300">
@@ -537,7 +537,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-extrabold text-zinc-900 text-xs sm:text-sm">{member.name}</span>
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-red-50 text-[#E52535] border border-red-200">
+                        <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-red-50 text-brand border border-red-200">
                           {member.role} ({member.contribution})
                         </span>
                       </div>
@@ -548,7 +548,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveTeamMember(member.id)}
-                      className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer self-end sm:self-center"
+                      className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-control transition-colors cursor-pointer self-end sm:self-center"
                       title="Hapus Anggota"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -579,7 +579,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
 
                 {/* Search Results Menu */}
                 {isSearchOpen && (
-                  <div className="border border-zinc-200 rounded-xl bg-white shadow-lg overflow-hidden max-h-56 overflow-y-auto space-y-0.5 p-1 z-20">
+                  <div className="border border-zinc-200 rounded-card bg-white shadow-lg overflow-hidden max-h-56 overflow-y-auto space-y-0.5 p-1 z-20">
                     {filteredStudentResults.length > 0 ? (
                       filteredStudentResults.map((student) => {
                         const isAlreadyInTeam = teamMembers.some(
@@ -591,7 +591,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                             type="button"
                             disabled={isAlreadyInTeam}
                             onClick={() => handleSelectStudentAccount(student)}
-                            className="w-full p-2.5 rounded-lg text-left hover:bg-zinc-50 flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50 disabled:bg-zinc-50/50 disabled:cursor-not-allowed"
+                            className="w-full p-2.5 rounded-control text-left hover:bg-zinc-50 flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50 disabled:bg-zinc-50/50 disabled:cursor-not-allowed"
                           >
                             <div className="flex items-center gap-2.5">
                               <img
@@ -603,7 +603,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-extrabold text-zinc-900">{student.displayName}</span>
                                 </div>
-                                <div className="text-[10px] text-zinc-500 font-medium flex items-center gap-2 mt-0.5">
+                                <div className="text-xs text-zinc-500 font-medium flex items-center gap-2 mt-0.5">
                                   <span>Jurusan: {student.major || 'SIJA'}</span>
                                   <span>•</span>
                                   <span>{student.batch || student.classGrade || 'Angkatan 6'}</span>
@@ -612,11 +612,11 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                             </div>
 
                             {isAlreadyInTeam ? (
-                              <span className="text-[10px] font-bold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded">
+                              <span className="text-xs font-bold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded">
                                 Sudah di Tim
                               </span>
                             ) : (
-                              <span className="text-[10px] font-extrabold text-[#E52535] bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg transition-colors">
+                              <span className="text-xs font-extrabold text-brand bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-control transition-colors">
                                 Pilih Siswa
                               </span>
                             )}
@@ -633,7 +633,7 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
               </div>
             ) : (
               /* Selected Student Profile Card */
-              <div className="p-3.5 bg-red-50/40 border border-red-200/80 rounded-xl space-y-3 animate-in fade-in">
+              <div className="p-3.5 bg-red-50/40 border border-red-200/80 rounded-card space-y-3 animate-in fade-in">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <img
@@ -644,16 +644,16 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs sm:text-sm font-extrabold text-zinc-900">{selectedStudent.displayName}</span>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded flex items-center gap-1">
+                        <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded flex items-center gap-1">
                           <UserCheck className="w-3 h-3 text-emerald-600" />
                           <span>Terdaftar</span>
                         </span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap mt-1">
-                        <span className="text-[10px] font-bold text-[#E52535] bg-red-100 px-2 py-0.5 rounded">
+                        <span className="text-xs font-bold text-brand bg-red-100 px-2 py-0.5 rounded">
                           Jurusan: {selectedStudent.major || 'SIJA'}
                         </span>
-                        <span className="text-[10px] font-bold text-zinc-700 bg-zinc-200/80 px-2 py-0.5 rounded">
+                        <span className="text-xs font-bold text-zinc-700 bg-zinc-200/80 px-2 py-0.5 rounded">
                           {selectedStudent.batch || selectedStudent.classGrade || 'Angkatan 6'}
                         </span>
                       </div>
@@ -673,13 +673,13 @@ export const EditProjectPage: React.FC<EditProjectPageProps> = ({
                 </div>
 
                 <div className="pt-2 border-t border-red-200/60 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-zinc-600">
+                  <span className="text-xs font-medium text-zinc-600">
                     Siswa ini akan ditambahkan sebagai anggota tim proyek.
                   </span>
                   <button
                     type="button"
                     onClick={handleAddSelectedStudent}
-                    className="px-4 py-2 text-xs font-extrabold text-white bg-[#E52535] hover:bg-[#cf1d2d] rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-4 py-2 text-xs font-extrabold text-white bg-brand hover:bg-brand-hover rounded-card transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Tambahkan ke Tim</span>

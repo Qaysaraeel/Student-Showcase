@@ -81,7 +81,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-white text-[#101828] font-sans flex flex-col lg:flex-row select-none">
+    <div className="min-h-screen w-full bg-white text-zinc-900 font-sans flex flex-col lg:flex-row select-none">
       
       {/* =========================================================================
           LEFT SIDE: CLEAN WHITE LOGIN FORM CONTAINER (EXACT MATCH TO IMG1)
@@ -106,7 +106,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           {/* Header Title & Subtitle */}
           <div className="mb-8">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#111827] tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-zinc-900 tracking-tight leading-tight">
               Selamat datang kembali.
             </h1>
             <p className="text-sm sm:text-base text-zinc-500 mt-2 font-normal leading-relaxed">
@@ -116,7 +116,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           {/* Error Notice */}
           {(errorMessage || authError) && (
-            <div className="mb-6 p-3.5 bg-red-50 border border-red-200/90 rounded-2xl flex items-start gap-3 text-xs text-red-700 animate-in fade-in duration-200">
+            <div className="mb-6 p-3.5 bg-red-50 border border-red-200/90 rounded-panel flex items-start gap-3 text-xs text-red-700 animate-in fade-in duration-200">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <span className="font-bold block">Gagal Masuk</span>
@@ -125,7 +125,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
           )}
           {notice && (
-            <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800">{notice}</div>
+            <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 rounded-panel text-xs text-emerald-800">{notice}</div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -138,7 +138,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@smktelkom-sda.sch.id"
-                className="w-full h-12 px-4 bg-[#F3F4F6] hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-[#E52535] rounded-xl text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
+                className="w-full h-12 px-4 bg-zinc-100 hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-brand rounded-card text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
               />
             </div>
             <div>
@@ -149,18 +149,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-12 px-4 bg-[#F3F4F6] hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-[#E52535] rounded-xl text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
+                className="w-full h-12 px-4 bg-zinc-100 hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-brand rounded-card text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
               />
             </div>
             <div className="flex justify-end text-xs sm:text-sm">
-              <button type="button" onClick={handleForgotPassword} className="font-semibold text-[#E52535] hover:underline cursor-pointer">
+              <button type="button" onClick={handleForgotPassword} className="font-semibold text-brand hover:underline cursor-pointer">
                 Lupa password?
               </button>
             </div>
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-12 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-red-500/25 flex items-center justify-center transition-all cursor-pointer disabled:opacity-70"
+              className="w-full h-12 rounded-card bg-brand hover:bg-brand-hover active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-red-500/25 flex items-center justify-center transition-all cursor-pointer disabled:opacity-70"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -173,7 +173,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {/* Dev-only role switcher: stripped from production builds. Mock sessions are not Firebase-authenticated, so writes are rejected by firestore.rules. */}
           {import.meta.env.DEV && (
             <div className="pt-4 mt-6 border-t border-zinc-100">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-2.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block mb-2.5">
                 Mode development: masuk sebagai
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -185,10 +185,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       key={role}
                       type="button"
                       onClick={() => devSignIn(persona)}
-                      className="p-2.5 bg-zinc-50 hover:bg-red-50/60 border border-zinc-200 hover:border-[#E52535]/30 rounded-xl text-left transition-all cursor-pointer"
+                      className="p-2.5 bg-zinc-50 hover:bg-red-50/60 border border-zinc-200 hover:border-brand/30 rounded-card text-left transition-all cursor-pointer"
                     >
                       <span className="block text-xs font-bold text-zinc-900 capitalize">{role}</span>
-                      <span className="block text-[10px] text-zinc-500 truncate mt-0.5">{persona.displayName}</span>
+                      <span className="block text-xs text-zinc-500 truncate mt-0.5">{persona.displayName}</span>
                     </button>
                   );
                 })}
@@ -203,7 +203,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <span>© 2026 SMK Telkom Sidoarjo. Hak Cipta Dilindungi Undang-Undang.</span>
           <button 
             onClick={onBack}
-            className="hover:text-[#E52535] transition-colors cursor-pointer font-medium"
+            className="hover:text-brand transition-colors cursor-pointer font-medium"
           >
             Kembali ke Beranda
           </button>
@@ -217,7 +217,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         
         {/* Large Rounded Red Floating Card Container */}
         <div 
-          className="w-full h-full min-h-[500px] lg:min-h-0 flex-1 rounded-[28px] sm:rounded-[36px] lg:rounded-[40px] relative overflow-hidden flex flex-col justify-between pt-10 sm:pt-14 px-8 sm:px-12 lg:px-14 text-white shadow-2xl"
+          className="w-full h-full min-h-[500px] lg:min-h-0 flex-1 rounded-panel sm:rounded-panel lg:rounded-panel relative overflow-hidden flex flex-col justify-between pt-10 sm:pt-14 px-8 sm:px-12 lg:px-14 text-white shadow-2xl"
           style={{
             background: 'linear-gradient(150deg, #E52535 0%, #D31F2E 45%, #991B1B 100%)'
           }}

@@ -200,13 +200,13 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#101828] font-sans flex flex-col selection:bg-[#E52535] selection:text-white relative">
+    <div className="min-h-screen bg-[#F8F9FA] text-zinc-900 font-sans flex flex-col selection:bg-brand selection:text-white relative">
       
       {/* =========================================================================
           [PERMANENT FLOATING VERTICAL ICON DOCK SIDEBAR (Preserved on Edit Profile)]
          ========================================================================= */}
       {showSidebar && (
-        <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-[#D92D20] border border-[#B91C1C] rounded-[20px] flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
+        <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-brand border border-brand-pressed rounded-panel flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
           {/* Top Logo */}
           <div className="flex flex-col items-center gap-1 group relative">
             <button
@@ -221,7 +221,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 className="w-full h-full object-contain"
               />
             </button>
-            <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+            <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
               SMK Telkom Sidoarjo
             </div>
           </div>
@@ -232,12 +232,12 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center transition-all cursor-pointer bg-white shadow-md text-[#D92D20] scale-105"
+                className="w-[44px] h-[44px] rounded-card flex items-center justify-center transition-all cursor-pointer bg-white shadow-md text-brand scale-105"
                 title="Kembali ke Halaman Profil"
               >
-                <ArrowLeft className="w-5 h-5 stroke-[2] text-[#D92D20]" />
+                <ArrowLeft className="w-5 h-5 stroke-[2] text-brand" />
               </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
                 Kembali ke Profil
               </div>
             </div>
@@ -249,12 +249,12 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                   if (onNavigateHome) onNavigateHome();
                   else onBack();
                 }}
-                className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
+                className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
                 title="Kembali ke Beranda"
               >
                 <Globe className="w-5 h-5 stroke-[2]" />
               </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
                 Kembali ke Beranda
               </div>
             </div>
@@ -266,12 +266,12 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
+                className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
                 title="Batalkan & Kembali"
               >
                 <LogOut className="w-5 h-5 stroke-[2]" />
               </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
+              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
                 Batalkan & Kembali
               </div>
             </div>
@@ -292,7 +292,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
         />
 
         {uploadNotice && (
-          <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+          <div className="mt-4 p-3 rounded-card bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{uploadNotice}</span>
           </div>
@@ -310,14 +310,14 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowBannerUrlInput(!showBannerUrlInput)}
-                className="text-xs text-[#E52535] hover:underline font-semibold cursor-pointer"
+                className="text-xs text-brand hover:underline font-semibold cursor-pointer"
               >
                 {showBannerUrlInput ? 'Sembunyikan URL' : 'Atau Masukkan URL'}
               </button>
             </div>
 
             {/* Banner Preview & Upload Area */}
-            <div className="relative w-full h-44 sm:h-56 rounded-2xl overflow-hidden bg-zinc-100 border border-zinc-300 group">
+            <div className="relative w-full h-44 sm:h-56 rounded-panel overflow-hidden bg-zinc-100 border border-zinc-300 group">
               {bannerUrl ? (
                 <img
                   src={bannerUrl}
@@ -336,16 +336,16 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 <button
                   type="button"
                   onClick={() => bannerFileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-white text-zinc-900 rounded-xl text-xs font-bold shadow-md hover:bg-zinc-50 cursor-pointer transition-all active:scale-95"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-white text-zinc-900 rounded-card text-xs font-bold shadow-md hover:bg-zinc-50 cursor-pointer transition-all active:scale-95"
                 >
-                  <Upload className="w-4 h-4 text-[#E52535]" />
+                  <Upload className="w-4 h-4 text-brand" />
                   <span>Upload Gambar Banner</span>
                 </button>
                 {bannerUrl && (
                   <button
                     type="button"
                     onClick={() => setBannerUrl('')}
-                    className="p-2 bg-white text-red-600 rounded-xl hover:bg-red-50 shadow-md cursor-pointer transition-all"
+                    className="p-2 bg-white text-red-600 rounded-card hover:bg-red-50 shadow-md cursor-pointer transition-all"
                     title="Hapus Banner"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -367,9 +367,9 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               <button
                 type="button"
                 onClick={() => bannerFileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-xl text-xs font-bold cursor-pointer transition-colors border border-zinc-200"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-card text-xs font-bold cursor-pointer transition-colors border border-zinc-200"
               >
-                <Upload className="w-3.5 h-3.5 text-[#E52535]" />
+                <Upload className="w-3.5 h-3.5 text-brand" />
                 <span>Pilih File Banner dari Perangkat (Maks 5MB)</span>
               </button>
             </div>
@@ -395,7 +395,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAvatarUrlInput(!showAvatarUrlInput)}
-                className="text-xs text-[#E52535] hover:underline font-semibold cursor-pointer"
+                className="text-xs text-brand hover:underline font-semibold cursor-pointer"
               >
                 {showAvatarUrlInput ? 'Sembunyikan URL' : 'Atau Masukkan URL'}
               </button>
@@ -423,12 +423,12 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
                 <button
                   type="button"
                   onClick={() => avatarFileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#E52535] hover:bg-[#cf1d2d] text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-2xs"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-card text-xs font-bold cursor-pointer transition-colors shadow-2xs"
                 >
                   <Upload className="w-3.5 h-3.5 text-white" />
                   <span>Upload Foto Profil Baru</span>
                 </button>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-xs text-zinc-500">
                   Format JPG, PNG atau WebP (Rasio 1:1, Maks 5MB).
                 </p>
               </div>
@@ -445,15 +445,15 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
 
             {/* Preset Avatars */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-[11px] text-zinc-400 font-semibold">Preset Cepat:</span>
+              <span className="text-xs text-zinc-400 font-semibold">Preset Cepat:</span>
               {presetAvatars.map((p, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setAvatarUrl(p.url)}
-                  className={`text-xs px-2.5 py-1 rounded-lg border font-medium cursor-pointer transition-all ${
+                  className={`text-xs px-2.5 py-1 rounded-control border font-medium cursor-pointer transition-all ${
                     avatarUrl === p.url
-                      ? 'border-[#E52535] bg-[#FEF3F2] text-[#E52535] font-bold'
+                      ? 'border-brand bg-brand-subtle text-brand font-bold'
                       : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
                   }`}
                 >
@@ -481,7 +481,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-zinc-800 mb-1.5">
-                Nama Lengkap Siswa <span className="text-[#E52535]">*</span>
+                Nama Lengkap Siswa <span className="text-brand">*</span>
               </label>
               <input
                 type="text"
@@ -536,7 +536,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               <button
                 type="button"
                 onClick={handleAddSkill}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold rounded-xl cursor-pointer transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-card cursor-pointer transition-colors shadow-2xs"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tambah</span>
@@ -548,7 +548,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
               {skills.map((skill, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 border border-zinc-300 text-zinc-800 rounded-lg text-xs font-semibold shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 border border-zinc-300 text-zinc-800 rounded-control text-xs font-semibold shadow-2xs"
                 >
                   <span>{skill}</span>
                   <button
@@ -565,17 +565,17 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
 
             {/* Saran Keahlian */}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] text-zinc-400 font-semibold">Saran:</span>
+              <span className="text-xs text-zinc-400 font-semibold">Saran:</span>
               {popularSuggestedSkills.map((s, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleQuickAddSkill(s)}
                   disabled={skills.includes(s)}
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
+                  className={`text-xs font-semibold px-2 py-0.5 rounded-control border transition-all cursor-pointer ${
                     skills.includes(s)
                       ? 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-default opacity-50'
-                      : 'bg-white hover:bg-[#FEF3F2] text-zinc-600 hover:text-[#E52535] border-zinc-200 hover:border-[#FECDCA]'
+                      : 'bg-white hover:bg-brand-subtle text-zinc-600 hover:text-brand border-zinc-200 hover:border-brand-border'
                   }`}
                 >
                   + {s}
@@ -596,7 +596,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
             {/* Email */}
             <div>
               <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#E52535]" />
+                <Mail className="w-3.5 h-3.5 text-brand" />
                 <span>Alamat Email</span>
               </label>
               <input
@@ -681,7 +681,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
 
       {/* TOAST FEEDBACK SUCCESS */}
       {isSavedFeedback && (
-        <div className="fixed top-6 right-6 z-50 bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-200">
+        <div className="fixed top-6 right-6 z-50 bg-emerald-600 text-white px-5 py-3 rounded-panel shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-200">
           <CheckCircle2 className="w-5 h-5 text-white" />
           <span className="text-xs sm:text-sm font-bold">Profil Berhasil Diperbarui!</span>
         </div>

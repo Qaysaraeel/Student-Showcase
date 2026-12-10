@@ -90,7 +90,6 @@ function MainApp() {
   };
 
   // Determine current hero showcase project
-  const heroProject = projects.find(p => p.isHeroShowcase) || projects.find(p => p.isFeatured) || projects[0];
 
   const handleOpenAuthorProfile = (authorId: string) => {
     const foundUser = students.find(u => u.uid === authorId);
@@ -151,7 +150,7 @@ function MainApp() {
   if (userProfile?.mustChangePassword) return <ChangePasswordPage />;
 
   return (
-    <div className="min-h-screen bg-white text-[#101828] flex flex-col font-sans selection:bg-[#D92D20] selection:text-white">
+    <div className="min-h-screen bg-white text-zinc-900 flex flex-col font-sans selection:bg-brand selection:text-white">
       
       {/* Floating Top Navigation Bar with Dedicated Page Links */}
       {currentTab !== 'login' && currentTab !== 'workspace' && currentTab !== 'submit-project' && currentTab !== 'assessment' && currentTab !== 'admin' && currentTab !== 'ai-chat' && (
@@ -220,7 +219,6 @@ function MainApp() {
         {currentTab === 'beranda' && (
           <>
             <HeroShowcase
-              heroProject={heroProject}
               onSelectProject={(proj) => setSelectedProject(proj)}
               onOpenReportCard={(proj) => setReportCardProject(proj)}
               onNavigateExplore={handleNavigateExplore}
@@ -413,14 +411,7 @@ function MainApp() {
             onOpenReportCard={(proj) => setReportCardProject(proj)}
             onNavigateTab={handleTabChange}
             prestasiList={prestasiList}
-            onAddPrestasi={handleAddPrestasi}
             onSelectPrestasi={(item) => setSelectedPrestasi(item)}
-            onUpdatePrestasiList={(newList) => {
-              try {
-                localStorage.setItem('telkom_skada_prestasi_list', JSON.stringify(newList));
-                localStorage.setItem('global_skada_achievements', JSON.stringify(newList));
-              } catch {}
-            }}
           />
         )}
           </>

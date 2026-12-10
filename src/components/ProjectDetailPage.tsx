@@ -148,7 +148,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                     key={st.uid}
                     onClick={() => onOpenAuthorProfile?.(st.uid)}
                     title={`Lihat profil ${st.displayName}`}
-                    className="w-11 h-11 rounded-full ring-2 ring-white overflow-hidden bg-[#E52535] text-white font-bold flex items-center justify-center cursor-pointer hover:z-10 hover:ring-[#E52535] transition-all"
+                    className="w-11 h-11 rounded-full ring-2 ring-white overflow-hidden bg-brand text-white font-bold flex items-center justify-center cursor-pointer hover:z-10 hover:ring-brand transition-all"
                   >
                     {st.avatarUrl ? (
                       <img src={st.avatarUrl} alt={st.displayName} className="w-full h-full object-cover" />
@@ -161,13 +161,13 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               <div className="min-w-0">
                 {/* One line: "A & B" for two, "A dan N lainnya" for more; long names are cut with an ellipsis. */}
                 <h3 className="font-bold text-base text-zinc-900 leading-snug truncate max-w-[16rem] sm:max-w-sm" title={collaborators.map((st) => st.displayName).join(', ')}>
-                  <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[0].uid)} className="hover:text-[#E52535] transition-colors cursor-pointer">
+                  <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[0].uid)} className="hover:text-brand transition-colors cursor-pointer">
                     {collaborators[0].displayName}
                   </button>
                   {collaborators.length === 2 ? (
                     <>
                       {' & '}
-                      <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[1].uid)} className="hover:text-[#E52535] transition-colors cursor-pointer">
+                      <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[1].uid)} className="hover:text-brand transition-colors cursor-pointer">
                         {collaborators[1].displayName}
                       </button>
                     </>
@@ -186,12 +186,12 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
             className={`flex items-center gap-3.5 ${onOpenAuthorProfile ? 'cursor-pointer group' : ''}`}
             title={onOpenAuthorProfile ? 'Lihat Profile Siswa' : undefined}
           >
-            <div className="w-11 h-11 rounded-full bg-[#E52535]/10 text-[#E52535] group-hover:bg-[#E52535] group-hover:text-white transition-colors font-bold text-lg flex items-center justify-center shrink-0 border border-red-200">
+            <div className="w-11 h-11 rounded-full bg-brand/10 text-brand group-hover:bg-brand group-hover:text-white transition-colors font-bold text-lg flex items-center justify-center shrink-0 border border-red-200">
               {project.authorName.charAt(0)}
             </div>
 
             <div>
-              <h3 className="font-bold text-base text-zinc-900 group-hover:text-[#E52535] transition-colors leading-none">
+              <h3 className="font-bold text-base text-zinc-900 group-hover:text-brand transition-colors leading-none">
                 {project.authorName}
               </h3>
               <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium mt-1">
@@ -221,12 +221,12 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               onClick={handleLikeToggle}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-2xs shrink-0 active:scale-95 ${
                 isLiked
-                  ? 'bg-[#E52535] text-white ring-2 ring-red-300'
+                  ? 'bg-brand text-white ring-2 ring-red-300'
                   : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-200/80'
               }`}
               title={isLiked ? 'Batal Suka' : 'Sukai Proyek'}
             >
-              <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${isLiked ? 'text-white scale-110' : 'text-[#E52535]'}`} />
+              <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${isLiked ? 'text-white scale-110' : 'text-brand'}`} />
               <span className="font-mono text-xs tracking-tight">{likes}</span>
             </button>
 
@@ -234,7 +234,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
             {project.assessment && (
               <button
                 onClick={() => onOpenReportCard(project)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-md shadow-red-500/20 transition-all cursor-pointer transform active:scale-95 shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-md shadow-red-500/20 transition-all cursor-pointer transform active:scale-95 shrink-0"
               >
                 <FileText className="w-4 h-4" />
                 <span>Cetak Raport Proyek</span>
@@ -249,7 +249,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
           {/* MEDIA SHOWCASE AREA (MAIN FEATURED IMAGE + THUMBNAIL STRIP GRID) */}
           <div>
             {/* Big Featured Main Preview Box */}
-            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-zinc-950 border border-zinc-200/80 shadow-md group">
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-panel sm:rounded-panel overflow-hidden bg-zinc-950 border border-zinc-200/80 shadow-md group">
               <img
                 src={galleryImages[activeImageIndex]}
                 alt={project.title}
@@ -257,14 +257,14 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               />
               
               {/* Photo Counter Badge Overlay (Exact match to reference top-right "1 / 6 Foto") */}
-              <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-[11px] font-mono font-medium px-3 py-1 rounded-full shadow-xs border border-white/10 select-none">
+              <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-xs font-mono font-medium px-3 py-1 rounded-full shadow-xs border border-white/10 select-none">
                 {activeImageIndex + 1} / {galleryImages.length} Foto
               </div>
 
               {/* Bottom Scrim overlay with category pill & upload date */}
               <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 sm:p-6 flex items-end justify-between gap-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="bg-[#E52535] text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
+                  <span className="bg-brand text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
                     {project.category}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs text-white/90 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 font-mono select-none">
@@ -287,9 +287,9 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                   <button
                     key={idx}
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`relative aspect-[16/10] sm:aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-100 transition-all cursor-pointer border ${
+                    className={`relative aspect-[16/10] sm:aspect-[16/9] rounded-card sm:rounded-panel overflow-hidden bg-zinc-100 transition-all cursor-pointer border ${
                       isActive 
-                        ? 'ring-3 ring-[#E52535] ring-offset-2 border-transparent shadow-md scale-[1.02]' 
+                        ? 'ring-3 ring-brand ring-offset-2 border-transparent shadow-md scale-[1.02]' 
                         : 'border-zinc-200/80 hover:opacity-90 hover:border-zinc-300'
                     }`}
                   >
@@ -327,7 +327,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               {project.techStack.map((tech, i) => (
                 <span
                   key={i}
-                  className="font-mono text-xs px-3 py-1 rounded-lg bg-zinc-100 text-zinc-700 font-semibold border border-zinc-200/80 hover:bg-zinc-200 transition-colors"
+                  className="font-mono text-xs px-3 py-1 rounded-control bg-zinc-100 text-zinc-700 font-semibold border border-zinc-200/80 hover:bg-zinc-200 transition-colors"
                 >
                   #{tech}
                 </span>
@@ -342,7 +342,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                 href={project.demoUrl || project.githubUrl || project.figmaUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all group"
+                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-card bg-brand hover:bg-brand-hover text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all group"
               >
                 <span>Kunjungi Tautan Eksternal</span>
                 <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -356,7 +356,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
                   <span>Anggota Tim Siswa</span>
-                  <span className="font-mono text-[10px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-full font-semibold">
+                  <span className="font-mono text-xs bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-full font-semibold">
                     {teamStudents.length}
                   </span>
                 </h3>
@@ -368,7 +368,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                     type="button"
                     key={member.uid}
                     onClick={() => onOpenAuthorProfile?.(member.uid)}
-                    className="p-3.5 rounded-2xl border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-[#E52535]/40 transition-colors text-left cursor-pointer"
+                    className="p-3.5 rounded-panel border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-brand/40 transition-colors text-left cursor-pointer"
                   >
                     {member.avatarUrl ? (
                       <img
@@ -377,7 +377,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                         className="w-11 h-11 rounded-full object-cover border border-zinc-200 shrink-0"
                       />
                     ) : (
-                      <span aria-hidden="true" className="w-11 h-11 rounded-full bg-[#E52535] text-white font-bold flex items-center justify-center shrink-0">
+                      <span aria-hidden="true" className="w-11 h-11 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0">
                         {member.displayName.charAt(0).toUpperCase()}
                       </span>
                     )}
@@ -404,7 +404,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
 
               <button
                 onClick={onBack}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#E52535] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
               >
                 <span>Lihat Proyek Lainnya</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />

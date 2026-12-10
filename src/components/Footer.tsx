@@ -50,7 +50,7 @@ export const Footer: React.FC<FooterProps> = ({
                   className="h-10 sm:h-11 w-auto object-contain"
                 />
               </div>
-              <p className="italic font-bold text-[#E52535] text-sm mt-3 tracking-wide">
+              <p className="italic font-bold text-brand text-sm mt-3 tracking-wide">
                 School of Digital Era
               </p>
               <p className="text-xs text-zinc-500 leading-relaxed max-w-sm">
@@ -59,25 +59,25 @@ export const Footer: React.FC<FooterProps> = ({
               
               <div className="mt-5 space-y-3 pt-1">
                 <div className="flex items-start gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#E52535] shrink-0 mt-0.5" />
+                  <MapPin className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                   <span className="text-zinc-600 leading-relaxed">
                     Jl. Raya Pecantingan Sekardangan, Kabupaten Sidoarjo, Jawa Timur
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-[#E52535] shrink-0" />
+                  <Mail className="w-4 h-4 text-brand shrink-0" />
                   <a 
                     href="mailto:informasi@smktelkom-sda.sch.id" 
-                    className="text-zinc-600 hover:text-[#E52535] transition-colors"
+                    className="text-zinc-600 hover:text-brand transition-colors"
                   >
                     informasi@smktelkom-sda.sch.id
                   </a>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-[#E52535] shrink-0" />
+                  <Phone className="w-4 h-4 text-brand shrink-0" />
                   <a 
                     href="tel:08113021919" 
-                    className="text-zinc-600 hover:text-[#E52535] transition-colors"
+                    className="text-zinc-600 hover:text-brand transition-colors"
                   >
                     0811-3021-919
                   </a>
@@ -93,7 +93,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button 
                     type="button"
                     onClick={() => handleNavClick('beranda')}
-                    className="hover:text-[#E52535] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     Beranda
                   </button>
@@ -102,7 +102,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button 
                     type="button"
                     onClick={() => handleNavClick('projects')}
-                    className="hover:text-[#E52535] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     Proyek Siswa
                   </button>
@@ -111,7 +111,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button 
                     type="button"
                     onClick={() => handleNavClick('students')}
-                    className="hover:text-[#E52535] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     Profil Siswa
                   </button>
@@ -120,7 +120,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button 
                     type="button"
                     onClick={() => handleNavClick('talent-program')}
-                    className="hover:text-[#E52535] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     DTP
                   </button>
@@ -129,7 +129,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button 
                     type="button"
                     onClick={() => handleNavClick('login')}
-                    className="hover:text-[#E52535] transition-colors cursor-pointer text-left"
+                    className="hover:text-brand transition-colors cursor-pointer text-left"
                   >
                     Masuk
                   </button>
@@ -146,7 +146,7 @@ export const Footer: React.FC<FooterProps> = ({
                     href="https://mylms.smktelkom-sda.sch.id" 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    className="hover:text-[#E52535] transition-colors inline-block"
+                    className="hover:text-brand transition-colors inline-block"
                   >
                     MyLMS
                   </a>
@@ -156,7 +156,7 @@ export const Footer: React.FC<FooterProps> = ({
                     href="https://smktelkom-sda.sch.id" 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    className="hover:text-[#E52535] transition-colors inline-block"
+                    className="hover:text-brand transition-colors inline-block"
                   >
                     SMK Telkom Sidoarjo
                   </a>
@@ -166,7 +166,7 @@ export const Footer: React.FC<FooterProps> = ({
                     href="https://siakad.smktelkom-sda.sch.id" 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    className="hover:text-[#E52535] transition-colors inline-block"
+                    className="hover:text-brand transition-colors inline-block"
                   >
                     Siakad
                   </a>
@@ -176,7 +176,7 @@ export const Footer: React.FC<FooterProps> = ({
                     href="https://sigma.smktelkom-sda.sch.id" 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    className="hover:text-[#E52535] transition-colors inline-block"
+                    className="hover:text-brand transition-colors inline-block"
                   >
                     Sigma
                   </a>
@@ -187,7 +187,7 @@ export const Footer: React.FC<FooterProps> = ({
             {/* Column 5: Lokasi Sekolah */}
             <div className="lg:col-span-2">
               <h4 className="font-bold text-zinc-900 text-sm mb-3">Lokasi Sekolah</h4>
-              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#EBECEF] border border-zinc-200/90 relative shadow-2xs group">
+              <div className="w-full aspect-[4/3] rounded-panel overflow-hidden bg-[#EBECEF] border border-zinc-200/90 relative shadow-2xs group">
                 <iframe
                   title="Lokasi SMK Telkom Sidoarjo"
                   src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3956.273617304193!2d112.72120027588383!3d-7.434937292576023!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd7e6ae5c404eb5%3A0x6fbbf562e245a49!2sSMK%20Telkom%20Sidoarjo!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid"
@@ -200,7 +200,7 @@ export const Footer: React.FC<FooterProps> = ({
                 href="https://maps.google.com/?q=SMK+Telkom+Sidoarjo" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="inline-block text-xs font-semibold text-[#E52535] hover:underline mt-2.5"
+                className="inline-block text-xs font-semibold text-brand hover:underline mt-2.5"
               >
                 Buka di Google Maps
               </a>
@@ -211,7 +211,7 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Bottom Sub-Footer / Copyright Row */}
           <div className="border-t border-zinc-200/80 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
             <p>
-              © 2026 <span className="font-semibold text-[#E52535]">SMK Telkom Sidoarjo</span>. All rights reserved.
+              © 2026 <span className="font-semibold text-brand">SMK Telkom Sidoarjo</span>. All rights reserved.
             </p>
             <div className="flex items-center gap-6">
               <a href="#privacy" className="hover:text-zinc-900 transition-colors">Privacy Policy</a>

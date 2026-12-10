@@ -60,12 +60,12 @@ const RowMenu: React.FC<{ title: string; actions: ItemAction[] }> = ({ title, ac
         aria-label={`Aksi untuk ${title}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+        className="w-9 h-9 rounded-control flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-10 z-20 w-44 py-1.5 bg-white rounded-xl border border-zinc-200 shadow-lg">
+        <div role="menu" className="absolute right-0 top-10 z-20 w-44 py-1.5 bg-white rounded-card border border-zinc-200 shadow-lg">
           {actions.map((a) => (
             <button
               key={a.label}
@@ -91,14 +91,14 @@ const RowMenu: React.FC<{ title: string; actions: ItemAction[] }> = ({ title, ac
 // Compact rows: thumbnail + title + category | status (+ revision note) | date | action menu.
 // On small screens the status and date stack under the title.
 export const WorkspaceItemList: React.FC<{ items: WorkspaceItem[] }> = ({ items }) => (
-  <ul className="bg-white rounded-2xl border border-zinc-200 divide-y divide-zinc-100">
+  <ul className="bg-white rounded-panel border border-zinc-200 divide-y divide-zinc-100">
     {items.map((it) => {
       const s = STATUS[it.status] ?? STATUS.in_review;
       return (
         <li key={it.id} className="flex items-start sm:items-center gap-4 px-4 sm:px-5 py-4 hover:bg-zinc-50/70 transition-colors">
           <button type="button" onClick={it.onOpen} className="shrink-0 cursor-pointer" aria-label={`Buka ${it.title}`}>
             {/* Initial shows behind; the image covers it, and hides itself if it fails to load */}
-            <span className="relative w-16 h-12 rounded-lg overflow-hidden bg-red-50 text-[#E52535] font-bold flex items-center justify-center">
+            <span className="relative w-16 h-12 rounded-control overflow-hidden bg-red-50 text-brand font-bold flex items-center justify-center">
               {it.title.charAt(0).toUpperCase()}
               {it.thumbnailUrl && (
                 <img
@@ -116,7 +116,7 @@ export const WorkspaceItemList: React.FC<{ items: WorkspaceItem[] }> = ({ items 
               <button
                 type="button"
                 onClick={it.onOpen}
-                className="block max-w-full truncate text-left font-semibold text-sm text-zinc-900 hover:text-[#E52535] transition-colors cursor-pointer"
+                className="block max-w-full truncate text-left font-semibold text-sm text-zinc-900 hover:text-brand transition-colors cursor-pointer"
               >
                 {it.title}
               </button>
@@ -133,7 +133,7 @@ export const WorkspaceItemList: React.FC<{ items: WorkspaceItem[] }> = ({ items 
             <p className="mt-1 sm:mt-0 text-xs text-zinc-500 tabular-nums">{formatItemDate(it.date)}</p>
 
             {it.status === 'needs_revision' && it.revisionNotes && (
-              <p className="sm:col-span-3 mt-2 text-xs text-red-700 bg-red-50 rounded-lg px-3 py-2">
+              <p className="sm:col-span-3 mt-2 text-xs text-red-700 bg-red-50 rounded-control px-3 py-2">
                 <span className="font-semibold">Catatan guru:</span> {it.revisionNotes}
               </p>
             )}

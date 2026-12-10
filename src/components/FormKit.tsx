@@ -5,8 +5,8 @@ import { ChevronLeft } from 'lucide-react';
 // page uses the same type scale, spacing and input style.
 
 export const inputClass =
-  'w-full h-11 px-3.5 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 ' +
-  'focus:outline-none focus:border-[#E52535] focus:ring-4 focus:ring-[#E52535]/10 transition-colors';
+  'w-full h-11 px-3.5 rounded-card border border-zinc-300 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 ' +
+  'focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-colors';
 export const textareaClass = inputClass.replace('h-11', 'min-h-28 py-2.5 leading-relaxed');
 
 export const PageHeader: React.FC<{
@@ -22,7 +22,7 @@ export const PageHeader: React.FC<{
         <button
           type="button"
           onClick={onBack}
-          className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-zinc-500 hover:text-[#E52535] transition-colors cursor-pointer"
+          className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-zinc-500 hover:text-brand transition-colors cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           {backLabel || 'Kembali'}
@@ -43,7 +43,7 @@ export const PrimaryButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElemen
 }) => (
   <button
     {...props}
-    className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E52535]/25 ${className}`}
+    className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-card bg-brand hover:bg-brand-hover text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25 ${className}`}
   >
     {icon}
     {children}
@@ -53,7 +53,7 @@ export const PrimaryButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElemen
 export const SecondaryButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = ({ children, className = '', ...props }) => (
   <button
     {...props}
-    className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-zinc-300 bg-white text-zinc-800 text-sm font-semibold hover:bg-zinc-50 transition-colors cursor-pointer ${className}`}
+    className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-card border border-zinc-300 bg-white text-zinc-800 text-sm font-semibold hover:bg-zinc-50 transition-colors cursor-pointer ${className}`}
   >
     {children}
   </button>
@@ -84,7 +84,7 @@ export const Field: React.FC<{ label: string; htmlFor?: string; required?: boole
   <div>
     <label htmlFor={htmlFor} className="block text-sm font-medium text-zinc-800 mb-1.5">
       {label}
-      {required && <span className="text-[#E52535] ml-0.5">*</span>}
+      {required && <span className="text-brand ml-0.5">*</span>}
     </label>
     {children}
     {hint && <p className="mt-1.5 text-xs text-zinc-500">{hint}</p>}
@@ -115,11 +115,11 @@ export const StatusTabs: React.FC<{
           aria-selected={active}
           onClick={() => onChange(t.id)}
           className={`-mb-px flex items-center gap-2 py-3 border-b-2 text-sm whitespace-nowrap transition-colors cursor-pointer ${
-            active ? 'border-[#E52535] text-zinc-950 font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-800'
+            active ? 'border-brand text-zinc-950 font-semibold' : 'border-transparent text-zinc-500 hover:text-zinc-800'
           }`}
         >
           {t.label}
-          <span className={`min-w-5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${active ? 'bg-[#E52535] text-white' : 'bg-zinc-100 text-zinc-600'}`}>
+          <span className={`min-w-5 px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${active ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-600'}`}>
             {t.count}
           </span>
         </button>

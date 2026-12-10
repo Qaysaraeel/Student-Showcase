@@ -3,7 +3,6 @@ import { ArrowUpRight } from 'lucide-react';
 import { Project } from '../types';
 
 interface HeroShowcaseProps {
-  heroProject?: Project | undefined;
   onSelectProject?: (project: Project) => void;
   onOpenReportCard?: (project: Project) => void;
   onNavigateExplore: (type: 'projects' | 'students') => void;
@@ -26,11 +25,11 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       />
 
       {/* SUBTLE FLOATING SQUARE PIXELS (OPACITY RENDAH TELKOM MODULAR) */}
-      <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-[#E52535]/[0.05] rounded-xs pointer-events-none" />
-      <div className="absolute top-48 left-1/4 w-5 h-5 bg-[#101828]/[0.04] rounded-xs pointer-events-none" />
-      <div className="absolute top-36 right-1/4 w-7 h-7 bg-[#E52535]/[0.06] rounded-xs pointer-events-none" />
-      <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-[#E52535]/[0.04] rounded-xs pointer-events-none" />
-      <div className="absolute bottom-48 left-12 w-6 h-6 bg-[#101828]/[0.03] rounded-xs pointer-events-none" />
+      <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-brand/[0.05] rounded-xs pointer-events-none" />
+      <div className="absolute top-48 left-1/4 w-5 h-5 bg-zinc-900/[0.04] rounded-xs pointer-events-none" />
+      <div className="absolute top-36 right-1/4 w-7 h-7 bg-brand/[0.06] rounded-xs pointer-events-none" />
+      <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-brand/[0.04] rounded-xs pointer-events-none" />
+      <div className="absolute bottom-48 left-12 w-6 h-6 bg-zinc-900/[0.03] rounded-xs pointer-events-none" />
 
       {/* MAIN HERO CONTAINER (CLEAN FIGMA UI REDESIGN) */}
       <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-28 sm:pt-36 lg:pt-40 pb-6 lg:pb-10">
@@ -42,7 +41,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
 
             {/* Main Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[60px] font-extrabold tracking-[-0.03em] leading-[1.1] text-zinc-900 mb-4 sm:mb-5">
-              <span className="text-[#E52535] block">Wujudkan Inovasi,</span>
+              <span className="text-brand block">Wujudkan Inovasi,</span>
               <span className="text-zinc-900">Tunjukkan Karyamu</span>
               <span className="block text-zinc-900">pada Dunia!</span>
             </h1>
@@ -58,10 +57,10 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
               {/* Primary "Jelajah Proyek" Button */}
               <button 
                 onClick={() => onNavigateExplore('projects')}
-                className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-[#E52535] text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
+                className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-brand text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
               >
                 <span>Jelajah Proyek</span>
-                <span className="w-8 h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                <span className="w-8 h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                   <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
                 </span>
               </button>
@@ -79,7 +78,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
 
           {/* RIGHT COLUMN: FULL HERO ILLUSTRATION IMAGE */}
           <div className="w-full lg:w-1/2 flex items-center justify-center lg:justify-end">
-            <div className="relative w-full max-w-xl lg:max-w-2xl flex items-center justify-center overflow-hidden rounded-2xl">
+            <div className="relative w-full max-w-xl lg:max-w-2xl flex items-center justify-center overflow-hidden rounded-panel">
               <img 
                 src="/assets/aistudio/Image__Siswa_SMK_Telkom_Sidoarjo_Berkarya__bd91c0a9.png" 
                 alt="Siswa SMK Telkom Sidoarjo Berkarya" 

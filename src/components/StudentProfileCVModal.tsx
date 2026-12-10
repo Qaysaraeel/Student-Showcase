@@ -230,16 +230,16 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white rounded-2xl border border-[#E4E7EC] shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col max-h-[94vh] animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-panel border border-zinc-200 shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col max-h-[94vh] animate-in fade-in zoom-in-95 duration-200">
         
         {/* Top Control Bar (Hidden when printed) */}
-        <div className="px-6 py-4 border-b border-[#E4E7EC] flex items-center justify-between bg-[#F8F9FA] no-print">
+        <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between bg-[#F8F9FA] no-print">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-[#D92D20] text-white">
+            <span className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-brand text-white">
               LIVING CV RESMI
             </span>
             {downloadNotice && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold animate-in fade-in">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-control bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold animate-in fade-in">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>{downloadNotice}</span>
               </span>
@@ -250,13 +250,13 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
             <button
               onClick={handleDownloadCVFile}
               disabled={isDownloading}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-card bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer disabled:opacity-50"
               title="Unduh File Dokumen Living CV"
             >
               <Download className="w-4 h-4 text-white" />
               <span>Unduh CV</span>
             </button>
-            <button onClick={onClose} className="p-2 rounded-xl text-[#667085] hover:text-[#101828] hover:bg-[#E4E7EC] transition-colors">
+            <button onClick={onClose} className="p-2 rounded-card text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200 transition-colors">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -266,7 +266,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
         <div className="overflow-y-auto flex-1 p-6 sm:p-10 space-y-8 bg-white print:p-0 print:space-y-6">
           
           {/* Institutional School Letterhead Header */}
-          <div className="border-b-2 border-[#101828] pb-6 flex items-start justify-between gap-6">
+          <div className="border-b-2 border-zinc-900 pb-6 flex items-start justify-between gap-6">
             <div className="flex items-center gap-4">
               <img 
                 src="/assets/aistudio/Group_1000010861_a11cf0d0.png" 
@@ -274,16 +274,16 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                 className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0" 
               />
               <div>
-                <p className="text-[11px] font-mono tracking-wider uppercase text-[#667085] font-semibold">
+                <p className="text-xs font-mono tracking-wider uppercase text-zinc-500 font-semibold">
                   YAYASAN PENDIDIKAN TELKOM • SKADA HUB
                 </p>
-                <h1 className="text-xl sm:text-2xl font-black text-[#101828] tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight">
                   SMK TELKOM SIDOARJO
                 </h1>
-                <p className="text-xs text-[#667085]">
+                <p className="text-xs text-zinc-500">
                   Jl. Raya Pecantingan, Sekardangan, Kec. Sidoarjo, Kabupaten Sidoarjo, Jawa Timur 61215
                 </p>
-                <div className="mt-1 flex items-center gap-3 text-[11px] text-[#667085] font-mono">
+                <div className="mt-1 flex items-center gap-3 text-xs text-zinc-500 font-mono">
                   <span>NPSN: 69949576</span>
                   <span>•</span>
                   <span>Akreditasi A</span>
@@ -295,26 +295,26 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
           </div>
 
           {/* Student Profile Info Section */}
-          <div className="pb-6 border-b border-[#E4E7EC]">
+          <div className="pb-6 border-b border-zinc-200">
             <div className="flex items-start gap-5">
               <img
                 src={user.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400'}
                 alt={user.displayName}
-                className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-2xl object-cover border-2 border-[#E4E7EC] shrink-0 shadow-sm"
+                className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-panel object-cover border-2 border-zinc-200 shrink-0 shadow-sm"
               />
               <div className="flex-1">
-                <h2 className="text-2xl font-extrabold text-[#101828]">{user.displayName}</h2>
+                <h2 className="text-2xl font-extrabold text-zinc-900">{user.displayName}</h2>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-medium text-zinc-700">
                   <span className="text-zinc-950 font-bold">{specializationDisplay}</span>
                   <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wider shadow-2xs">
+                  <span className="inline-flex items-center px-2 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shadow-2xs">
                     {majorDisplay}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80">
                     {batchDisplay}
                   </span>
                 </div>
-                <p className="mt-3 text-xs sm:text-sm text-[#344054] leading-relaxed max-w-2xl">
+                <p className="mt-3 text-xs sm:text-sm text-zinc-700 leading-relaxed max-w-2xl">
                   {user.bio || `${user.displayName} adalah siswa SMK Telkom Sidoarjo jurusan ${majorDisplay} yang berfokus sebagai ${specializationDisplay}. Memiliki pengalaman mengerjakan berbagai proyek berbasis industri (PjBL) berstandar tinggi, berorientasi pada solusi digital fungsional, dan siap berkontribusi dalam program magang DUDI.`}
                 </p>
 
@@ -323,7 +323,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                   {user.email && (
                     <a
                       href={`mailto:${user.email}`}
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                       title={`Email: ${user.email}`}
                     >
                       <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -334,7 +334,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                       href={user.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                       title="GitHub"
                     >
                       <Github className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -345,7 +345,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                       href={user.linkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                       title="LinkedIn"
                     >
                       <Linkedin className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -356,7 +356,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                       href={user.portfolioUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                       title="Portfolio Website"
                     >
                       <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -368,15 +368,15 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
           </div>
 
           {/* Technical Skills Competencies */}
-          <div className="pb-6 border-b border-[#E4E7EC]">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#667085] mb-3">
+          <div className="pb-6 border-b border-zinc-200">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-3">
               Kompetensi Teknis & Alat Kerja Teruji
             </h3>
             <div className="flex flex-wrap gap-2">
               {user.skills.map((skill, idx) => (
                 <span
                   key={idx}
-                  className="font-mono text-xs px-3 py-1 rounded-md bg-[#F8F9FA] text-[#101828] border border-[#E4E7EC] font-semibold"
+                  className="font-mono text-xs px-3 py-1 rounded-control bg-[#F8F9FA] text-zinc-900 border border-zinc-200 font-semibold"
                 >
                   {skill}
                 </span>
@@ -385,13 +385,13 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
           </div>
 
           {/* Verified Proof-of-Work Projects Section */}
-          <div className="pb-6 border-b border-[#E4E7EC]">
+          <div className="pb-6 border-b border-zinc-200">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#667085]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   Portofolio Proyek PjBL Terverifikasi Institusi ({verifiedProjects.length})
                 </h3>
-                <p className="text-[11px] text-[#667085]">
+                <p className="text-xs text-zinc-500">
                   Seluruh karya di bawah ini telah diuji dan dinilai oleh dewan guru pembimbing SMK Telkom Sidoarjo.
                 </p>
               </div>
@@ -401,36 +401,36 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
               {verifiedProjects.map((proj) => (
                 <div
                   key={proj.id}
-                  className="p-4 rounded-xl border border-[#E4E7EC] bg-white flex flex-col justify-between"
+                  className="p-4 rounded-card border border-zinc-200 bg-white flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-base text-[#101828]">{proj.title}</span>
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                        <span className="font-bold text-base text-zinc-900">{proj.title}</span>
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
                           Verified: Nilai {proj.assessment?.finalScore || 93} ({proj.assessment?.gradePredicate || 'A'})
                         </span>
                       </div>
-                      <span className="font-mono text-xs text-[#667085]">
+                      <span className="font-mono text-xs text-zinc-500">
                         {formatDate(proj.createdAt || proj.verifiedAt)}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#475467] leading-relaxed mb-2.5">
+                    <p className="text-xs text-zinc-600 leading-relaxed mb-2.5">
                       {proj.tagline}
                     </p>
 
                     <div className="flex flex-wrap gap-1 mb-3">
                       {proj.techStack.map((t, idx) => (
-                        <span key={idx} className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#F8F9FA] text-[#344054] border border-[#E4E7EC]">
+                        <span key={idx} className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#F8F9FA] text-zinc-700 border border-zinc-200">
                           {t}
                         </span>
                       ))}
                     </div>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-[#E4E7EC] flex items-center justify-between text-xs text-[#667085]">
-                    <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wider shadow-2xs">
+                  <div className="mt-3 pt-2 border-t border-zinc-200 flex items-center justify-between text-xs text-zinc-500">
+                    <span className="inline-flex items-center px-2 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shadow-2xs">
                       {proj.category || 'Software Developer'}
                     </span>
                     <button
@@ -440,7 +440,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                           onSelectProject(proj);
                         }
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#101828] hover:bg-[#E52535] text-white text-[11px] font-bold transition-all shadow-xs cursor-pointer group"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control bg-zinc-900 hover:bg-brand text-white text-xs font-bold transition-all shadow-xs cursor-pointer group"
                     >
                       <span>Lihat Proyek</span>
                       <ArrowUpRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -452,18 +452,18 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
           </div>
 
           {/* Rekam Prestasi & Penghargaan Section */}
-          <div className="pb-6 border-b border-[#E4E7EC]">
+          <div className="pb-6 border-b border-zinc-200">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#667085]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                     Rekam Prestasi & Penghargaan Terverifikasi
                   </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                     {verifiedPrestasiList.length} Terverifikasi
                   </span>
                 </div>
-                <p className="text-[11px] text-[#667085] mt-0.5">
+                <p className="text-xs text-zinc-500 mt-0.5">
                   Daftar kejuaraan dan penghargaan kompetensi resmi yang telah divalidasi oleh Asesor / Guru Pembimbing SMK Telkom Sidoarjo.
                 </p>
               </div>
@@ -477,10 +477,10 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className="p-4 sm:p-5 rounded-2xl border border-[#E4E7EC] bg-white hover:border-[#D0D5DD] transition-all flex items-start gap-3.5 sm:gap-4 shadow-2xs"
+                      className="p-4 sm:p-5 rounded-panel border border-zinc-200 bg-white hover:border-zinc-300 transition-all flex items-start gap-3.5 sm:gap-4 shadow-2xs"
                     >
                       {/* Left Red Icon */}
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#E52535] text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-panel bg-brand text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
                         <Trophy className="w-5 h-5 text-white stroke-[2]" />
                       </div>
 
@@ -489,32 +489,32 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                         {/* Top Line: Title + Category Badge + Level Badge + Date on far right */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-extrabold text-sm sm:text-base text-[#101828]">
+                            <span className="font-extrabold text-sm sm:text-base text-zinc-900">
                               {item.title}
                             </span>
-                            <span className="bg-[#E52535] text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider font-mono shadow-2xs">
+                            <span className="bg-brand text-white text-xs sm:text-xs font-bold px-2.5 py-0.5 rounded-control uppercase tracking-wider font-mono shadow-2xs">
                               {item.badge || item.category || 'KOMPETISI'}
                             </span>
-                            <span className="bg-[#F2F4F7] text-[#344054] border border-[#E4E7EC] text-[10px] sm:text-[11px] font-mono px-2.5 py-0.5 rounded-md font-medium">
+                            <span className="bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs sm:text-xs font-mono px-2.5 py-0.5 rounded-control font-medium">
                               Tingkat {tingkat}
                             </span>
                           </div>
 
-                          <span className="font-mono text-xs sm:text-sm text-[#475467] font-semibold whitespace-nowrap shrink-0">
+                          <span className="font-mono text-xs sm:text-sm text-zinc-600 font-semibold whitespace-nowrap shrink-0">
                             {item.date || (item.year ? `Tahun ${item.year}` : '2026')}
                           </span>
                         </div>
 
                         {/* Description */}
-                        <p className="text-xs sm:text-[13px] text-[#475467] leading-relaxed">
+                        <p className="text-xs sm:text-[13px] text-zinc-600 leading-relaxed">
                           {item.description || `Pencapaian prestasi membanggakan bidang ${item.category} persembahan siswa SMK Telkom Sidoarjo.`}
                         </p>
 
                         {/* Bottom Row: Penyelenggara & Button Lihat Prestasi */}
-                        <div className="mt-3 pt-2.5 border-t border-[#F2F4F7] flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="mt-3 pt-2.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2.5">
                           {item.organizer ? (
-                            <p className="text-[11px] sm:text-xs text-[#667085]">
-                              Penyelenggara: <strong className="text-[#344054] font-semibold">{item.organizer}</strong>
+                            <p className="text-xs sm:text-xs text-zinc-500">
+                              Penyelenggara: <strong className="text-zinc-700 font-semibold">{item.organizer}</strong>
                             </p>
                           ) : (
                             <span />
@@ -522,7 +522,7 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenPrestasiDetail(item)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101828] hover:bg-[#E52535] text-white text-[11px] sm:text-xs font-bold transition-all shadow-xs cursor-pointer group shrink-0 ml-auto no-print"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-zinc-900 hover:bg-brand text-white text-xs sm:text-xs font-bold transition-all shadow-xs cursor-pointer group shrink-0 ml-auto no-print"
                           >
                             <span>Lihat Prestasi</span>
                             <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -538,29 +538,29 @@ export const StudentProfileCVModal: React.FC<StudentProfileCVModalProps> = ({
 
           {/* Education Timeline */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#667085] mb-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-3">
               Riwayat Pendidikan & Prestasi
             </h3>
             <div className="space-y-3 text-xs">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="font-bold text-[#101828]">SMK Telkom Sidoarjo</p>
-                  <p className="text-[#667085]">Kompetensi Keahlian {user.major} (Kurikulum Merdeka)</p>
+                  <p className="font-bold text-zinc-900">SMK Telkom Sidoarjo</p>
+                  <p className="text-zinc-500">Kompetensi Keahlian {user.major} (Kurikulum Merdeka)</p>
                 </div>
-                <span className="font-mono text-[#667085]">2022 - Sekarang</span>
+                <span className="font-mono text-zinc-500">2022 - Sekarang</span>
               </div>
             </div>
           </div>
 
           {/* Official Sign-off Stamp Footer */}
-          <div className="pt-6 border-t border-[#E4E7EC] flex items-end justify-between">
-            <div className="text-[11px] text-[#667085] space-y-0.5">
+          <div className="pt-6 border-t border-zinc-200 flex items-end justify-between">
+            <div className="text-xs text-zinc-500 space-y-0.5">
               <p>Dokumen ini diterbitkan secara otomatis oleh sistem <strong>Showcase SKADA HUB</strong>.</p>
               <p>Keaslian portofolio dapat diverifikasi melalui database terpusat SMK Telkom Sidoarjo.</p>
             </div>
 
             <div className="text-center shrink-0">
-              <p className="text-xs text-[#667085] mb-8">Sidoarjo, {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+              <p className="text-xs text-zinc-500 mb-8">Sidoarjo, {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
             </div>
           </div>
 

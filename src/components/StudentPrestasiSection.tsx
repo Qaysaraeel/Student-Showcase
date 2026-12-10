@@ -519,11 +519,11 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
           />
 
           {/* SUBTLE FLOATING SQUARE PIXELS */}
-          <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-[#E52535]/[0.05] rounded-xs pointer-events-none" />
-          <div className="absolute top-48 left-1/4 w-5 h-5 bg-[#101828]/[0.04] rounded-xs pointer-events-none" />
-          <div className="absolute top-36 right-1/4 w-7 h-7 bg-[#E52535]/[0.06] rounded-xs pointer-events-none" />
-          <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-[#E52535]/[0.04] rounded-xs pointer-events-none" />
-          <div className="absolute bottom-48 left-12 w-6 h-6 bg-[#101828]/[0.03] rounded-xs pointer-events-none" />
+          <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-brand/[0.05] rounded-xs pointer-events-none" />
+          <div className="absolute top-48 left-1/4 w-5 h-5 bg-zinc-900/[0.04] rounded-xs pointer-events-none" />
+          <div className="absolute top-36 right-1/4 w-7 h-7 bg-brand/[0.06] rounded-xs pointer-events-none" />
+          <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-brand/[0.04] rounded-xs pointer-events-none" />
+          <div className="absolute bottom-48 left-12 w-6 h-6 bg-zinc-900/[0.03] rounded-xs pointer-events-none" />
 
           {/* MAIN HERO CONTAINER */}
           <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-28 sm:pt-36 lg:pt-40 pb-6 lg:pb-10">
@@ -536,12 +536,12 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                 <div className="flex items-center gap-1.5 text-sm sm:text-[15px] mb-3 sm:mb-4 tracking-[-0.01em]">
                   <span className="font-semibold text-zinc-800">SMK Telkom Sidoarjo</span>
                   <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span className="font-semibold text-[#E52535]">Prestasi Siswa</span>
+                  <span className="font-semibold text-brand">Prestasi Siswa</span>
                 </div>
 
                 {/* Main Headline */}
                 <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[60px] font-extrabold tracking-[-0.03em] leading-[1.1] text-zinc-900 mb-4 sm:mb-5">
-                  <span className="text-[#E52535] block">Ukir Prestasi,</span>
+                  <span className="text-brand block">Ukir Prestasi,</span>
                   <span className="text-zinc-900">Harumkan Nama</span>
                   <span className="block text-zinc-900">di Kancah Dunia!</span>
                 </h1>
@@ -556,23 +556,23 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                   
                   <button 
                     onClick={scrollToPrestasiList}
-                    className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-[#E52535] text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
+                    className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-brand text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
                   >
                     <span>Eksplorasi Prestasi</span>
-                    <span className="w-8 h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                    <span className="w-8 h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                       <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
                     </span>
                   </button>
 
                   <div className="flex items-center gap-3">
                     <div className="flex -space-x-2">
-                      <div className="w-8 h-8 rounded-full bg-[#E52535] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                      <div className="w-8 h-8 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                         <Trophy className="w-4 h-4" />
                       </div>
-                      <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                      <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                         <Award className="w-4 h-4" />
                       </div>
-                      <div className="w-8 h-8 rounded-full bg-[#1D2939] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                      <div className="w-8 h-8 rounded-full bg-zinc-800 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                         <Sparkles className="w-4 h-4" />
                       </div>
                     </div>
@@ -587,7 +587,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
               {/* RIGHT COLUMN: FULL ILLUSTRATION IMAGE */}
               <div className="w-full lg:w-1/2 flex items-center justify-center lg:justify-end">
-                <div className="relative w-full max-w-xl lg:max-w-2xl flex items-center justify-center overflow-hidden rounded-2xl shadow-sm">
+                <div className="relative w-full max-w-xl lg:max-w-2xl flex items-center justify-center overflow-hidden rounded-panel shadow-sm">
                   <img 
                     src="/assets/aistudio/Group_1000010859_e991d510.png" 
                     alt="Prestasi Siswa SMK Telkom Sidoarjo" 
@@ -614,7 +614,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
           SECTION BARU: GRAFIK CHART BATANG PRESTASI SISWA (BACKGROUND MERAH CLEAN TELKOM UI)
          ========================================================================= */}
       {isFullPage && (
-        <section className="relative w-full bg-[#E52535] text-white overflow-hidden py-14 sm:py-18 select-none font-sans" id="prestasi-chart">
+        <section className="relative w-full bg-brand text-white overflow-hidden py-14 sm:py-18 select-none font-sans" id="prestasi-chart">
           
           {/* ARCHITECTURAL DRAFTING BLUEPRINT GRID & CROSSHAIRS */}
           <div 
@@ -660,49 +660,49 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
               <div className="lg:col-span-4 flex flex-col justify-between gap-3 sm:gap-3.5">
                 
                 {/* Card 1: Total Penghargaan */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
+                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-panel p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Total Penghargaan</span>
+                    <span className="text-xs sm:text-xs text-white/80 font-medium block">Total Penghargaan</span>
                     <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{activeItems.length}</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Akumulasi Seluruh Kategori</span>
+                    <span className="text-xs text-white/70 block mt-0.5">Akumulasi Seluruh Kategori</span>
                   </div>
-                  <div className="w-11 h-11 rounded-xl bg-white text-[#E52535] flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
+                  <div className="w-11 h-11 rounded-card bg-white text-brand flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
                     <Trophy className="w-5 h-5" />
                   </div>
                 </div>
 
                 {/* Card 2: Medali Emas / Juara 1 */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
+                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-panel p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Emas / Juara 1</span>
+                    <span className="text-xs sm:text-xs text-white/80 font-medium block">Medali Emas / Juara 1</span>
                     <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{medalCount(/juara\s*(1|i\b)|emas|gold/i)}</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Juara Pertama & Gold Medal</span>
+                    <span className="text-xs text-white/70 block mt-0.5">Juara Pertama & Gold Medal</span>
                   </div>
-                  <div className="w-11 h-11 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
+                  <div className="w-11 h-11 rounded-card bg-amber-400 text-amber-950 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
                     <Medal className="w-5 h-5" />
                   </div>
                 </div>
 
                 {/* Card 3: Medali Perak / Juara 2 */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
+                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-panel p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Perak / Juara 2</span>
+                    <span className="text-xs sm:text-xs text-white/80 font-medium block">Medali Perak / Juara 2</span>
                     <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{medalCount(/juara\s*(2|ii\b)|perak|silver/i)}</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Runner Up & Silver Medal</span>
+                    <span className="text-xs text-white/70 block mt-0.5">Runner Up & Silver Medal</span>
                   </div>
-                  <div className="w-11 h-11 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
+                  <div className="w-11 h-11 rounded-card bg-slate-200 text-slate-800 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
                     <Award className="w-5 h-5" />
                   </div>
                 </div>
 
                 {/* Card 4: Medali Perunggu / Juara 3 */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
+                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-panel p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
                   <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Perunggu / Juara 3</span>
+                    <span className="text-xs sm:text-xs text-white/80 font-medium block">Medali Perunggu / Juara 3</span>
                     <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">{medalCount(/juara\s*(3|iii\b)|perunggu|bronze/i)}</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Juara Ketiga & Bronze Medal</span>
+                    <span className="text-xs text-white/70 block mt-0.5">Juara Ketiga & Bronze Medal</span>
                   </div>
-                  <div className="w-11 h-11 rounded-xl bg-amber-700 text-amber-100 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
+                  <div className="w-11 h-11 rounded-card bg-amber-700 text-amber-100 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
                     <Sparkles className="w-5 h-5" />
                   </div>
                 </div>
@@ -710,7 +710,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
               </div>
 
               {/* KOLOM KANAN: MAIN BAR CHART DISPLAY CARD */}
-              <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 text-zinc-900 shadow-2xl border border-white/30 flex flex-col justify-between">
+              <div className="lg:col-span-8 bg-white rounded-panel p-6 sm:p-8 text-zinc-900 shadow-2xl border border-white/30 flex flex-col justify-between">
                 
                 {/* Chart Top Header & Legend */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-zinc-100">
@@ -724,7 +724,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500 shrink-0">
-                    <span className="w-2.5 h-2.5 rounded-xs bg-[#E52535] inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-xs bg-brand inline-block" />
                     <span>SMK Telkom Sidoarjo</span>
                   </div>
                 </div>
@@ -738,7 +738,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                     {/* Y-Axis Scale Markers (50 down to 0) */}
                     <div className="w-6 sm:w-7 flex flex-col justify-between items-end pb-[1px] select-none pointer-events-none shrink-0 h-60 sm:h-68">
                       {[50, 40, 30, 20, 10, 0].map((val) => (
-                        <span key={val} className="text-[11px] font-mono font-bold text-zinc-400 leading-none">
+                        <span key={val} className="text-xs font-mono font-bold text-zinc-400 leading-none">
                           {val}
                         </span>
                       ))}
@@ -777,8 +777,8 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                               {/* Top Value Pill */}
                               <div className={`mb-1.5 px-2.5 py-0.5 rounded-full text-xs font-black shadow-md transition-all transform shrink-0 ${
                                 isCurrent 
-                                  ? 'bg-[#E52535] text-white scale-110 -translate-y-1' 
-                                  : 'bg-zinc-900 text-white group-hover:bg-[#E52535] group-hover:-translate-y-1 group-hover:scale-105'
+                                  ? 'bg-brand text-white scale-110 -translate-y-1' 
+                                  : 'bg-zinc-900 text-white group-hover:bg-brand group-hover:-translate-y-1 group-hover:scale-105'
                               }`}>
                                 {stat.count}
                               </div>
@@ -786,12 +786,12 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                               {/* The Solid Vertical Bar directly sitting on baseline */}
                               <div className={`w-full max-w-[48px] sm:max-w-[60px] flex-1 rounded-t-xl sm:rounded-t-2xl rounded-b-none transition-all duration-500 relative flex flex-col justify-start items-center pt-2 ${
                                 isCurrent
-                                  ? 'bg-gradient-to-t from-[#B71C1C] via-[#E52535] to-[#FF4D5E] shadow-lg shadow-red-500/20'
-                                  : 'bg-gradient-to-t from-red-600 to-[#E52535] group-hover:from-[#D31F2E] group-hover:to-[#FF4D5E]'
+                                  ? 'bg-gradient-to-t from-[#B71C1C] via-brand to-[#FF4D5E] shadow-lg shadow-red-500/20'
+                                  : 'bg-gradient-to-t from-red-600 to-brand group-hover:from-[#D31F2E] group-hover:to-[#FF4D5E]'
                               }`}>
                                 {/* Inner Subtle Pixel Accent Block at top of bar */}
                                 <span className="w-2 h-2 bg-white/70 rounded-xs mb-1" />
-                                <span className="text-[10px] sm:text-xs font-bold text-white font-mono opacity-90">
+                                <span className="text-xs sm:text-xs font-bold text-white font-mono opacity-90">
                                   {heightPercent}%
                                 </span>
                               </div>
@@ -823,11 +823,11 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                             className="flex-1 max-w-[120px] text-center cursor-pointer group"
                           >
                             <div className={`text-xs sm:text-sm font-extrabold transition-colors leading-snug truncate ${
-                              isCurrent ? 'text-[#E52535]' : 'text-zinc-800 group-hover:text-[#E52535]'
+                              isCurrent ? 'text-brand' : 'text-zinc-800 group-hover:text-brand'
                             }`}>
                               {stat.level}
                             </div>
-                            <div className="text-[11px] font-semibold text-zinc-500 truncate mt-0.5">
+                            <div className="text-xs font-semibold text-zinc-500 truncate mt-0.5">
                               {stat.count} Prestasi
                             </div>
                           </div>
@@ -880,10 +880,10 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
             {!isFullPage && onNavigateToFullPage && (
               <button
                 onClick={onNavigateToFullPage}
-                className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-brand text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
               >
                 <span>Lihat Selengkapnya</span>
-                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
                   <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                 </span>
               </button>
@@ -899,7 +899,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari prestasi, kejuaraan, atau nama siswa..."
-            className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-[#E52535]/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
+            className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
           />
           {searchQuery && (
             <button
@@ -935,7 +935,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
         {/* Prestasi Cards Grid / Slider or Empty State */}
         {paginatedItems.length === 0 ? (
-          <div className="w-full py-16 text-center bg-zinc-50/70 rounded-3xl border border-dashed border-zinc-200 my-4">
+          <div className="w-full py-16 text-center bg-zinc-50/70 rounded-panel border border-dashed border-zinc-200 my-4">
             <Trophy className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
             <h3 className="text-base font-bold text-zinc-700 mb-1">
               Tidak ada prestasi yang ditemukan
@@ -966,14 +966,14 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
               <div
                 key={item.id}
                 onClick={() => setSelectedPrestasi(item)}
-                className="bg-white rounded-[24px] sm:rounded-[28px] p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 sm:gap-5 justify-between items-stretch snap-start"
+                className="bg-white rounded-panel sm:rounded-panel p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 sm:gap-5 justify-between items-stretch snap-start"
               >
                 {/* Left Column: Text Info */}
                 <div className="flex-1 flex flex-col justify-between py-0.5">
                   <div>
                     {/* Top Row: Red Tag Badge & Date */}
                     <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="bg-[#E52535] text-white text-[11px] sm:text-xs font-bold px-3 py-1 rounded-xl uppercase tracking-wide shadow-2xs">
+                      <span className="bg-brand text-white text-xs sm:text-xs font-bold px-3 py-1 rounded-card uppercase tracking-wide shadow-2xs">
                         {item.badge}
                       </span>
                       <span className="text-zinc-500 text-xs font-medium">
@@ -982,7 +982,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                     </div>
 
                     {/* Middle Title */}
-                    <h3 className="text-zinc-900 font-bold text-base sm:text-lg leading-snug group-hover:text-[#E52535] transition-colors line-clamp-2 my-1.5">
+                    <h3 className="text-zinc-900 font-bold text-base sm:text-lg leading-snug group-hover:text-brand transition-colors line-clamp-2 my-1.5">
                       {item.title}
                     </h3>
 
@@ -1008,20 +1008,20 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                           onOpenAuthorProfile(item.authorId);
                         }
                       }}
-                      className="flex items-center gap-1.5 text-zinc-600 hover:text-[#E52535] text-xs sm:text-sm font-medium transition-colors cursor-pointer group/author max-w-[80%]"
+                      className="flex items-center gap-1.5 text-zinc-600 hover:text-brand text-xs sm:text-sm font-medium transition-colors cursor-pointer group/author max-w-[80%]"
                       title="Lihat Profil Siswa"
                     >
-                      <User className="w-4 h-4 text-zinc-400 group-hover/author:text-[#E52535] shrink-0" />
+                      <User className="w-4 h-4 text-zinc-400 group-hover/author:text-brand shrink-0" />
                       <span className="truncate group-hover/author:underline">{item.authorName}</span>
                     </div>
-                    <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-[#E52535] flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-brand flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </div>
                 </div>
 
                 {/* Right Column: Image with Corner Pixel Accent Markers */}
-                <div className="relative w-full sm:w-[180px] md:w-[200px] lg:w-[220px] h-[160px] sm:h-auto min-h-[150px] rounded-[18px] sm:rounded-[20px] overflow-hidden shrink-0 bg-zinc-200">
+                <div className="relative w-full sm:w-[180px] md:w-[200px] lg:w-[220px] h-[160px] sm:h-auto min-h-[150px] rounded-panel sm:rounded-panel overflow-hidden shrink-0 bg-zinc-200">
                   <img
                     src={item.image}
                     alt={item.title}
@@ -1030,7 +1030,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                   />
                   
                   {/* Top-Right Red Accent Block */}
-                  <div className="w-3.5 h-3.5 bg-[#E52535] absolute top-2.5 right-2.5 rounded-xs shadow-xs z-10" />
+                  <div className="w-3.5 h-3.5 bg-brand absolute top-2.5 right-2.5 rounded-xs shadow-xs z-10" />
 
                   {/* Bottom-Left White Accent Block */}
                   <div className="w-4 h-4 bg-white absolute bottom-3 left-3 rounded-xs shadow-xs z-10" />
@@ -1063,9 +1063,9 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                   <button
                     key={pageNumber}
                     onClick={() => handlePageChange(pageNumber)}
-                    className={`w-9 h-9 rounded-lg text-sm font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                    className={`w-9 h-9 rounded-control text-sm font-semibold flex items-center justify-center transition-all cursor-pointer ${
                       isPageActive
-                        ? 'bg-[#E52535] text-white shadow-xs'
+                        ? 'bg-brand text-white shadow-xs'
                         : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
                     }`}
                     aria-label={`Halaman ${pageNumber}`}
@@ -1081,7 +1081,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="w-11 h-11 rounded-full bg-[#E52535] text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="w-11 h-11 rounded-full bg-brand text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               aria-label="Halaman Berikutnya"
               title="Berikutnya"
             >

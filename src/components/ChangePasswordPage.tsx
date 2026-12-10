@@ -3,7 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const inputClass =
-  'w-full h-12 px-4 bg-[#F3F4F6] focus:bg-white border border-transparent focus:border-[#E52535] rounded-xl text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all';
+  'w-full h-12 px-4 bg-zinc-100 focus:bg-white border border-transparent focus:border-brand rounded-card text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all';
 
 // Shown instead of the app while the admin-issued initial password is still in use.
 export const ChangePasswordPage: React.FC = () => {
@@ -36,14 +36,14 @@ export const ChangePasswordPage: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center bg-white p-6">
       <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#111827] tracking-tight">Buat password baru</h1>
+          <h1 className="text-3xl font-extrabold text-zinc-900 tracking-tight">Buat password baru</h1>
           <p className="text-sm text-zinc-500 mt-2">
             Halo {userProfile?.displayName}. Ini login pertama Anda, jadi ganti password awal dari sekolah dengan password milik Anda sendiri.
           </p>
         </div>
 
         {error && (
-          <div className="p-3.5 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-3 text-xs text-red-700">
+          <div className="p-3.5 bg-red-50 border border-red-200 rounded-panel flex items-start gap-3 text-xs text-red-700">
             <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -61,11 +61,11 @@ export const ChangePasswordPage: React.FC = () => {
         <button
           type="submit"
           disabled={isSaving}
-          className="w-full h-12 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white font-bold text-sm disabled:opacity-70 cursor-pointer"
+          className="w-full h-12 rounded-card bg-brand hover:bg-brand-hover text-white font-bold text-sm disabled:opacity-70 cursor-pointer"
         >
           {isSaving ? 'Menyimpan…' : 'Simpan password'}
         </button>
-        <button type="button" onClick={signOut} className="w-full text-sm text-zinc-500 hover:text-[#E52535] cursor-pointer">
+        <button type="button" onClick={signOut} className="w-full text-sm text-zinc-500 hover:text-brand cursor-pointer">
           Keluar
         </button>
       </form>
