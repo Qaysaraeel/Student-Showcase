@@ -10,9 +10,11 @@ export const A4_WIDTH = 794; // px at 96dpi
 export const MAX_CVS = 5;
 
 // The student's CV library. Older accounts stored one `cvConfig`; it becomes the first, main CV.
+// Every student always has at least one CV: a default built from their profile and verified work
+// (empty config = show everything verified). It is saved for real the first time they edit it.
 export function getCvs(user: UserProfile): CvConfig[] {
-  if (user.cvs) return user.cvs;
-  if (!user.cvConfig && !user.customRole) return [];
+  if (user.cvs?.length) return user.cvs;
+  if (!user.cvConfig && !user.customRole) return [{ id: 'cv-default', name: 'CV Utama', role: user.specialization || undefined }];
   return [{ ...user.cvConfig, id: user.cvConfig?.id || 'cv-1', name: user.cvConfig?.name || 'CV Utama', role: user.cvConfig?.role ?? user.customRole }];
 }
 

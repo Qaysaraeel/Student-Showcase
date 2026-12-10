@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Project } from '../types';
+import { PixelEdge } from './PixelEdge';
 
 interface HeroShowcaseProps {
   onSelectProject?: (project: Project) => void;
@@ -92,11 +93,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
 
       {/* RED STEPPED PIXEL GRAPHIC DIVIDER AT BOTTOM OF HERO */}
       <div className="w-full overflow-hidden leading-none select-none pointer-events-none relative z-10 pt-2 pb-0">
-        <img 
-          src="/assets/aistudio/Image__Telkom_Stepped_Pixel_Graphic_Divider__transform_311df167.png" 
-          alt="Telkom Stepped Pixel Graphic Divider" 
-          className="w-full h-6 sm:h-10 md:h-12 object-cover object-bottom"
-        />
+        <PixelEdge className="h-9 sm:h-12 md:h-[60px]" />
       </div>
     </section>
   );

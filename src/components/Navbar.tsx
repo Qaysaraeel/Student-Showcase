@@ -136,15 +136,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const projectCategories = [
-    { label: 'Software Developer', icon: PixelSoftwareDeveloperIcon },
-    { label: 'Internet of Things', icon: PixelIoTIcon },
-    { label: 'Digital Marketing', icon: PixelDigitalMarketingIcon },
-    { label: 'Visual Communication Designer', icon: PixelVisualDesignIcon },
-    { label: 'Artificial Intelligence', icon: PixelAIIcon },
-    { label: 'Cloud Engineer', icon: PixelCloudIcon },
-    { label: 'Cyber Security', icon: PixelCyberSecurityIcon },
-    { label: 'System Administrator', icon: PixelSystemAdminIcon },
-    { label: 'Network Infrastructure', icon: PixelNetworkInfrastructureIcon }
+    { label: 'Visual Communication Designer', hint: 'Identitas visual & UI', icon: PixelVisualDesignIcon },
+    { label: 'Digital Marketing', hint: 'Konten, SEO & kampanye', icon: PixelDigitalMarketingIcon },
+    { label: 'Artificial Intelligence', hint: 'Model & otomasi cerdas', icon: PixelAIIcon },
+    { label: 'Software Developer', hint: 'Aplikasi web & mobile', icon: PixelSoftwareDeveloperIcon },
+    { label: 'Cloud Engineer', hint: 'Infrastruktur & deployment', icon: PixelCloudIcon },
+    { label: 'Cyber Security', hint: 'Keamanan sistem & data', icon: PixelCyberSecurityIcon },
+    { label: 'System Administrator', hint: 'Server & otomasi sistem', icon: PixelSystemAdminIcon },
+    { label: 'Internet of Things', hint: 'Perangkat & sensor pintar', icon: PixelIoTIcon },
+    { label: 'Network Infrastructure', hint: 'Jaringan & topologi', icon: PixelNetworkInfrastructureIcon }
   ];
 
   const isScrollablePage = currentTab === 'projects' || currentTab === 'students';
@@ -242,39 +242,37 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* 9 DTP Categories Sub-Navigation Dropdown */}
             {isProgramDropdownOpen && (
-              <div className="absolute top-full -left-12 sm:-left-16 pt-3 w-80 sm:w-88 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                <div className="bg-white/95 backdrop-blur-xl border border-zinc-200/90 rounded-panel p-2.5 shadow-2xl ring-1 ring-black/5">
-                  <div className="px-3 py-2 mb-1.5 border-b border-zinc-100 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-brand" />
-                      <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
-                        9 Kategori Konsentrasi DTP
-                      </span>
-                    </div>
-                    <span className="font-mono text-xs bg-brand-subtle text-brand px-2 py-0.5 rounded-full font-bold border border-red-100">
-                      Skomda
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-1 max-h-[75vh] overflow-y-auto pr-1">
+              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 w-[680px] z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="bg-white border border-zinc-200 rounded-panel p-3 shadow-[0_24px_60px_-20px_rgba(16,24,40,0.25)]">
+                  <div className="grid grid-cols-3 gap-1">
                     {projectCategories.map((cat) => {
                       const Icon = cat.icon;
                       return (
                         <button
                           key={cat.label}
                           onClick={() => handleDtpCategoryClick(cat.label)}
-                          className="w-full text-left px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-brand-subtle hover:text-brand rounded-card flex items-center gap-3 transition-all cursor-pointer group"
+                          className="group w-full text-left p-3 rounded-card flex items-start gap-3 transition-colors cursor-pointer hover:bg-zinc-50"
                         >
-                          <div className="w-7 h-7 rounded-control bg-zinc-100 group-hover:bg-brand text-zinc-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-xs">
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div className="flex flex-col min-w-0">
-                            <span className="truncate font-bold text-zinc-800 group-hover:text-brand">{cat.label}</span>
-                            <span className="text-xs text-zinc-400 group-hover:text-brand/80 font-normal">Keahlian & Produk Siswa</span>
-                          </div>
+                          <span className="w-9 h-9 rounded-card bg-brand-subtle text-brand group-hover:bg-brand group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                            <Icon className="w-5 h-5" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-zinc-900 leading-snug">{cat.label}</span>
+                            <span className="block mt-0.5 text-xs text-zinc-500">{cat.hint}</span>
+                          </span>
                         </button>
                       );
                     })}
+                  </div>
+                  <div className="mt-2 pt-3 px-3 pb-1 border-t border-zinc-100 flex items-center justify-between gap-4">
+                    <p className="text-xs text-zinc-500">9 konsentrasi keahlian siswa SMK Telkom Sidoarjo.</p>
+                    <button
+                      onClick={() => handleNavClick('talent-program')}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900 hover:text-brand transition-colors cursor-pointer"
+                    >
+                      Lihat semua program
+                      <ArrowUpRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               </div>

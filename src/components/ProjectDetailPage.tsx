@@ -97,19 +97,14 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
     setTimeout(() => setIsCopied(false), 2500);
   };
 
-  // Curated 5 media images for the photo gallery strip
-  const galleryImages = [
-    project.thumbnailUrl,
-    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=1000&auto=format&fit=crop&q=80',
-  ];
+  const galleryImages = [project.thumbnailUrl, ...(project.galleryUrls || [])].filter(Boolean).slice(0, 5);
 
   // Find related projects for "Proyek Serupa" bottom grid (displaying 3 consistent project cards)
-  const relatedProjects = allProjects
-    .filter(p => p.id !== project.id && p.status === 'approved')
-    .slice(0, 3);
+  const others = allProjects.filter(p => p.id !== project.id && p.status === 'approved');
+  const relatedProjects = [
+    ...others.filter(p => p.category === project.category),
+    ...others.filter(p => p.category !== project.category)
+  ].slice(0, 3);
 
   return (
     <div 
@@ -257,9 +252,11 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               />
               
               {/* Photo Counter Badge Overlay (Exact match to reference top-right "1 / 6 Foto") */}
+{galleryImages.length > 1 && (
               <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-xs font-mono font-medium px-3 py-1 rounded-full shadow-xs border border-white/10 select-none">
                 {activeImageIndex + 1} / {galleryImages.length} Foto
               </div>
+              )}
 
               {/* Bottom Scrim overlay with category pill & upload date */}
               <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 sm:p-6 flex items-end justify-between gap-3">
@@ -269,7 +266,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs text-white/90 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 font-mono select-none">
                     <Calendar className="w-3.5 h-3.5 text-white/80" />
-                    <span>{project.createdAt ? new Date(project.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '20 Okt 2026'}</span>
+                    <span>{new Date(project.createdAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</span>
                   </span>
                 </div>
                 <span className="text-white/80 text-xs font-mono shrink-0">
@@ -279,10 +276,10 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
             </div>
 
             {/* Thumbnail Strip Grid (Exact match to 5 thumbnail items below main image) */}
+            {galleryImages.length > 1 && (
             <div className="grid grid-cols-5 gap-2.5 sm:gap-4 mt-3 sm:mt-4">
               {galleryImages.map((imgUrl, idx) => {
                 const isActive = activeImageIndex === idx;
-                const isLast = idx === galleryImages.length - 1;
                 return (
                   <button
                     key={idx}
@@ -298,15 +295,11 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                       alt={`Thumbnail ${idx + 1}`}
                       className="w-full h-full object-cover"
                     />
-                    {isLast && (
-                      <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center text-white font-bold text-xs sm:text-sm">
-                        +1
-                      </div>
-                    )}
                   </button>
                 );
               })}
             </div>
+            )}
           </div>
 
           {/* HEADLINE TITLE & DESCRIPTION (Matching reference layout) */}
@@ -321,6 +314,12 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
             <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-4xl">
               {project.tagline}
             </p>
+
+            {project.description && project.description !== project.tagline && (
+              <p className="text-sm sm:text-base text-zinc-700 leading-relaxed max-w-3xl whitespace-pre-line">
+                {project.description}
+              </p>
+            )}
 
             {/* Tagar / Tech Stack Tags placed directly below project description */}
             <div className="flex flex-wrap gap-2 pt-1">
@@ -360,49 +359,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               </div>
             );
           })()}
-
-          {/* ANGGOTA TIM SISWA */}
-          {teamStudents.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-                  <span>Anggota Tim Siswa</span>
-                  <span className="font-mono text-xs bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-full font-semibold">
-                    {teamStudents.length}
-                  </span>
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {teamStudents.map((member) => (
-                  <button
-                    type="button"
-                    key={member.uid}
-                    onClick={() => onOpenAuthorProfile?.(member.uid)}
-                    className="p-3.5 rounded-panel border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-brand/40 transition-colors text-left cursor-pointer"
-                  >
-                    {member.avatarUrl ? (
-                      <img
-                        src={member.avatarUrl}
-                        alt={member.displayName}
-                        className="w-11 h-11 rounded-full object-cover border border-zinc-200 shrink-0"
-                      />
-                    ) : (
-                      <span aria-hidden="true" className="w-11 h-11 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0">
-                        {member.displayName.charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm text-zinc-900 truncate leading-snug">{member.displayName}</p>
-                      <div className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium mt-0.5">
-                        {[member.batch, member.major, member.specialization].filter(Boolean).join(' • ')}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* 3. "PROYEK SERUPA" GRID SECTION (Matching exact bottom grid layout from reference image) */}
           <div className="pt-8 border-t border-zinc-200">

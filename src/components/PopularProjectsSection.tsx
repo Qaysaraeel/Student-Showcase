@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, Calendar, User, X, Sparkles, Award } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Project } from '../types';
 import { PixelHeartIcon } from './PixelIcons';
+import { PICK_SLOTS, pickedProjects } from './admin/AdminPublicTab';
 
 interface PopularProjectsSectionProps {
   projects?: Project[];
@@ -10,33 +11,37 @@ interface PopularProjectsSectionProps {
   onOpenAuthorProfile?: (authorId: string) => void;
 }
 
+const AUTOPLAY_MS = 6000;
+const INFO_H = 'h-[136px]'; // card info block; fixed so the stage can size itself
+const MIN_CARDS = 3;
+
 // Author photo, or the name's initial when the project has none (avoids a broken image).
 const AuthorAvatar: React.FC<{ src?: string; name: string; className: string }> = ({ src, name, className }) =>
   src ? (
-    <img src={src} alt={name} className={className} />
+    <img src={src} alt="" className={`${className} object-cover`} />
   ) : (
-    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-brand text-white text-xs font-bold`}>
+    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-brand text-white text-xs font-medium`}>
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );
 
-export interface PopularCardData {
-  id: string;
-  badge: string;
-  category?: string;
-  title: string;
-  description: string;
-  date: string;
-  authorName: string;
-  authorClass: string;
-  authorAvatar?: string;
-  authorId?: string;
-  image: string;
-  fullContent?: string;
-  highlights?: string[];
-  projectObj?: Project;
-}
+const useIsDesktop = () => {
+  const query = '(min-width: 1024px)';
+  const [desktop, setDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setDesktop(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return desktop;
+};
 
+// Coverflow position of a card relative to the active one: 0 centre, ±1 sides, ±2 parked behind.
+const POSE = {
+  desktop: { shift: 62, sideScale: 0.72, farScale: 0.6 }, // side cards stay fully inside the container
+  mobile: { shift: 104, sideScale: 0.92, farScale: 0.85 }
+};
 
 export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
   projects,
@@ -44,608 +49,222 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
   onSelectProject,
   onOpenAuthorProfile
 }) => {
-  const [selectedModalItem, setSelectedModalItem] = useState<PopularCardData | null>(null);
-
-  // Likes state map for homepage cards
-  const [cardLikes, setCardLikes] = useState<Record<string, number>>({});
-  const [likedCards, setLikedCards] = useState<Record<string, boolean>>({});
-
-  const handleToggleLike = (e: React.MouseEvent, cardId: string) => {
-    e.stopPropagation();
-    const isLiked = !!likedCards[cardId];
-    setLikedCards(prev => ({ ...prev, [cardId]: !isLiked }));
-    setCardLikes(prev => ({
-      ...prev,
-      [cardId]: (prev[cardId] ?? 0) + (isLiked ? -1 : 1)
-    }));
-  };
-
-  // Karya Pilihan: approved projects the admin featured (latest pick first), topped up with the
-  // newest approved projects so the section always has 3 cards. Hides until 3 approved exist.
-  const popularCards: PopularCardData[] = React.useMemo(() => {
-    const approved = (projects || []).filter(p => p.status === 'approved');
-    const byRecent = (key: 'updatedAt' | 'createdAt') => (a: Project, b: Project) => (b[key] || '').localeCompare(a[key] || '');
-    const picked = approved.filter(p => p.isFeatured).sort(byRecent('updatedAt')).slice(0, 3);
-    const rest = approved.filter(p => !picked.includes(p)).sort(byRecent('createdAt'));
-    return [...picked, ...rest]
-      .slice(0, 3)
-      .map(p => ({
-        id: p.id,
-        badge: p.category || '',
-        category: p.major,
-        title: p.title,
-        description: p.tagline || p.description || '',
-        date: p.createdAt ? formatDate(p.createdAt) : '',
-        authorName: p.authorName,
-        authorClass: '',
-        authorAvatar: p.authorAvatar || undefined,
-        authorId: p.authorId,
-        image: p.thumbnailUrl,
-        projectObj: p
-      }));
+  // Admin picks first (latest pick first), topped up with the newest approved projects.
+  const cards = useMemo(() => {
+    const all = projects || [];
+    const picked = pickedProjects(all).slice(0, PICK_SLOTS);
+    const rest = all
+      .filter((p) => p.status === 'approved' && !picked.includes(p))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    return [...picked, ...rest].slice(0, PICK_SLOTS);
   }, [projects]);
 
-  const featuredCard = popularCards[0];
-  const rightCard1 = popularCards[1];
-  const rightCard2 = popularCards[2];
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const desktop = useIsDesktop();
+  const pointerX = useRef<number | null>(null);
+  const n = cards.length;
 
-  const handleCardClick = (card: PopularCardData) => {
-    if (card.projectObj && onSelectProject) {
-      onSelectProject(card.projectObj);
-    } else if (onSelectProject) {
-      const mockProj: Project = {
-        id: card.id,
-        title: card.title,
-        slug: card.id,
-        tagline: card.description,
-        description: card.fullContent || card.description,
-        category: 'Software Developer',
-        major: 'SIJA',
-        academicYear: '2026/2027 Ganjil',
-        classGrade: card.authorClass,
-        thumbnailUrl: card.image,
-        techStack: [card.badge, 'Inovasi', 'SMK Telkom'],
-        status: 'approved',
-        isFeatured: true,
-        isHeroShowcase: false,
-        authorId: card.authorId || 'author_default',
-        authorName: card.authorName,
-        authorAvatar: card.authorAvatar,
-        teamMembers: [],
-        mentorId: 'mentor_telkom',
-        mentorName: 'Pembimbing Proyek SMK Telkom',
-        createdAt: card.date,
-        updatedAt: card.date
-      };
-      onSelectProject(mockProj);
-    } else {
-      setSelectedModalItem(card);
-    }
+  const go = (i: number) => setActive(((i % n) + n) % n);
+
+  if (n < MIN_CARDS) return null;
+
+  const pose = desktop ? POSE.desktop : POSE.mobile;
+  const relOf = (i: number) => {
+    let r = (i - active + n) % n;
+    if (r > n / 2) r -= n;
+    return r;
   };
 
-  if (popularCards.length < 3) return null;
-
   return (
-    <section 
-      id="karya" 
-      className="relative w-full bg-brand overflow-hidden pt-14 sm:pt-16 md:pt-20 pb-10 sm:pb-12 md:pb-14 text-white font-sans selection:bg-white selection:text-brand"
-    >
-      {/* 1. ARCHITECTURAL DRAFTING CROSSHAIR & DASHED GRID PATTERN */}
-      <div 
-        className="absolute inset-0 pointer-events-none opacity-20"
+    <section id="karya" className="relative w-full bg-brand overflow-hidden py-12 sm:py-14 text-white font-sans selection:bg-white selection:text-brand">
+      {/* Fine drafting grid */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none opacity-[0.12]"
         style={{
-          backgroundImage: `
-            radial-gradient(circle at center, rgba(255,255,255,0.4) 1px, transparent 1px),
-            linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px)
-          `,
-          backgroundSize: '48px 48px, 48px 48px, 48px 48px',
-          backgroundPosition: '0 0, 0 0, 0 0'
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px)',
+          // Fade the grid out at the edges so no line runs along the pixel-edge seam.
+          maskImage: 'linear-gradient(transparent, #000 40px, #000 calc(100% - 40px), transparent)',
+          backgroundSize: '48px 48px'
         }}
       />
 
-      {/* Repeating crosshair SVG pattern */}
-      <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-15" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="crosshair-pattern-dynamic" width="96" height="96" patternUnits="userSpaceOnUse">
-            <path d="M44 48H52M48 44V52" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="square" />
-            <path d="M0 48H96M48 0V96" stroke="#FFFFFF" strokeWidth="0.75" strokeDasharray="3 6" opacity="0.4" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#crosshair-pattern-dynamic)" />
-      </svg>
-
-      {/* 2. FLOATING PIXEL BLOCKS (Matching Figma aesthetics) */}
-      <div className="absolute left-4 sm:left-8 top-12 w-10 h-10 sm:w-12 sm:h-12 bg-[#1A1F2B] rounded-xs shadow-lg pointer-events-none hidden md:block" />
-      <div className="absolute left-8 sm:left-14 top-24 w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-xs shadow-lg pointer-events-none hidden md:block" />
-      <div className="absolute left-2 sm:left-6 top-36 w-8 h-8 sm:w-9 sm:h-9 bg-white/70 rounded-xs pointer-events-none hidden md:block" />
-      <div className="absolute left-6 sm:left-12 bottom-20 w-10 h-10 sm:w-11 sm:h-11 bg-white rounded-xs shadow-md pointer-events-none hidden md:block" />
-      <div className="absolute left-16 sm:left-24 bottom-10 w-9 h-9 sm:w-10 sm:h-10 bg-white/60 rounded-xs pointer-events-none hidden md:block" />
-
-      <div className="absolute right-12 sm:right-20 top-10 w-11 h-11 sm:w-12 sm:h-12 bg-white/40 rounded-xs pointer-events-none hidden md:block" />
-      <div className="absolute right-4 sm:right-10 top-20 w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-xs shadow-lg pointer-events-none hidden md:block" />
-      <div className="absolute right-6 sm:right-14 bottom-28 w-11 h-11 sm:w-12 sm:h-12 bg-white rounded-xs shadow-md pointer-events-none hidden md:block" />
-      <div className="absolute right-16 sm:right-28 bottom-12 w-9 h-9 sm:w-10 sm:h-10 bg-[#1A1F2B] rounded-xs shadow-lg pointer-events-none hidden md:block" />
-
-      {/* 3. MAIN SECTION CONTAINER */}
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* SECTION HEADER: Title & Lihat Semua Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-8 sm:mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
           <div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] font-extrabold text-white tracking-tight leading-tight">
-              Karya Pilihan
-            </h2>
+            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight">Karya Pilihan</h2>
+            <p className="mt-1.5 text-white/80 text-sm max-w-md">Karya PjBL terbaik siswa yang sudah dinilai guru DTP.</p>
           </div>
 
-          {/* "Lihat Semua" Pill Button with Red Circle Arrow */}
-          {onNavigateAllProjects && (
-            <button
-              onClick={onNavigateAllProjects}
-              className="group self-start sm:self-auto inline-flex items-center gap-3 bg-white hover:bg-zinc-50 text-zinc-900 font-bold text-sm sm:text-base px-5 sm:px-6 py-2.5 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer active:scale-95"
-            >
-              <span>Lihat Semua</span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand text-white flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-xs">
-                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-              </div>
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-sm tabular-nums text-white/80 mr-1" aria-hidden="true">
+              <span className="text-white">{String(active + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
+            </span>
+            <button type="button" onClick={() => go(active - 1)} aria-label="Karya sebelumnya" className="w-11 h-11 rounded-full bg-white/10 hover:bg-white hover:text-brand border border-white/30 flex items-center justify-center transition-colors cursor-pointer">
+              <ChevronLeft className="w-5 h-5" />
             </button>
-          )}
+            <button type="button" onClick={() => go(active + 1)} aria-label="Karya berikutnya" className="w-11 h-11 rounded-full bg-white text-brand hover:bg-zinc-100 flex items-center justify-center transition-colors cursor-pointer">
+              <ChevronRight className="w-5 h-5" />
+            </button>
+            {onNavigateAllProjects && (
+              <button type="button" onClick={onNavigateAllProjects} className="group hidden sm:inline-flex items-center gap-2 ml-2 h-11 pl-5 pr-2 rounded-full bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-100 transition-colors cursor-pointer">
+                Lihat semua
+                <span className="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Coverflow stage, clipped to the same content width as the header */}
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Karya Pilihan"
+        tabIndex={0}
+        className="relative overflow-hidden py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-panel touch-pan-y"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setPaused(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') go(active - 1);
+          if (e.key === 'ArrowRight') go(active + 1);
+        }}
+        onPointerDown={(e) => (pointerX.current = e.clientX)}
+        onPointerUp={(e) => {
+          const dx = pointerX.current == null ? 0 : e.clientX - pointerX.current;
+          pointerX.current = null;
+          if (Math.abs(dx) > 50) go(active + (dx < 0 ? 1 : -1));
+        }}
+      >
+        {/* Sizes the stage to one card: 16:9 image + fixed-height info block */}
+        <div className="invisible mx-auto w-[84%] sm:w-[60%] lg:w-[50%] max-w-[600px] p-2" aria-hidden="true">
+          <div className="aspect-[16/9]" />
+          <div className={INFO_H} />
         </div>
 
-        {/* 4. THREE POPULAR PROJECTS GRID: 1 Big Left + 2 Stacked Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-          
-          {/* ======================================================== */}
-          {/* CARD 1: FEATURED BIG CARD (Faathir / Prestasi) - 7 COLS  */}
-          {/* ======================================================== */}
-          <div className="lg:col-span-7 flex flex-col">
+        {cards.map((p, i) => {
+          const rel = relOf(i);
+          const isActive = rel === 0;
+          const far = Math.abs(rel) > 1;
+          const scale = isActive ? 1 : far ? pose.farScale : pose.sideScale;
+          const score = p.assessment?.finalScore;
+          const likes = p.likesCount ?? 0;
+          return (
             <div
-              onClick={() => handleCardClick(featuredCard)}
-              className="group relative flex-1 w-full bg-[#11141D] rounded-panel sm:rounded-panel overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[480px] sm:min-h-[520px] lg:min-h-[560px] flex flex-col justify-end"
-              role="button"
-              tabIndex={0}
-              aria-label={featuredCard.title}
+              key={p.id}
+              aria-hidden={!isActive}
+              inert={!isActive}
+              onClick={() => (isActive ? onSelectProject?.(p) : go(i))}
+              className="absolute top-0 left-1/2 w-[84%] sm:w-[60%] lg:w-[50%] max-w-[600px] p-2 rounded-panel bg-white text-zinc-900 cursor-pointer select-none transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)]"
+              style={{
+                transform: `translateX(calc(-50% + ${rel * pose.shift}%)) scale(${scale})`,
+                opacity: far ? 0 : 1,
+                zIndex: 10 - Math.abs(rel),
+                pointerEvents: far ? 'none' : undefined
+              }}
             >
-              {/* Background Photography Image */}
-              <img
-                src={featuredCard.image}
-                alt={featuredCard.title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-
-              {/* Dark Gradient Overlay for optimal readability */}
-              <div className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-black via-black/85 to-transparent pointer-events-none" />
-
-              {/* Top-Right Action Buttons: Pixel Love Badge & Glassmorphic Circle Arrow */}
-              <div className="absolute top-4 right-4 sm:top-5 sm:right-5 z-20 flex items-center gap-2">
-                <button
-                  onClick={(e) => handleToggleLike(e, featuredCard.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
-                    likedCards[featuredCard.id]
-                      ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
-                      : 'bg-black/50 hover:bg-black/80 text-white border border-white/20'
-                  }`}
-                  title={likedCards[featuredCard.id] ? 'Batal Suka' : 'Sukai Proyek'}
-                >
-                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[featuredCard.id] ? 'text-white scale-110' : 'text-brand'}`} />
-                  <span className="font-mono text-xs">{cardLikes[featuredCard.id] ?? featuredCard.projectObj?.likesCount ?? 0}</span>
-                </button>
-
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-brand group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
-                  <ArrowUpRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-              </div>
-
-              {/* DYNAMIC CARD CONTENT: BADGE, JUDUL, DESKRIPSI, TANGGAL & UPLOADER */}
-              <div className="relative z-10 p-6 sm:p-8 flex flex-col justify-end">
-                
-                {/* 1. BADGE DINAMIS (Hanya badge utama, tanpa badge jurusan/kelas) */}
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="inline-flex items-center px-3.5 py-1 bg-brand text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
-                    {featuredCard.badge}
+              <div className="relative aspect-[16/9] rounded-card overflow-hidden bg-zinc-800">
+                {p.thumbnailUrl ? (
+                  <img src={p.thumbnailUrl} alt="" draggable={false} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-zinc-700 to-zinc-900 flex items-center justify-center text-6xl font-extrabold text-white/15">
+                    {p.title.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
+                  </div>
+                )}
+                <span className="absolute top-3 left-3 max-w-[70%] truncate px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-zinc-900 text-xs font-medium">{p.category}</span>
+                {likes > 0 && (
+                  <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-white/90 text-zinc-900 text-xs font-medium tabular-nums backdrop-blur">
+                    <PixelHeartIcon className="w-3.5 h-3.5 text-brand" />
+                    {likes}
                   </span>
+                )}
+              </div>
+
+              <div className={`${INFO_H} px-3 pt-3.5 pb-1.5 flex flex-col`}>
+                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                  <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                  Terverifikasi{score != null && ` · Nilai ${score}`}
                 </div>
-
-                {/* 2. JUDUL DINAMIS */}
-                <h3 className="text-xl sm:text-2xl lg:text-[28px] font-extrabold text-white leading-snug tracking-tight mb-2.5 group-hover:text-red-100 transition-colors">
-                  {featuredCard.title}
-                </h3>
-
-                {/* 3. DESKRIPSI DINAMIS */}
-                <p className="text-zinc-200 text-sm sm:text-base leading-relaxed line-clamp-2 mb-5 font-normal">
-                  {featuredCard.description}
-                </p>
-
-                {/* 4. TANGGAL & 5. NAMA YANG PUNYA UPLOAD PROYEK */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/20 text-xs sm:text-sm">
-                  
-                  {/* Uploader (Nama Pengunggah Proyek & Kelas) */}
-                  <div 
-                    className="flex items-center gap-3 cursor-pointer group/author"
+                <h3 className="mt-1 text-lg sm:text-xl font-semibold tracking-tight truncate">{p.title}</h3>
+                {p.tagline && <p className="text-sm text-zinc-500 truncate">{p.tagline}</p>}
+                <div className="mt-auto flex items-center gap-3">
+                  <button
+                    type="button"
                     onClick={(e) => {
-                      if (featuredCard.authorId && onOpenAuthorProfile) {
-                        e.stopPropagation();
-                        onOpenAuthorProfile(featuredCard.authorId);
-                      }
+                      e.stopPropagation();
+                      if (p.authorId) onOpenAuthorProfile?.(p.authorId);
                     }}
+                    className="flex items-center gap-2 min-w-0 cursor-pointer group/author"
                   >
-                    <AuthorAvatar
-                      src={featuredCard.authorAvatar}
-                      name={featuredCard.authorName}
-                      className="w-9 h-9 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-brand transition-all"
-                    />
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-white text-sm group-hover/author:text-red-200 transition-colors">
-                          {featuredCard.authorName}
-                        </span>
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Terverifikasi" />
-                      </div>
-                      {featuredCard.authorClass && (
-                        <p className="text-xs text-white/80 font-medium leading-tight mt-0.5">
-                          {featuredCard.authorClass}
-                        </p>
-                      )}
-                    </div>
+                    <AuthorAvatar src={p.authorAvatar || undefined} name={p.authorName} className="w-7 h-7 rounded-full shrink-0" />
+                    <span className="text-sm font-medium truncate group-hover/author:underline">{p.authorName}</span>
+                  </button>
+                  <div className="hidden md:flex items-center gap-1.5 min-w-0 overflow-hidden">
+                    {p.techStack.slice(0, 2).map((t) => (
+                      <span key={t} className="px-2 py-0.5 rounded-full bg-zinc-100 text-xs text-zinc-600 whitespace-nowrap">{t}</span>
+                    ))}
                   </div>
-
-                  {/* Tanggal Upload (Icon Calendar warna Putih) */}
-                  <div className="flex items-center gap-1.5 text-white font-medium">
-                    <Calendar className="w-4 h-4 text-white" />
-                    <span>{featuredCard.date}</span>
-                  </div>
-
-                </div>
-
-              </div>
-            </div>
-          </div>
-
-          {/* ======================================================== */}
-          {/* RIGHT COLUMN: 2 STACKED CARDS (5 COLS)                   */}
-          {/* ======================================================== */}
-          <div className="lg:col-span-5 flex flex-col gap-5 sm:gap-6">
-            
-            {/* ------------------------------------------------------ */}
-            {/* CARD 2: Top Right (Akademik / PSTS Semester 1)         */}
-            {/* ------------------------------------------------------ */}
-            <div
-              onClick={() => handleCardClick(rightCard1)}
-              className="group relative flex-1 w-full bg-[#11141D] rounded-panel sm:rounded-panel overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[250px] sm:min-h-[265px] flex flex-col justify-end"
-              role="button"
-              tabIndex={0}
-              aria-label={rightCard1.title}
-            >
-              {/* Background Image */}
-              <img
-                src={rightCard1.image}
-                alt={rightCard1.title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-
-              {/* Dark Gradient Overlay */}
-              <div className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-black via-black/85 to-transparent pointer-events-none" />
-
-              {/* Top-Right Action Buttons: Pixel Love Badge & Arrow */}
-              <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex items-center gap-2">
-                <button
-                  onClick={(e) => handleToggleLike(e, rightCard1.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
-                    likedCards[rightCard1.id]
-                      ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
-                      : 'bg-black/50 hover:bg-black/80 text-white border border-white/20'
-                  }`}
-                  title={likedCards[rightCard1.id] ? 'Batal Suka' : 'Sukai Proyek'}
-                >
-                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard1.id] ? 'text-white scale-110' : 'text-brand'}`} />
-                  <span className="font-mono text-xs">{cardLikes[rightCard1.id] ?? rightCard1.projectObj?.likesCount ?? 0}</span>
-                </button>
-
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-brand group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
-                  <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-              </div>
-
-              {/* DYNAMIC CARD CONTENT */}
-              <div className="relative z-10 p-5 sm:p-6 flex flex-col justify-end">
-                
-                {/* 1. BADGE DINAMIS (Hanya badge utama, tanpa badge jurusan/kelas) */}
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="inline-flex items-center px-3 py-0.5 bg-brand text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
-                    {rightCard1.badge}
-                  </span>
-                </div>
-
-                {/* 2. JUDUL DINAMIS */}
-                <h3 className="text-base sm:text-lg lg:text-[19px] font-bold text-white leading-snug tracking-tight mb-1.5 group-hover:text-red-100 transition-colors line-clamp-2">
-                  {rightCard1.title}
-                </h3>
-
-                {/* 3. DESKRIPSI DINAMIS */}
-                <p className="text-zinc-200 text-xs sm:text-sm leading-relaxed line-clamp-1 mb-3.5 font-normal">
-                  {rightCard1.description}
-                </p>
-
-                {/* 4. TANGGAL & 5. NAMA YANG PUNYA UPLOAD PROYEK & KELAS */}
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/20 text-xs">
-                  
-                  {/* Uploader Name + Avatar & Kelas */}
-                  <div 
-                    className="flex items-center gap-2 cursor-pointer group/author"
+                  <button
+                    type="button"
                     onClick={(e) => {
-                      if (rightCard1.authorId && onOpenAuthorProfile) {
-                        e.stopPropagation();
-                        onOpenAuthorProfile(rightCard1.authorId);
-                      }
+                      e.stopPropagation();
+                      onSelectProject?.(p);
                     }}
+                    className="ml-auto shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-700 transition-colors cursor-pointer"
                   >
-                    <AuthorAvatar
-                      src={rightCard1.authorAvatar}
-                      name={rightCard1.authorName}
-                      className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-brand transition-all"
-                    />
-                    <div>
-                      <span className="font-semibold text-white block text-xs leading-tight group-hover/author:text-red-200">
-                        {rightCard1.authorName}
-                      </span>
-                      {rightCard1.authorClass && (
-                        <p className="text-xs text-white/80 font-medium leading-tight mt-0.5">
-                          {rightCard1.authorClass}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Tanggal (Icon Calendar warna Putih) */}
-                  <div className="flex items-center gap-1.5 text-white font-medium shrink-0">
-                    <Calendar className="w-3.5 h-3.5 text-white" />
-                    <span>{rightCard1.date}</span>
-                  </div>
-
+                    Lihat karya
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 </div>
-
               </div>
+
+              {/* Side cards sit dimmed behind the active one */}
+              <div className={`absolute inset-0 rounded-panel bg-zinc-950/35 pointer-events-none transition-opacity duration-500 ${isActive ? 'opacity-0' : 'opacity-100'}`} />
             </div>
-
-            {/* ------------------------------------------------------ */}
-            {/* CARD 3: Bottom Right (Kegiatan / AI Agentic Teacher)   */}
-            {/* ------------------------------------------------------ */}
-            <div
-              onClick={() => handleCardClick(rightCard2)}
-              className="group relative flex-1 w-full bg-[#11141D] rounded-panel sm:rounded-panel overflow-hidden cursor-pointer shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-red-950/40 min-h-[250px] sm:min-h-[265px] flex flex-col justify-end"
-              role="button"
-              tabIndex={0}
-              aria-label={rightCard2.title}
-            >
-              {/* Background Image */}
-              <img
-                src={rightCard2.image}
-                alt={rightCard2.title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-
-              {/* Dark Gradient Overlay */}
-              <div className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-black via-black/85 to-transparent pointer-events-none" />
-
-              {/* Top-Right Action Buttons: Pixel Love Badge & Arrow */}
-              <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex items-center gap-2">
-                <button
-                  onClick={(e) => handleToggleLike(e, rightCard2.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
-                    likedCards[rightCard2.id]
-                      ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
-                      : 'bg-black/50 hover:bg-black/80 text-white border border-white/20'
-                  }`}
-                  title={likedCards[rightCard2.id] ? 'Batal Suka' : 'Sukai Proyek'}
-                >
-                  <PixelHeartIcon className={`w-3.5 h-3.5 ${likedCards[rightCard2.id] ? 'text-white scale-110' : 'text-brand'}`} />
-                  <span className="font-mono text-xs">{cardLikes[rightCard2.id] ?? rightCard2.projectObj?.likesCount ?? 0}</span>
-                </button>
-
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all duration-300 shadow-md group-hover:bg-white group-hover:text-brand group-hover:scale-110 group-hover:border-white group-hover:shadow-xl">
-                  <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-              </div>
-
-              {/* DYNAMIC CARD CONTENT */}
-              <div className="relative z-10 p-5 sm:p-6 flex flex-col justify-end">
-                
-                {/* 1. BADGE DINAMIS (Hanya badge utama, tanpa badge jurusan/kelas) */}
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="inline-flex items-center px-3 py-0.5 bg-brand text-white text-xs font-bold rounded-full tracking-wide shadow-xs uppercase">
-                    {rightCard2.badge}
-                  </span>
-                </div>
-
-                {/* 2. JUDUL DINAMIS */}
-                <h3 className="text-base sm:text-lg lg:text-[19px] font-bold text-white leading-snug tracking-tight mb-1.5 group-hover:text-red-100 transition-colors line-clamp-2">
-                  {rightCard2.title}
-                </h3>
-
-                {/* 3. DESKRIPSI DINAMIS */}
-                <p className="text-zinc-200 text-xs sm:text-sm leading-relaxed line-clamp-1 mb-3.5 font-normal">
-                  {rightCard2.description}
-                </p>
-
-                {/* 4. TANGGAL & 5. NAMA YANG PUNYA UPLOAD PROYEK & KELAS */}
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/20 text-xs">
-                  
-                  {/* Uploader Name + Avatar & Kelas */}
-                  <div 
-                    className="flex items-center gap-2 cursor-pointer group/author"
-                    onClick={(e) => {
-                      if (rightCard2.authorId && onOpenAuthorProfile) {
-                        e.stopPropagation();
-                        onOpenAuthorProfile(rightCard2.authorId);
-                      }
-                    }}
-                  >
-                    <AuthorAvatar
-                      src={rightCard2.authorAvatar}
-                      name={rightCard2.authorName}
-                      className="w-7 h-7 rounded-full object-cover shadow-xs group-hover/author:ring-2 group-hover/author:ring-brand transition-all"
-                    />
-                    <div>
-                      <span className="font-semibold text-white block text-xs leading-tight group-hover/author:text-red-200">
-                        {rightCard2.authorName}
-                      </span>
-                      {rightCard2.authorClass && (
-                        <p className="text-xs text-white/80 font-medium leading-tight mt-0.5">
-                          {rightCard2.authorClass}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Tanggal (Icon Calendar warna Putih) */}
-                  <div className="flex items-center gap-1.5 text-white font-medium shrink-0">
-                    <Calendar className="w-3.5 h-3.5 text-white" />
-                    <span>{rightCard2.date}</span>
-                  </div>
-
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-
-        </div>
+          );
+        })}
+      </div>
 
       </div>
 
-      {/* 5. MODAL DETAIL POPUP */}
-      {selectedModalItem && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-200"
-          onClick={() => setSelectedModalItem(null)}
-        >
-          <div 
-            className="bg-white text-zinc-900 rounded-panel max-w-2xl w-full overflow-hidden shadow-2xl border border-zinc-200 animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
+      {/* Indicators; the active pill fills over AUTOPLAY_MS and advances when it ends */}
+      <div className="relative mt-6 flex items-center justify-center gap-2">
+        {cards.map((p, i) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => go(i)}
+            aria-label={`Tampilkan karya ${i + 1}: ${p.title}`}
+            aria-current={i === active}
+            className={`relative h-1.5 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${i === active ? 'w-12 bg-white/30' : 'w-4 bg-white/40 hover:bg-white/70'}`}
           >
-            {/* Header Image */}
-            <div className="relative h-64 sm:h-72 w-full overflow-hidden bg-zinc-900">
-              <img
-                src={selectedModalItem.image}
-                alt={selectedModalItem.title}
-                className="w-full h-full object-cover"
+            {i === active && (
+              <span
+                key={active}
+                className="absolute inset-0 bg-white origin-left motion-reduce:hidden"
+                style={{ animation: `karya-progress ${AUTOPLAY_MS}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }}
+                onAnimationEnd={() => go(active + 1)}
               />
-              <button
-                onClick={() => setSelectedModalItem(null)}
-                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white hover:bg-black flex items-center justify-center transition-all cursor-pointer shadow-md"
-                aria-label="Tutup"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            )}
+          </button>
+        ))}
+      </div>
 
-            {/* Modal Body */}
-            <div className="p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 bg-brand text-white text-xs font-bold rounded-full uppercase">
-                    {selectedModalItem.badge}
-                  </span>
-                </div>
-
-                <span className="text-xs text-zinc-500 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-                  {selectedModalItem.date}
-                </span>
-              </div>
-
-              <h3 className="text-xl sm:text-2xl font-extrabold text-zinc-950 mb-3 leading-snug">
-                {selectedModalItem.title}
-              </h3>
-
-              {/* Uploader Card inside Modal */}
-              <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-panel border border-zinc-200/80 mb-5">
-                <AuthorAvatar
-                  src={selectedModalItem.authorAvatar}
-                  name={selectedModalItem.authorName}
-                  className="w-10 h-10 rounded-full object-cover border border-zinc-200 shadow-xs"
-                />
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-zinc-900">
-                      {selectedModalItem.authorName}
-                    </span>
-                    <span className="text-xs font-semibold bg-brand-subtle text-brand px-2 py-0.5 rounded-full">
-                      Pengunggah Proyek
-                    </span>
-                  </div>
-                  {selectedModalItem.authorClass && (
-                    <p className="text-xs text-zinc-500 font-medium mt-0.5">
-                      {selectedModalItem.authorClass}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed mb-6">
-                {selectedModalItem.fullContent || selectedModalItem.description}
-              </p>
-
-              {/* Highlights */}
-              {selectedModalItem.highlights && selectedModalItem.highlights.length > 0 && (
-                <div className="bg-brand-subtle border border-brand/20 rounded-panel p-4 sm:p-5 mb-6">
-                  <div className="flex items-center gap-2 mb-2 text-brand font-bold text-sm">
-                    <Sparkles className="w-4 h-4" />
-                    <span>Sorotan Utama</span>
-                  </div>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-zinc-700">
-                    {selectedModalItem.highlights.map((h, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-brand mt-1.5 shrink-0" />
-                        <span>{h}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Footer CTA */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-100">
-                <button
-                  onClick={() => setSelectedModalItem(null)}
-                  className="px-5 py-2.5 rounded-full border border-zinc-200 text-zinc-700 text-sm font-semibold hover:bg-zinc-50 transition-colors cursor-pointer"
-                >
-                  Tutup
-                </button>
-                {onNavigateAllProjects && (
-                  <button
-                    onClick={() => {
-                      setSelectedModalItem(null);
-                      onNavigateAllProjects();
-                    }}
-                    className="px-5 py-2.5 rounded-full bg-brand text-white text-sm font-bold hover:bg-red-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
-                  >
-                    <span>Eksplorasi Semua Proyek</span>
-                    <ArrowUpRight className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+      {onNavigateAllProjects && (
+        <div className="sm:hidden mt-8 flex justify-center">
+          <button type="button" onClick={onNavigateAllProjects} className="inline-flex items-center gap-2 h-11 pl-5 pr-2 rounded-full bg-white text-zinc-900 text-sm font-medium cursor-pointer">
+            Lihat semua
+            <span className="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center"><ArrowUpRight className="w-4 h-4" /></span>
+          </button>
         </div>
       )}
-
     </section>
   );
 };
-
-// Date formatter helper
-function formatDate(dateStr: string): string {
-  if (!dateStr) return 'September 2026';
-  if (dateStr.includes('September') || dateStr.includes('Oktober') || dateStr.includes('Agustus') || dateStr.includes('Juli')) {
-    return dateStr;
-  }
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  } catch {
-    return dateStr;
-  }
-}

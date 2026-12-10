@@ -170,110 +170,70 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
       {/* 4. MAIN CONTENT CONTAINER WITH MATCHING PADDING */}
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-12 sm:pb-16 pt-28 sm:pt-36">
       
-      {/* Section Header: Centered Headline and Description (Matching Student Page) */}
-      <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-        <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-zinc-900 tracking-tight leading-tight">
-          Jelajahi <span className="text-brand">Karya Siswa</span>
-        </h1>
-        <p className="text-sm sm:text-base text-zinc-500 mt-2 sm:mt-2.5 leading-normal">
-          Eksplorasi ragam inovasi, produk perangkat lunak, IoT, dan solusi kreatif siswa.
+      {/* Header (same layout as Direktori Siswa) */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-6 sm:mb-8">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
+            Jelajahi <span className="text-brand">Karya Siswa</span>
+          </h1>
+          <p className="text-sm text-zinc-500 mt-1.5">Karya PjBL siswa yang sudah dinilai guru DTP, dari aplikasi hingga IoT.</p>
+        </div>
+        <p className="text-sm text-zinc-500 tabular-nums">
+          <span className="font-medium text-zinc-900">{filteredProjects.length}</span> karya
         </p>
       </div>
 
-      {/* Search Bar & Filter Terbaru / Terpopuler di Sampingnya (Tepat Di Atas Kategori Button) */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 mb-5 sm:mb-6">
-        {/* Input Pencarian */}
+      {/* Search + sort */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari karya, teknologi, atau siswa..."
-            className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
+            placeholder="Cari karya, teknologi, atau siswa"
+            aria-label="Cari karya"
+            className="w-full h-10 text-sm pl-10 pr-9 bg-white border border-zinc-200 rounded-full focus:outline-none focus:border-zinc-400 text-zinc-900 placeholder-zinc-400"
           />
           {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-1 rounded-full cursor-pointer transition-colors"
-              title="Hapus pencarian"
-            >
+            <button type="button" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian" className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 p-0.5 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
-
-        {/* Tombol Sort: Langsung Button Active Terbaru dan Terpopuler */}
-        <div className="flex items-center shrink-0 w-full sm:w-auto">
-          <div className="w-full sm:w-auto h-11 sm:h-12 p-1 bg-white border border-zinc-200/90 rounded-full shadow-2xs flex items-center gap-1">
+        <div className="h-10 p-1 bg-white border border-zinc-200 rounded-full flex items-center gap-1 shrink-0" role="group" aria-label="Urutkan">
+          {([['terbaru', 'Terbaru', Clock], ['terpopuler', 'Terpopuler', Flame]] as const).map(([key, label, Icon]) => (
             <button
+              key={key}
               type="button"
-              onClick={() => setSortBy('terbaru')}
-              className={`flex-1 sm:flex-initial h-9 sm:h-10 flex items-center justify-center gap-1.5 px-4 sm:px-5 text-xs sm:text-sm font-semibold rounded-full transition-all cursor-pointer ${
-                sortBy === 'terbaru'
-                  ? 'bg-brand text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80'
+              onClick={() => setSortBy(key)}
+              aria-pressed={sortBy === key}
+              className={`flex-1 sm:flex-initial h-8 px-4 inline-flex items-center justify-center gap-1.5 text-sm font-medium rounded-full transition-colors cursor-pointer ${
+                sortBy === key ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
-              <Clock className="w-3.5 h-3.5" />
-              <span>Terbaru</span>
+              <Icon className="w-3.5 h-3.5" />
+              {label}
             </button>
-            <button
-              type="button"
-              onClick={() => setSortBy('terpopuler')}
-              className={`flex-1 sm:flex-initial h-9 sm:h-10 flex items-center justify-center gap-1.5 px-4 sm:px-5 text-xs sm:text-sm font-semibold rounded-full transition-all cursor-pointer ${
-                sortBy === 'terpopuler'
-                  ? 'bg-brand text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80'
-              }`}
-            >
-              <Flame className="w-3.5 h-3.5" />
-              <span>Terpopuler</span>
-            </button>
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* Filter Pills Bar: "Semua" button fixed on the left, other 9 categories horizontally scrollable */}
-      <div className="flex items-center gap-2.5 sm:gap-3 mb-10">
-        {/* Fixed 'Semua' button */}
-        <div className="shrink-0 flex items-center pr-2 sm:pr-3 border-r border-zinc-200">
+      {/* DTP filter */}
+      <div className="flex items-center gap-2 mb-6 sm:mb-8 overflow-x-auto no-scrollbar">
+        {filterPills.map((pill) => (
           <button
+            key={pill}
             type="button"
-            onClick={() => setSelectedFilter('Semua')}
-            className={`px-5 py-2 text-sm font-medium rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-              selectedFilter === 'Semua'
-                ? 'bg-[#22252A] text-white border border-transparent shadow-xs'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:border-zinc-400 hover:bg-zinc-50'
+            onClick={() => setSelectedFilter(pill)}
+            aria-pressed={selectedFilter === pill}
+            className={`h-9 px-4 text-sm font-medium rounded-full whitespace-nowrap transition-colors cursor-pointer ${
+              selectedFilter === pill ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-300'
             }`}
           >
-            Semua
+            {pill}
           </button>
-        </div>
-
-        {/* 9 Scrollable Category Pills */}
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none min-w-0 flex-1">
-          {filterPills
-            .filter((pill) => pill !== 'Semua')
-            .map((pill) => {
-              const isActive = selectedFilter === pill;
-              return (
-                <button
-                  key={pill}
-                  type="button"
-                  onClick={() => setSelectedFilter(pill)}
-                  className={`px-5 py-2 text-sm font-medium rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'bg-[#22252A] text-white border border-transparent shadow-xs'
-                      : 'bg-white text-zinc-700 border border-zinc-300 hover:border-zinc-400 hover:bg-zinc-50'
-                  }`}
-                >
-                  {pill}
-                </button>
-              );
-            })}
-        </div>
+        ))}
       </div>
 
       {/* 3-Column Card Grid */}

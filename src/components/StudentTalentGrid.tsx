@@ -1,17 +1,16 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   ShieldCheck, 
-  ArrowRight,
   ArrowUpRight,
-  User,
   FolderOpen,
   Search,
-  X,
-  Calendar
+  X
 } from 'lucide-react';
 import { UserProfile, Project } from '../types';
 import { useStudents } from '../context/useStudents';
-import { PixelHeartIcon } from './PixelIcons';
+import { PixelEdge } from './PixelEdge';
+import { ProjectCard } from './ProjectCard';
+import { ContributorPodium } from './ContributorPodium';
 
 interface StudentTalentGridProps {
   onOpenCVModal: (user: UserProfile) => void;
@@ -25,22 +24,6 @@ interface StudentTalentGridProps {
   onSelectStudent?: (student: UserProfile) => void;
 }
 
-// Pixel Art SVG Icons for Podium & Contributor Badges
-const PixelCrownIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
-  <svg viewBox="0 0 16 16" fill="currentColor" className={className} shapeRendering="crispEdges">
-    <rect x="2" y="12" width="12" height="2" />
-    <rect x="1" y="10" width="14" height="2" />
-    <rect x="2" y="6" width="2" height="4" />
-    <rect x="2" y="4" width="2" height="2" />
-    <rect x="7" y="4" width="2" height="6" />
-    <rect x="7" y="2" width="2" height="2" />
-    <rect x="12" y="6" width="2" height="4" />
-    <rect x="12" y="4" width="2" height="2" />
-    <rect x="2" y="2" width="2" height="2" fill="#FACC15" />
-    <rect x="7" y="0" width="2" height="2" fill="#E52535" />
-    <rect x="12" y="2" width="2" height="2" fill="#FACC15" />
-  </svg>
-);
 
 const PixelMedalIcon: React.FC<{ 
   className?: string; 
@@ -111,28 +94,6 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
 
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
 
-  // Likes state for Jelajahi Karya Siswa preview cards
-  const [previewLikes, setPreviewLikes] = useState<Record<string, number>>({});
-  const [likedPreviewSet, setLikedPreviewSet] = useState<Set<string>>(new Set());
-
-  const handleTogglePreviewLike = (e: React.MouseEvent, projId: string) => {
-    e.stopPropagation();
-    setPreviewLikes(prev => {
-      const current = prev[projId] ?? 0;
-      const isLiked = likedPreviewSet.has(projId);
-      return { ...prev, [projId]: isLiked ? current - 1 : current + 1 };
-    });
-    setLikedPreviewSet(prev => {
-      const next = new Set(prev);
-      if (next.has(projId)) {
-        next.delete(projId);
-      } else {
-        next.add(projId);
-      }
-      return next;
-    });
-  };
-
   // Latest approved projects for "Jelajahi Karya Siswa" (real data only)
   type PreviewItem = {
     id: string;
@@ -174,27 +135,6 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
   };
 
   // Top 3 contributors by approved projects (authored or team member by uid); none if no data.
-  const topContributors = useMemo(() => {
-    return studentsList
-      .map(student => {
-        const count = projects.filter(p =>
-          p.status === 'approved' &&
-          (p.authorId === student.uid || p.teamMembers?.some(tm => tm.id === student.uid))
-        ).length;
-        return {
-          profile: student,
-          majorBadge: student.major || '',
-          batchBadge: student.batch || '',
-          specialization: student.specialization || '',
-          bio: student.bio || '',
-          imageUrl: student.avatarUrl || undefined,
-          projectsCount: count
-        };
-      })
-      .filter(c => c.projectsCount > 0)
-      .sort((a, b) => b.projectsCount - a.projectsCount)
-      .slice(0, 3);
-  }, [studentsList, projects]);
 
 
   // Filtered students for dedicated directory page (isHomepagePreview === false) based on Jurusan, Angkatan, 9 DTP Categories, & Search
@@ -232,6 +172,21 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
       return matchMajor && matchBatch && matchCategory && matchSearch;
     });
   }, [studentsList, selectedMajor, selectedBatch, selectedDtpCategory, searchQuery]);
+
+  // Approved project count and average grade per student, for the directory cards.
+  const studentStats = useMemo(() => {
+    const m = new Map<string, { count: number; avg: number | null }>();
+    for (const st of studentsList) {
+      const mine = projects.filter(p => p.status === 'approved' && (p.authorId === st.uid || p.teamMembers?.some(tm => tm.id === st.uid)));
+      const scores = mine.map(p => p.assessment?.finalScore).filter((n): n is number => n != null);
+      m.set(st.uid, { count: mine.length, avg: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null });
+    }
+    return m;
+  }, [studentsList, projects]);
+
+  const PAGE_SIZE = 12;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => setVisibleCount(PAGE_SIZE), [selectedMajor, selectedBatch, selectedDtpCategory, searchQuery]);
 
   return (
     <section className="w-full relative bg-white overflow-hidden" id="profil">
@@ -276,12 +231,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
          ========================================================================= */}
       {isHomepagePreview && (
         <div className="w-full overflow-hidden leading-none select-none pointer-events-none -mt-1 relative z-10 mb-8 sm:mb-12">
-          <img 
-            src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-            alt="Telkom Stepped Pixel Graphic Divider" 
-            className="w-full object-cover object-top h-10 sm:h-14 lg:h-16"
-            style={{ transform: 'scaleY(-1)' }}
-          />
+          <PixelEdge className="h-12 sm:h-[60px] lg:h-[72px]" flip />
         </div>
       )}
 
@@ -344,320 +294,20 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
 
             {/* 5 Project Cards Grid + 1 Action Button in 3-column layout */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-              {previewProjects.map((proj) => (
-                <div
-                  key={proj.id}
-                  onClick={() => handleProjectClick(proj)}
-                  className="bg-white rounded-panel overflow-hidden border border-zinc-200/90 hover:border-zinc-300 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between group cursor-pointer"
-                >
-                  {/* Project Thumbnail Image with Top-Right Pixel Love Icon & "Ilustrasi" Badge */}
-                  <div className="relative aspect-[16/10] overflow-hidden bg-zinc-100">
-                    <img
-                      src={proj.thumbnailUrl}
-                      alt={proj.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    
-                    {/* Pixel Love Like Button (Top Right Badge) */}
-                    <button
-                      onClick={(e) => handleTogglePreviewLike(e, proj.id)}
-                      className={`absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-md backdrop-blur-md ${
-                        likedPreviewSet.has(proj.id)
-                          ? 'bg-brand text-white ring-2 ring-white/40 scale-105'
-                          : 'bg-black/60 hover:bg-black/80 text-white hover:text-white border border-white/20'
-                      }`}
-                      title={likedPreviewSet.has(proj.id) ? 'Batal Suka' : 'Sukai Proyek'}
-                    >
-                      <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${likedPreviewSet.has(proj.id) ? 'text-white scale-110' : 'text-brand'}`} />
-                      <span className="font-mono text-xs tracking-tight">
-                        {previewLikes[proj.id] ?? proj.rawProject?.likesCount ?? 0}
-                      </span>
-                    </button>
-
-                    <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-white text-xs font-medium tracking-wide">
-                      Ilustrasi
-                    </span>
-                  </div>
-
-                  {/* Card Content */}
-                  <div className="p-5 flex flex-col flex-1 justify-between">
-                    <div>
-                      {/* Red Badge & Upload Date */}
-                      <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <span className="inline-block bg-brand text-white text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0">
-                          {proj.category}
-                        </span>
-                        <div className="flex items-center gap-1 text-xs text-zinc-400 font-medium shrink-0">
-                          <Calendar className="w-3 h-3 text-zinc-400 shrink-0" />
-                          <span>{proj.rawProject?.createdAt ? (
-                            new Date(proj.rawProject.createdAt).toLocaleDateString('id-ID', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric'
-                            })
-                          ) : '20 Okt 2026'}</span>
-                        </div>
-                      </div>
-
-                      {/* Title */}
-                      <h3 className="font-bold text-base sm:text-lg text-zinc-900 group-hover:text-brand transition-colors leading-snug">
-                        {proj.title}
-                      </h3>
-
-                      {/* Description / Subtitle */}
-                      <p className="text-xs sm:text-sm text-zinc-500 mt-1 line-clamp-1 leading-relaxed">
-                        {proj.tagline}
-                      </p>
-                    </div>
-
-                    {/* Footer: Author Name with User Icon & Red Arrow */}
-                    <div className="mt-4 pt-3 flex items-center justify-between text-xs text-zinc-600">
-                      <div className="flex items-center gap-2 truncate">
-                        <User className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                        <span className="truncate font-medium">{proj.authorName}</span>
-                      </div>
-                      <ArrowRight className="w-4 h-4 text-brand shrink-0 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                </div>
+              {previewProjects.map((proj) => proj.rawProject && (
+                <ProjectCard key={proj.id} project={proj.rawProject} onSelect={() => handleProjectClick(proj)}/>
               ))}
             </div>
           </div>
         )}
 
-        {/* =========================================================================
-            KONTRIBUTOR PROYEK TERPOPULER (HANYA DITAMPILKAN DI HALAMAN BERANDA / HOMEPAGE PREVIEW)
-           ========================================================================= */}
-        {isHomepagePreview && topContributors.length > 0 && (
-          <>
-            <div className="mb-10 sm:mb-12 mt-16 sm:mt-20 flex flex-col md:flex-row md:items-end justify-between gap-6">
-              <div>
-                <h2 className="text-4xl sm:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.12]">
-                  Kontributor <br />
-                  <span className="text-brand">Proyek Terpopuler</span>
-                </h2>
-              </div>
-              <div>
-                <p className="text-sm sm:text-base text-zinc-500 max-w-sm sm:max-w-md text-left md:text-right leading-relaxed">
-                  Apresiasi siswa berprestasi dengan kontribusi karya terbanyak yang aktif membangun solusi teknologi di Stematel.
-                </p>
-              </div>
-            </div>
-
-            {/* PODIUM & CARDS CONTAINER */}
-            <div className="relative mb-0 pb-0">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 items-end max-w-6xl mx-auto">
-                {/* PODIUM #2: KIRI (PUTRI MAHARANI) */}
-                {topContributors[1] && (
-                  <div 
-                    onClick={() => (onSelectStudent ? onSelectStudent(topContributors[1].profile) : onOpenCVModal(topContributors[1].profile))}
-                    className="order-2 md:order-1 flex flex-col group cursor-pointer mb-0"
-                  >
-                    <div className="bg-white rounded-t-2xl sm:rounded-t-3xl border border-b-0 border-zinc-200/90 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-control shadow-2xs">
-                          <PixelCrownIcon className="w-3.5 h-3.5" />
-                          <span>Top 2 Kontributor</span>
-                        </div>
-                        <div className="px-3 py-1.5 text-xs font-semibold text-brand bg-red-50/70 border border-red-200/90 rounded-control">
-                          <span>{topContributors[1].projectsCount} Proyek</span>
-                        </div>
-                      </div>
-
-                      <div className="relative aspect-[16/10] rounded-card sm:rounded-panel overflow-hidden my-4 sm:my-5 bg-zinc-100">
-                        <img
-                          src={topContributors[1].imageUrl}
-                          alt={topContributors[1].profile.displayName}
-                          className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-                        />
-                        <div className="absolute top-2.5 right-2.5 w-3 h-3 bg-[#7E8B9B]" />
-                        <div className="absolute bottom-2.5 left-2.5 w-3 h-3 bg-white" />
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wide">
-                            {topContributors[1].majorBadge}
-                          </span>
-                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-xs">
-                            {topContributors[1].batchBadge}
-                          </span>
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug">
-                          {topContributors[1].profile.displayName}
-                        </h3>
-                        <p className="text-sm font-semibold text-brand mt-1">
-                          {topContributors[1].specialization}
-                        </p>
-                        <p className="text-xs sm:text-sm text-zinc-500 mt-2.5 leading-relaxed min-h-[44px]">
-                          {topContributors[1].bio}
-                        </p>
-                      </div>
-
-                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-zinc-700 group-hover:text-brand transition-colors">
-                        <span>Lihat Profil Siswa</span>
-                        <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                      </div>
-                    </div>
-
-                    <div className="w-full h-24 sm:h-28 bg-brand relative overflow-hidden">
-                      <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                          <pattern id="red-podium-pattern-2" width="56" height="56" patternUnits="userSpaceOnUse">
-                            <line x1="28" y1="0" x2="28" y2="56" stroke="#9E0E1B" strokeWidth="1" strokeDasharray="4 4" />
-                            <line x1="0" y1="28" x2="56" y2="28" stroke="#9E0E1B" strokeWidth="1" strokeDasharray="4 4" />
-                            <path d="M 24 28 L 32 28 M 28 24 L 28 32" stroke="#9E0E1B" strokeWidth="1.2" />
-                          </pattern>
-                        </defs>
-                        <rect width="100%" height="100%" fill="#DE1B26" />
-                        <rect width="100%" height="100%" fill="url(#red-podium-pattern-2)" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-
-                {/* PODIUM #1: TENGAH (FAJAR NUGROHO) */}
-                {topContributors[0] && (
-                  <div 
-                    onClick={() => (onSelectStudent ? onSelectStudent(topContributors[0].profile) : onOpenCVModal(topContributors[0].profile))}
-                    className="order-1 md:order-2 flex flex-col group cursor-pointer mb-0"
-                  >
-                    <div className="bg-white rounded-t-2xl sm:rounded-t-3xl border border-b-0 border-zinc-200/90 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-control shadow-2xs">
-                          <PixelCrownIcon className="w-3.5 h-3.5" />
-                          <span>Top 1 Kontributor</span>
-                        </div>
-                        <div className="px-3 py-1.5 text-xs font-semibold text-brand bg-red-50/70 border border-red-200/90 rounded-control">
-                          <span>{topContributors[0].projectsCount} Proyek</span>
-                        </div>
-                      </div>
-
-                      <div className="relative aspect-[16/10] rounded-card sm:rounded-panel overflow-hidden my-4 sm:my-5 bg-zinc-100">
-                        <img
-                          src={topContributors[0].imageUrl}
-                          alt={topContributors[0].profile.displayName}
-                          className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-                        />
-                        <div className="absolute top-2.5 right-2.5 w-3 h-3 bg-brand" />
-                        <div className="absolute bottom-2.5 left-2.5 w-3 h-3 bg-white" />
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wide">
-                            {topContributors[0].majorBadge}
-                          </span>
-                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-xs">
-                            {topContributors[0].batchBadge}
-                          </span>
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug">
-                          {topContributors[0].profile.displayName}
-                        </h3>
-                        <p className="text-sm font-semibold text-brand mt-1">
-                          {topContributors[0].specialization}
-                        </p>
-                        <p className="text-xs sm:text-sm text-zinc-500 mt-2.5 leading-relaxed min-h-[44px]">
-                          {topContributors[0].bio}
-                        </p>
-                      </div>
-
-                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-brand transition-colors">
-                        <span>Lihat Profil Siswa</span>
-                        <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                      </div>
-                    </div>
-
-                    <div className="w-full h-40 sm:h-44 bg-brand relative overflow-hidden">
-                      <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                          <pattern id="red-podium-pattern-1" width="56" height="56" patternUnits="userSpaceOnUse">
-                            <line x1="28" y1="0" x2="28" y2="56" stroke="#9E0E1B" strokeWidth="1" strokeDasharray="4 4" />
-                            <line x1="0" y1="28" x2="56" y2="28" stroke="#9E0E1B" strokeWidth="1" strokeDasharray="4 4" />
-                            <path d="M 24 28 L 32 28 M 28 24 L 28 32" stroke="#9E0E1B" strokeWidth="1.2" />
-                          </pattern>
-                        </defs>
-                        <rect width="100%" height="100%" fill="#DE1B26" />
-                        <rect width="100%" height="100%" fill="url(#red-podium-pattern-1)" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-
-                {/* PODIUM #3: KANAN (BAGAS WICAKSONO) */}
-                {topContributors[2] && (
-                  <div 
-                    onClick={() => (onSelectStudent ? onSelectStudent(topContributors[2].profile) : onOpenCVModal(topContributors[2].profile))}
-                    className="order-3 md:order-3 flex flex-col group cursor-pointer mb-0"
-                  >
-                    <div className="bg-white rounded-t-2xl sm:rounded-t-3xl border border-b-0 border-zinc-200/90 p-5 sm:p-6 flex flex-col justify-between transition-all duration-300">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand rounded-control shadow-2xs">
-                          <PixelCrownIcon className="w-3.5 h-3.5" />
-                          <span>Top 3 Kontributor</span>
-                        </div>
-                        <div className="px-3 py-1.5 text-xs font-semibold text-brand bg-red-50/70 border border-red-200/90 rounded-control">
-                          <span>{topContributors[2].projectsCount} Proyek</span>
-                        </div>
-                      </div>
-
-                      <div className="relative aspect-[16/10] rounded-card sm:rounded-panel overflow-hidden my-4 sm:my-5 bg-zinc-100">
-                        <img
-                          src={topContributors[2].imageUrl}
-                          alt={topContributors[2].profile.displayName}
-                          className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-                        />
-                        <div className="absolute top-2.5 right-2.5 w-3 h-3 bg-[#D97706]" />
-                        <div className="absolute bottom-2.5 left-2.5 w-3 h-3 bg-white" />
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2.5 py-1 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wide">
-                            {topContributors[2].majorBadge}
-                          </span>
-                          <span className="px-3 py-1 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-xs">
-                            {topContributors[2].batchBadge}
-                          </span>
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug">
-                          {topContributors[2].profile.displayName}
-                        </h3>
-                        <p className="text-sm font-semibold text-brand mt-1">
-                          {topContributors[2].specialization}
-                        </p>
-                        <p className="text-xs sm:text-sm text-zinc-500 mt-2.5 leading-relaxed min-h-[44px]">
-                          {topContributors[2].bio}
-                        </p>
-                      </div>
-
-                      <div className="mt-5 pt-3.5 border-t border-zinc-100 flex items-center justify-between text-sm font-semibold text-zinc-700 group-hover:text-brand transition-colors">
-                        <span>Lihat Profil Siswa</span>
-                        <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                      </div>
-                    </div>
-
-                    <div className="w-full h-14 sm:h-16 bg-brand relative overflow-hidden">
-                      <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                          <pattern id="red-podium-pattern-3" width="56" height="56" patternUnits="userSpaceOnUse">
-                            <line x1="28" y1="0" x2="28" y2="56" stroke="#9E0E1B" strokeWidth="1" strokeDasharray="4 4" />
-                            <line x1="0" y1="28" x2="56" y2="28" stroke="#9E0E1B" strokeWidth="1" strokeDasharray="4 4" />
-                            <path d="M 24 28 L 32 28 M 28 24 L 28 32" stroke="#9E0E1B" strokeWidth="1.2" />
-                          </pattern>
-                        </defs>
-                        <rect width="100%" height="100%" fill="#DE1B26" />
-                        <rect width="100%" height="100%" fill="url(#red-podium-pattern-3)" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="w-full h-3.5 sm:h-4 bg-[#18181b]" />
-            </div>
-          </>
+        {isHomepagePreview && (
+          <ContributorPodium
+            students={studentsList}
+            projects={projects}
+            onOpen={(s) => (onSelectStudent ? onSelectStudent(s) : onOpenCVModal(s))}
+            onSeeAll={onNavigateToFullPage}
+          />
         )}
 
         {/* =========================================================================
@@ -665,163 +315,129 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
            ========================================================================= */}
         {!isHomepagePreview && (
           <div className="mt-2 sm:mt-4">
-            {/* Header Section (Centered Headline without Badge) */}
-            <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-zinc-900 tracking-tight leading-tight">
-                Direktori Talenta <span className="text-brand">SMK Telkom Sidoarjo</span>
-              </h2>
-              <p className="text-sm sm:text-base text-zinc-500 mt-2 sm:mt-2.5 leading-normal">
-                Eksplorasi profil dan Living CV terverifikasi talenta siswa SIJA &amp; TJAT.
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-6 sm:mb-8">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
+                  Direktori <span className="text-brand">Siswa</span>
+                </h2>
+                <p className="text-sm text-zinc-500 mt-1.5">Profil dan CV siswa SIJA &amp; TJAT, lengkap dengan karya yang sudah dinilai guru.</p>
+              </div>
+              <p className="text-sm text-zinc-500 tabular-nums">
+                <span className="font-medium text-zinc-900">{filteredStudents.length}</span> dari {studentsList.length} siswa
               </p>
             </div>
 
-          {/* Top Control Bar: Search Input + Jurusan Dropdown + Angkatan Dropdown */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 mb-5">
-            {/* Input Pencarian (Exact style match with ShowcaseGallery.tsx) */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery?.(e.target.value)}
-                placeholder="Cari nama siswa, keahlian, angkatan, atau NIS..."
-                className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery?.('')}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-1 rounded-full cursor-pointer transition-colors"
-                  title="Hapus pencarian"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+            {/* Search + Jurusan + Angkatan */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery?.(e.target.value)}
+                  placeholder="Cari nama, keahlian, atau NIS"
+                  aria-label="Cari siswa"
+                  className="w-full h-10 text-sm pl-10 pr-9 bg-white border border-zinc-200 rounded-full focus:outline-none focus:border-zinc-400 text-zinc-900 placeholder-zinc-400"
+                />
+                {searchQuery && (
+                  <button type="button" onClick={() => setSearchQuery?.('')} aria-label="Hapus pencarian" className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 p-0.5 cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <select value={selectedMajor} onChange={(e) => setSelectedMajor(e.target.value)} aria-label="Jurusan" className="h-10 px-4 text-sm text-zinc-900 bg-white border border-zinc-200 rounded-full focus:outline-none focus:border-zinc-400 cursor-pointer">
+                  <option value="Semua">Semua jurusan</option>
+                  <option value="SIJA">SIJA</option>
+                  <option value="TJAT">TJAT</option>
+                </select>
+                <select value={selectedBatch} onChange={(e) => setSelectedBatch(e.target.value)} aria-label="Angkatan" className="h-10 px-4 text-sm text-zinc-900 bg-white border border-zinc-200 rounded-full focus:outline-none focus:border-zinc-400 cursor-pointer">
+                  <option value="Semua">Semua angkatan</option>
+                  {batchOptions.map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Dropdown Jurusan & Dropdown Angkatan di Sebelah Kanan */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              {/* Dropdown Jurusan */}
-              <select
-                value={selectedMajor}
-                onChange={(e) => setSelectedMajor(e.target.value)}
-                className="h-11 sm:h-12 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs cursor-pointer transition-all hover:border-zinc-300"
+          {/* DTP filter */}
+          <div className="flex items-center gap-2 mb-6 sm:mb-8 overflow-x-auto no-scrollbar">
+            {dtpFilterPills.map((pill) => (
+              <button
+                key={pill}
+                onClick={() => setSelectedDtpCategory(pill)}
+                aria-pressed={selectedDtpCategory === pill}
+                className={`h-9 px-4 text-sm font-medium rounded-full whitespace-nowrap transition-colors cursor-pointer ${
+                  selectedDtpCategory === pill ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-300'
+                }`}
               >
-                <option value="Semua">Semua Jurusan</option>
-                <option value="SIJA">SIJA</option>
-                <option value="TJAT">TJAT</option>
-              </select>
-
-              {/* Dropdown Angkatan */}
-              <select
-                value={selectedBatch}
-                onChange={(e) => setSelectedBatch(e.target.value)}
-                className="h-11 sm:h-12 px-4 py-2 text-xs sm:text-sm font-semibold text-zinc-700 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 shadow-xs cursor-pointer transition-all hover:border-zinc-300"
-              >
-                <option value="Semua">Semua Angkatan</option>
-                {batchOptions.map((b) => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
-            </div>
+                {pill}
+              </button>
+            ))}
           </div>
 
-          {/* 9 DTP Category Pills Bar (Langsung menyatu dengan background) */}
-          <div className="flex items-center gap-2.5 mb-8 overflow-x-auto pb-2 scrollbar-none">
-            {dtpFilterPills.map((pill) => {
-              const isActive = selectedDtpCategory === pill;
-              return (
-                <button
-                  key={pill}
-                  onClick={() => setSelectedDtpCategory(pill)}
-                  className={`px-5 py-2 text-sm font-medium rounded-full transition-all cursor-pointer whitespace-nowrap shadow-2xs ${
-                    isActive
-                      ? 'bg-[#22252A] text-white border border-transparent'
-                      : 'bg-white text-zinc-700 border border-zinc-200/90 hover:border-zinc-300 hover:bg-zinc-50'
-                  }`}
-                >
-                  {pill}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Grid Direktori Siswa (Compact High-Density Card Design) */}
           {filteredStudents.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-              {filteredStudents.map((student) => {
-                // Real count: approved projects this student authored or is a team member of (by uid).
-                const projectCount = projects.filter(
-                  p => p.status === 'approved' && (p.authorId === student.uid || p.teamMembers?.some(tm => tm.id === student.uid))
-                ).length;
-                const dtpCategory = student.specialization || '';
-                const batchOrClass = student.batch || '';
-
+            <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredStudents.slice(0, visibleCount).map((student) => {
+                const st = studentStats.get(student.uid);
+                const skills = student.skills || [];
                 return (
-                  <div
+                  <article
                     key={student.uid}
                     onClick={() => (onSelectStudent ? onSelectStudent(student) : onOpenCVModal(student))}
-                    className="bg-white rounded-panel border border-zinc-200/90 hover:border-brand/40 shadow-[0_2px_10px_rgba(0,0,0,0.025)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.07)] p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 group cursor-pointer"
+                    className="group bg-white rounded-panel border border-zinc-200 p-5 flex flex-col cursor-pointer transition-[box-shadow,border-color,transform] duration-300 hover:border-zinc-300 hover:shadow-[0_16px_40px_-16px_rgba(16,24,40,0.18)] hover:-translate-y-0.5"
                   >
-                    <div>
-                      {/* Top Header Row: Small Circular Avatar + Name + DTP/Major/Batch badges matching Student Profile Page */}
-                      <div className="flex items-start justify-between gap-3 mb-3">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {/* Circular Avatar with Pixel Accent */}
-                          <div className="relative shrink-0">
-                            <img
-                              src={student.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
-                              alt={student.displayName}
-                              className="w-12 h-12 rounded-full object-cover ring-2 ring-zinc-100 group-hover:ring-brand/30 shadow-2xs transition-all"
-                            />
-                            {/* Signature Telkom Red Pixel Dot Accent */}
-                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-brand rounded-xs border-2 border-white" />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-sm sm:text-base font-bold text-zinc-900 group-hover:text-brand transition-colors leading-snug truncate">
-                              {student.displayName}
-                            </h3>
-                            {/* DTP - Jurusan - Angkatan Badge Row (Matching Student Profile Page) */}
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-700 mt-1">
-                              {dtpCategory && (
-                                <>
-                                  <span className="text-zinc-950 font-bold truncate max-w-[130px] sm:max-w-[160px]">
-                                    {dtpCategory}
-                                  </span>
-                                  <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
-                                </>
-                              )}
-                              {student.major && (
-                                <span className="px-2 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shrink-0 shadow-2xs">
-                                  {student.major}
-                                </span>
-                              )}
-                              {batchOrClass && (
-                                <span className="px-2 py-0.5 text-xs font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80 shrink-0">
-                                  {batchOrClass}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Badge Jumlah Proyek */}
-                        <span className="px-2.5 py-0.5 text-xs font-semibold text-brand bg-red-50/80 border border-red-200/80 rounded-control shrink-0">
-                          {projectCount} Proyek
+                    <div className="flex items-center gap-3">
+                      {student.avatarUrl ? (
+                        <img src={student.avatarUrl} alt="" className="w-12 h-12 rounded-full object-cover bg-zinc-100 shrink-0" />
+                      ) : (
+                        <span className="w-12 h-12 rounded-full bg-brand text-white text-sm font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                          {student.displayName.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
                         </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-base font-semibold text-zinc-900 truncate">{student.displayName}</h3>
+                        <p className="text-xs text-zinc-500 truncate">{[student.major, student.batch].filter(Boolean).join(' · ')}</p>
                       </div>
-
-                      {/* Deskripsi Singkat */}
-                      <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed min-h-[32px] pt-2.5 border-t border-zinc-100/90">
-                        {student.bio || 'Talenta berbakat SMK Telkom Sidoarjo dengan spesialisasi pengembangan produk digital dan solusi teknologi modern.'}
-                      </p>
+                      <span className="w-9 h-9 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
+                        <ArrowUpRight className="w-4 h-4" />
+                      </span>
                     </div>
 
-                  </div>
+                    {student.specialization && (
+                      <span className="mt-4 self-start px-2.5 py-1 rounded-full bg-brand-subtle text-brand text-xs font-medium">{student.specialization}</span>
+                    )}
+                    {student.bio && <p className="mt-3 text-sm text-zinc-500 line-clamp-2">{student.bio}</p>}
+                    {skills.length > 0 && (
+                      <div className="mt-3 flex items-center gap-1.5 overflow-hidden">
+                        {skills.slice(0, 3).map((k) => (
+                          <span key={k} className="px-2 py-0.5 rounded-full border border-zinc-200 text-xs text-zinc-600 whitespace-nowrap">{k}</span>
+                        ))}
+                        {skills.length > 3 && <span className="text-xs text-zinc-400">+{skills.length - 3}</span>}
+                      </div>
+                    )}
+
+                    <div className="mt-auto pt-4">
+                      <div className="pt-3 border-t border-zinc-100 flex items-center gap-4 text-sm tabular-nums">
+                        <span><span className="font-semibold text-zinc-900">{st?.count ?? 0}</span> <span className="text-zinc-500">karya</span></span>
+                        {st?.avg != null && (
+                          <span><span className="font-semibold text-zinc-900">{st.avg}</span> <span className="text-zinc-500">rata-rata nilai</span></span>
+                        )}
+                      </div>
+                    </div>
+                  </article>
                 );
               })}
             </div>
+            {filteredStudents.length > visibleCount && (
+              <div className="mt-8 flex justify-center">
+                <button type="button" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)} className="h-11 px-6 rounded-full bg-white border border-zinc-200 text-sm font-medium text-zinc-900 hover:border-zinc-300 cursor-pointer">
+                  Tampilkan lebih banyak ({filteredStudents.length - visibleCount})
+                </button>
+              </div>
+            )}
+            </>
           ) : (
             <div className="bg-white rounded-panel border border-zinc-200/80 p-12 text-center max-w-md mx-auto shadow-xs">
               <FolderOpen className="w-10 h-10 text-zinc-400 mx-auto mb-3" />

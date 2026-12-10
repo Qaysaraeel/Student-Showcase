@@ -124,19 +124,8 @@ function MainApp() {
     setSelectedProject(null);
     setSelectedStudent(null);
 
-    if (currentTab !== 'beranda' && currentTab !== 'talent-program') {
-      setCurrentTab('talent-program');
-    }
-
-    setTimeout(() => {
-      const cardEl = document.getElementById(`dtp-card-${code.toLowerCase()}`);
-      const sectionEl = document.getElementById('digital-talent');
-      if (cardEl) {
-        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } else if (sectionEl) {
-        sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 120);
+    setCurrentTab('talent-program');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateExplore = (type: 'projects' | 'students') => {
@@ -271,6 +260,7 @@ function MainApp() {
 
             <DigitalTalentProgram
               selectedCategoryCode={selectedDtpCode}
+              onSelectTrack={handleSelectDtpCategory}
               onExploreProjects={() => {
                 setCurrentTab('projects');
                 window.scrollTo({ top: 0, behavior: 'smooth' });

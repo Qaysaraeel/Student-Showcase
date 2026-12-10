@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PrestasiCard } from './PrestasiCard';
 import { 
   ArrowLeft, 
   ArrowUpRight, 
@@ -451,22 +452,6 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           {/* Right Action: Filter Dropdown & "+ Unggah Prestasi" Button */}
           <div className="flex items-center gap-3">
             
-            {/* Add Prestasi Button if on Prestasi Tab */}
-            {activeTab === 'prestasi' && (
-              <button
-                onClick={() => {
-                  if (!currentUser && onOpenAuth) {
-                    onOpenAuth();
-                  } else {
-                    setIsSubmitModalOpen(true);
-                  }
-                }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
-              >
-                <Trophy className="w-4 h-4 text-white" />
-                <span>+ Unggah Prestasi</span>
-              </button>
-            )}
 
             {/* Sort Dropdown */}
             {activeTab === 'projects' && (
@@ -518,74 +503,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         {/* TAB 2: PRESTASI SISWA GRID (Matching exact StudentPrestasiSection Card design) */}
         {activeTab === 'prestasi' && (
           studentPrestasi.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {studentPrestasi.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => onSelectPrestasi && onSelectPrestasi(item)}
-                  className="bg-white rounded-panel sm:rounded-panel p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 sm:gap-5 justify-between items-stretch"
-                >
-                  {/* Left Column: Text Info */}
-                  <div className="flex-1 flex flex-col justify-between py-0.5">
-                    <div>
-                      {/* Top Row: Red Tag Badge & Date */}
-                      <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <span className="bg-brand text-white text-xs sm:text-xs font-bold px-3 py-1 rounded-card uppercase tracking-wide shadow-2xs">
-                          {item.badge}
-                        </span>
-                        <span className="text-zinc-500 text-xs font-medium">
-                          {item.date}
-                        </span>
-                      </div>
-
-                      {/* Middle Title */}
-                      <h3 className="text-zinc-900 font-bold text-base sm:text-lg leading-snug group-hover:text-brand transition-colors line-clamp-2 my-1.5">
-                        {item.title}
-                      </h3>
-
-                      {/* Description */}
-                      <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
-                        {item.description}
-                      </p>
-
-                      {/* Penyelenggara */}
-                      {item.organizer && (
-                        <p className="text-xs text-zinc-400 truncate mt-1.5" title={item.organizer}>
-                          {item.organizer}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Bottom Row: Author Student & Red Arrow Circle */}
-                    <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-100">
-                      <div className="flex items-center gap-1.5 text-zinc-600 hover:text-brand text-xs sm:text-sm font-medium transition-colors cursor-pointer group/author">
-                        <User className="w-4 h-4 text-zinc-400 group-hover/author:text-brand shrink-0" />
-                        <span className="truncate group-hover/author:underline">
-                          {item.authorName || student.displayName} - {item.authorClass || batchDisplay}
-                        </span>
-                      </div>
-                      <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-brand flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Column: Image with Corner Pixel Accent Markers */}
-                  <div className="relative w-full sm:w-[180px] md:w-[200px] lg:w-[220px] h-[160px] sm:h-auto min-h-[150px] rounded-panel sm:rounded-panel overflow-hidden shrink-0 bg-zinc-200">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      loading="lazy"
-                    />
-                    
-                    {/* Top-Right Red Accent Block */}
-                    <div className="w-3.5 h-3.5 bg-brand absolute top-2.5 right-2.5 rounded-xs shadow-xs z-10" />
-
-                    {/* Bottom-Left White Accent Block */}
-                    <div className="w-4 h-4 bg-white absolute bottom-3 left-3 rounded-xs shadow-xs z-10" />
-                  </div>
-                </div>
+                <PrestasiCard key={item.id} item={item} onSelect={(it) => onSelectPrestasi?.(it)} />
               ))}
             </div>
           ) : (

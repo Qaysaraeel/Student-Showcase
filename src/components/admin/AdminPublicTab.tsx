@@ -3,9 +3,9 @@ import { Search, Star, X, Plus } from 'lucide-react';
 import { Project } from '../../types';
 import { DTP_FIELDS } from './AdminControlTab';
 
-// Same rule as the beranda "Karya Pilihan" section (PopularProjectsSection): up to 3 featured
+// Same rule as the beranda "Karya Pilihan" slider (PopularProjectsSection): up to 5 featured
 // approved projects, latest pick first; empty slots are filled with the newest approved projects.
-export const PICK_SLOTS = 3;
+export const PICK_SLOTS = 5;
 
 const byRecent = (key: 'updatedAt' | 'createdAt') => (a: Project, b: Project) => (b[key] || '').localeCompare(a[key] || '');
 
@@ -59,9 +59,9 @@ export const AdminPublicTab: React.FC<AdminPublicTabProps> = ({ projects, onTogg
             {shown.length}/{PICK_SLOTS} dipilih
           </span>
         </div>
-        {approved.length < PICK_SLOTS && (
+        {approved.length < 3 && (
           <p className="mb-4 px-3 py-2 rounded-control bg-warning-subtle text-warning text-xs font-semibold">
-            Bagian ini disembunyikan di beranda sampai ada minimal {PICK_SLOTS} karya terverifikasi.
+            Bagian ini disembunyikan di beranda sampai ada minimal 3 karya terverifikasi.
           </p>
         )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

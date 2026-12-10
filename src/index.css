@@ -180,6 +180,11 @@ html, body, div, span, main, section, article {
   scrollbar-width: none;
 }
 
+@keyframes karya-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @keyframes ticker-scroll {
   0% {
     transform: translateX(0);

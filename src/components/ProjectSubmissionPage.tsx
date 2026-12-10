@@ -61,7 +61,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
   const [showSuccessNotice, setShowSuccessNotice] = useState<boolean>(false);
 
   // 1. Photo Upload (Up to 5 photos)
-  const [photos, setPhotos] = useState<string[]>(project?.thumbnailUrl ? [project.thumbnailUrl] : []);
+  const [photos, setPhotos] = useState<string[]>(project?.thumbnailUrl ? [project.thumbnailUrl, ...(project.galleryUrls || [])].slice(0, 5) : []);
 
   // 2. Project Title & Basic Meta
   const [title, setTitle] = useState(project?.title || '');
@@ -239,6 +239,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
           description,
           category,
           thumbnailUrl: mainThumbnail,
+          galleryUrls: photos.slice(1),
           demoUrl: websiteUrl,
           githubUrl,
           figmaUrl,
@@ -255,6 +256,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
         classGrade,
         academicYear,
         thumbnailUrl: mainThumbnail,
+        galleryUrls: photos.slice(1),
         demoUrl: websiteUrl,
         githubUrl,
         figmaUrl,
