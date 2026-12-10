@@ -29,8 +29,8 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join('');
 
-const selectCls = 'px-3 py-2 bg-white border border-zinc-300 rounded-control text-xs text-zinc-800 focus:outline-none focus:border-zinc-500';
-const iconBtn = 'w-8 h-8 rounded-control flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer';
+const selectCls = 'h-10 px-4 bg-white border border-zinc-200 rounded-full text-sm text-zinc-900 focus:outline-none focus:border-zinc-400 cursor-pointer';
+const iconBtn = 'w-8 h-8 rounded-full flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer';
 
 export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   users,
@@ -100,7 +100,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
     <div className="space-y-4">
       {/* Role tabs + actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-zinc-100 rounded-control">
+        <div className="flex items-center gap-1 p-1 bg-white rounded-full">
           {(
             [
               ['siswa', 'Siswa'],
@@ -111,8 +111,8 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             <button
               key={id}
               onClick={() => switchRole(id)}
-              className={`px-4 py-1.5 rounded-control text-xs font-bold transition-all cursor-pointer ${
-                role === id ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-600 hover:text-zinc-900'
+              className={`px-4 h-9 rounded-full text-sm font-medium transition-colors cursor-pointer ${
+                role === id ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
               }`}
             >
               {label} <span className="text-zinc-400 font-semibold">{counts[id]}</span>
@@ -122,14 +122,14 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={onExport}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded-control text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-10 px-4 bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-900 rounded-full text-sm font-medium cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             Export CSV
           </button>
           <button
             onClick={onAdd}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-control text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-10 px-4 bg-zinc-900 hover:bg-zinc-700 text-white rounded-full text-sm font-medium cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
             Tambah akun
@@ -140,13 +140,13 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau email"
             aria-label="Cari nama atau email"
-            className="w-full pl-8 pr-3 py-2 bg-white border border-zinc-300 rounded-control text-xs text-zinc-900 focus:outline-none focus:border-zinc-500"
+            className="w-full h-10 pl-9 pr-3 bg-white border border-zinc-200 rounded-full text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400"
           />
         </div>
         {role === 'siswa' && (
@@ -177,29 +177,29 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-card border border-zinc-200 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-xs text-zinc-500 uppercase tracking-wider">
+            <thead className="bg-zinc-100/70 text-sm text-zinc-500">
               <tr>
-                <th className="text-left font-semibold px-5 py-2.5">Nama</th>
+                <th className="text-left font-normal px-5 py-2.5">Nama</th>
                 {role === 'siswa' && (
                   <>
-                    <th className="text-left font-semibold px-3 py-2.5">Jurusan</th>
-                    <th className="text-left font-semibold px-3 py-2.5">Angkatan</th>
-                    <th className="text-left font-semibold px-3 py-2.5">DTP</th>
-                    <th className="text-right font-semibold px-3 py-2.5">Karya</th>
-                    <th className="text-right font-semibold px-3 py-2.5">Prestasi</th>
+                    <th className="text-left font-normal px-3 py-2.5">Jurusan</th>
+                    <th className="text-left font-normal px-3 py-2.5">Angkatan</th>
+                    <th className="text-left font-normal px-3 py-2.5">DTP</th>
+                    <th className="text-right font-normal px-3 py-2.5">Karya</th>
+                    <th className="text-right font-normal px-3 py-2.5">Prestasi</th>
                   </>
                 )}
                 {role === 'guru' && (
                   <>
-                    <th className="text-left font-semibold px-3 py-2.5">Bidang tugas</th>
-                    <th className="text-right font-semibold px-3 py-2.5">Antrean</th>
-                    <th className="text-right font-semibold px-3 py-2.5">Selesai</th>
+                    <th className="text-left font-normal px-3 py-2.5">Bidang tugas</th>
+                    <th className="text-right font-normal px-3 py-2.5">Antrean</th>
+                    <th className="text-right font-normal px-3 py-2.5">Selesai</th>
                   </>
                 )}
-                <th className="text-right font-semibold px-5 py-2.5">Aksi</th>
+                <th className="text-right font-normal px-5 py-2.5">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -217,7 +217,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                       {u.avatarUrl ? (
                         <img src={u.avatarUrl} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
                       ) : (
-                        <span className="w-8 h-8 rounded-full bg-zinc-100 text-zinc-600 text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="w-8 h-8 rounded-full bg-zinc-100 text-zinc-600 text-xs font-medium flex items-center justify-center shrink-0">
                           {initials(u.displayName)}
                         </span>
                       )}

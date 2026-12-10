@@ -74,6 +74,7 @@ export interface Project {
   demoUrl?: string;
   githubUrl?: string;
   figmaUrl?: string;
+  extraLinks?: { label: string; url: string }[]; // student-defined links beyond GitHub/Figma/demo
   techStack: string[];
   status: ProjectStatus;
   isFeatured: boolean;
@@ -96,6 +97,42 @@ export interface Project {
   updatedAt: string;
 }
 
+// Self-reported CV entries. Not verified by the school, and the CV marks them that way.
+export interface CvExperience {
+  id: string;
+  title: string; // position, e.g. "Frontend Developer Intern"
+  org: string;
+  type: string; // Magang, Organisasi, Kepanitiaan, Freelance, Relawan
+  start: string; // "YYYY-MM"
+  end: string; // "YYYY-MM", or '' while ongoing
+  description: string;
+}
+
+export interface CvEducation {
+  id: string;
+  school: string;
+  program: string;
+  start: string; // year
+  end: string; // year, or '' while ongoing
+}
+
+// Student-curated CV. Absent fields fall back to "show everything verified".
+export interface CvConfig {
+  id?: string;
+  name?: string; // private label, e.g. "Magang Frontend"
+  role?: string; // role this CV targets; the main CV's role is mirrored to UserProfile.customRole
+  updatedAt?: string;
+  headline?: string; // replaces the profile bio on the CV
+  projectIds?: string[]; // chosen verified projects, in display order
+  prestasiIds?: string[]; // chosen verified achievements, in display order
+  skills?: string[];
+  experiences?: CvExperience[];
+  education?: CvEducation[]; // extra entries; the SMK row always comes from admin data
+  hideEducation?: boolean;
+  hideContact?: boolean;
+  hideExperience?: boolean;
+}
+
 export interface UserProfile {
   uid: string;
   email: string;
@@ -109,11 +146,16 @@ export interface UserProfile {
   bannerUrl?: string;
   bio?: string;
   skills: string[];
+  cvConfig?: CvConfig; // legacy single CV; read once as the first entry of `cvs`
+  cvs?: CvConfig[]; // CV library, max 5
+  mainCvId?: string; // the CV guru/DUDI open from the profile
+  customRole?: string; // student's own title, e.g. "UI/UX Enthusiast"; separate from the admin-set DTP
   specialization?: string; // DTP field (siswa, guru DTP) or KESISWAAN (guru kesiswaan); e.g. "Software Developer", "Cloud Engineer", "Artificial Intellegence"
   batch?: string; // e.g. "Angkatan 6", "Angkatan 8"
   githubUrl?: string;
   linkedinUrl?: string;
   portfolioUrl?: string;
+  instagramUrl?: string;
   projectsCount?: number;
   verifiedBadgesCount?: number;
   mustChangePassword?: boolean; // set by admin import; cleared after the first-login password change

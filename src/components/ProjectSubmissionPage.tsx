@@ -21,13 +21,14 @@ import {
   UserCheck,
   X
 } from 'lucide-react';
-import { Major, ProjectCategory, TeamMember, UserProfile } from '../types';
+import { Major, Project, ProjectCategory, TeamMember, UserProfile } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
 import { useStudents } from '../context/useStudents';
 import { NavPageTab } from './Navbar';
 
 interface ProjectSubmissionPageProps {
+  project?: Project; // edit mode when given
   onBack: () => void;
   onSuccess: () => void;
   onNavigateTab?: (tab: NavPageTab) => void;
@@ -47,46 +48,49 @@ const CATEGORIES_9_DTP: { value: ProjectCategory; label: string; desc: string }[
 ];
 
 export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
+  project,
   onBack,
   onSuccess,
   onNavigateTab,
   embeddedInWorkspace = false
 }) => {
   const { activePersona } = useAuth();
-  const { addProject } = useProjects();
+  const { addProject, updateProject } = useProjects();
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showSuccessNotice, setShowSuccessNotice] = useState<boolean>(false);
 
   // 1. Photo Upload (Up to 5 photos)
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>(project?.thumbnailUrl ? [project.thumbnailUrl] : []);
 
   // 2. Project Title & Basic Meta
-  const [title, setTitle] = useState('');
-  const [tagline, setTagline] = useState('');
+  const [title, setTitle] = useState(project?.title || '');
+  const [tagline] = useState(project?.tagline || '');
   const [major, setMajor] = useState<Major>((activePersona.major as Major) || 'SIJA');
   const [classGrade, setClassGrade] = useState(activePersona.batch || activePersona.classGrade || 'Angkatan 6');
   const [academicYear, setAcademicYear] = useState('2024/2025 Genap');
 
   // 3. Category 9 DTP
-  const [category, setCategory] = useState<ProjectCategory>('Software Developer');
+  const [category, setCategory] = useState<ProjectCategory>(project?.category || 'Software Developer');
 
   // 4. Description
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(project?.description || '');
 
   // 5. Hashtags
   const [hashtagInput, setHashtagInput] = useState('');
-  const [hashtags, setHashtags] = useState<string[]>([]);
+  const [hashtags, setHashtags] = useState<string[]>(project?.techStack?.map((t) => (t.startsWith('#') ? t : '#' + t)) || []);
 
   // 6. External Links
-  const [githubUrl, setGithubUrl] = useState('');
-  const [figmaUrl, setFigmaUrl] = useState('');
-  const [websiteUrl, setWebsiteUrl] = useState('');
-  const [extraLinkUrl, setExtraLinkUrl] = useState('');
-  const [extraLinkLabel, setExtraLinkLabel] = useState('');
+  const [githubUrl, setGithubUrl] = useState(project?.githubUrl || '');
+  const [figmaUrl, setFigmaUrl] = useState(project?.figmaUrl || '');
+  const [websiteUrl, setWebsiteUrl] = useState(project?.demoUrl || '');
+  const [extraLinks, setExtraLinks] = useState<{ label: string; url: string }[]>(project?.extraLinks || []);
+  const setExtraLink = (i: number, patch: Partial<{ label: string; url: string }>) =>
+    setExtraLinks((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const cleanExtraLinks = () => extraLinks.map((l) => ({ label: l.label.trim(), url: l.url.trim() })).filter((l) => l.url);
 
   // 7. Team Members
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(project?.teamMembers?.length ? project.teamMembers : [
     {
       id: activePersona.uid, // team members are keyed by account uid so profiles can count them
       name: activePersona.displayName,
@@ -227,7 +231,22 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
       const mainThumbnail = photos[0] || '';
       const techTags = hashtags.map(h => h.replace(/^#/, ''));
 
-      await addProject({
+      if (project) {
+        await updateProject(project.id, {
+          // Any edit goes back to the teacher, so validated content cannot change silently.
+          status: 'in_review',
+          title,
+          description,
+          category,
+          thumbnailUrl: mainThumbnail,
+          demoUrl: websiteUrl,
+          githubUrl,
+          figmaUrl,
+          extraLinks: cleanExtraLinks(),
+          techStack: techTags,
+          teamMembers
+        });
+      } else await addProject({
         title,
         tagline: tagline || 'Solusi teknologi inovatif karya siswa SMK Telkom Sidoarjo.',
         description: description || 'Dokumentasi komprehensif pengerjaan proyek pembelajaran berbasis proyek (PjBL).',
@@ -236,9 +255,10 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
         classGrade,
         academicYear,
         thumbnailUrl: mainThumbnail,
-        demoUrl: websiteUrl || extraLinkUrl,
+        demoUrl: websiteUrl,
         githubUrl,
         figmaUrl,
+        extraLinks: cleanExtraLinks(),
         techStack: techTags,
         teamMembers,
         authorId: activePersona.uid,
@@ -266,17 +286,19 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
       <div className="max-w-5xl mx-auto">
         
         <PageHeader
-          title="Tambah Proyek"
-          description="Ajukan karya PjBL Anda. Setelah dikirim, guru pembimbing akan memvalidasinya sebelum tampil di profil publik."
+          title={project ? 'Edit proyek' : 'Tambah proyek'}
+          description={project
+            ? 'Perubahan pada karya yang sudah divalidasi akan ditinjau ulang oleh guru.'
+            : 'Ajukan karya PjBL Anda. Guru pembimbing memvalidasinya sebelum tampil di profil publik.'}
           backLabel="Proyek Saya"
           onBack={onBack}
         />
 
         {/* Success Alert Banner */}
         {showSuccessNotice && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-panel text-xs sm:text-sm font-bold text-emerald-800 flex items-center gap-3 animate-in fade-in">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>Proyek berhasil disimpan dan dikirim ke antrean verifikasi Guru Pembimbing DTP!</span>
+          <div className="mb-4 px-4 py-3 bg-zinc-900 rounded-full text-sm font-medium text-white flex items-center gap-2.5 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+            <span>{project ? 'Perubahan proyek tersimpan dan dikirim ulang ke guru.' : 'Proyek terkirim ke antrean penilaian guru DTP.'}</span>
           </div>
         )}
 
@@ -287,12 +309,12 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
           {/* 1. UPLOAD FOTO */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
+              <label className="text-sm text-zinc-700 flex items-center gap-1.5">
                 <ImageIcon className="w-3.5 h-3.5 text-brand" />
                 <span>Upload Foto Proyek *</span>
                 <span className="text-xs font-normal text-zinc-400">(Maksimal 5 Foto)</span>
               </label>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
                 {photos.length}/5 Foto
               </span>
             </div>
@@ -303,7 +325,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                 <div key={idx} className="relative group rounded-card overflow-hidden border border-zinc-200 aspect-video sm:aspect-square bg-zinc-100 shadow-2xs">
                   <img src={url} alt={`Foto Proyek ${idx + 1}`} className="w-full h-full object-cover" />
                   {idx === 0 && (
-                    <span className="absolute top-1.5 left-1.5 bg-brand text-white text-xs font-extrabold px-1.5 py-0.5 rounded shadow">
+                    <span className="absolute top-1.5 left-1.5 bg-brand text-white text-xs font-medium px-1.5 py-0.5 rounded shadow">
                       Sampul
                     </span>
                   )}
@@ -319,9 +341,9 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
               ))}
 
               {photos.length < 5 && (
-                <label className="border-2 border-dashed border-zinc-300 hover:border-brand rounded-card p-3 flex flex-col items-center justify-center text-center bg-zinc-50 hover:bg-red-50/30 transition-colors aspect-video sm:aspect-square cursor-pointer group">
+                <label className="border-2 border-dashed border-zinc-200 hover:border-zinc-400 rounded-card p-3 flex flex-col items-center justify-center text-center bg-zinc-50 hover:bg-red-50/30 transition-colors aspect-video sm:aspect-square cursor-pointer group">
                   <Upload className="w-5 h-5 text-zinc-400 group-hover:text-brand mb-1 transition-colors" />
-                  <span className="text-xs font-bold text-zinc-700 group-hover:text-brand transition-colors">Tambah Foto</span>
+                  <span className="text-xs font-medium text-zinc-700 group-hover:text-brand transition-colors">Tambah Foto</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -386,7 +408,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
 
           </FormSection>
 
-          <FormSection title="Kata kunci & tautan" description="Bantu orang menemukan karya Anda dan melihat hasilnya.">
+          <FormSection title="Kata kunci" description="Bantu orang menemukan karya Anda lewat pencarian.">
           {/* 5. TAGAR */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-zinc-800">
@@ -409,7 +431,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
               <button
                 type="button"
                 onClick={handleAddHashtag}
-                className="h-11 px-4 rounded-card border border-zinc-300 bg-white text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
+                className="h-11 px-4 rounded-card border border-zinc-200 bg-white text-sm font-medium text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
               >
                 Tambah
               </button>
@@ -419,7 +441,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
               {hashtags.map(tag => (
                 <span
                   key={tag}
-                  className="text-xs font-bold px-2.5 py-1 rounded-control bg-white text-brand border border-red-200 flex items-center gap-1.5 shadow-2xs"
+                  className="h-8 pl-3.5 pr-2 text-sm rounded-full bg-zinc-100 text-zinc-800 flex items-center gap-1.5"
                 >
                   <span>{tag}</span>
                   <button
@@ -434,80 +456,64 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
             </div>
           </div>
 
-          {/* 6. TAUTAN EKSTERNAL */}
-          <div className="space-y-3 pt-2">
-            <label className="block text-sm font-medium text-zinc-800">
-              Tautan Eksternal (Opsional)
-            </label>
+          </FormSection>
 
-            <div className="space-y-3">
-              <div>
-                <div className="flex items-center gap-1.5 mb-1 text-xs font-bold text-zinc-700">
-                  <Github className="w-3.5 h-3.5 text-zinc-800" />
-                  <span>GitHub Repository</span>
+          <FormSection title="Tautan eksternal" description="Repositori, prototipe, demo, atau tautan lain yang menunjukkan hasil karya.">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[
+                { id: 'ps-gh', label: 'GitHub', icon: Github, value: githubUrl, set: setGithubUrl, ph: 'https://github.com/...' },
+                { id: 'ps-figma', label: 'Figma', icon: Figma, value: figmaUrl, set: setFigmaUrl, ph: 'https://figma.com/file/...' },
+                { id: 'ps-web', label: 'Website / live demo', icon: Globe, value: websiteUrl, set: setWebsiteUrl, ph: 'https://proyek-saya.com' }
+              ].map((l) => (
+                <div key={l.id}>
+                  <label htmlFor={l.id} className="mb-1.5 flex items-center gap-1.5 text-sm text-zinc-700">
+                    <l.icon className="w-4 h-4" aria-hidden="true" />{l.label}
+                  </label>
+                  <input id={l.id} type="url" value={l.value} onChange={(e) => l.set(e.target.value)} placeholder={l.ph} className={inputClass} />
                 </div>
-                <input
-                  type="url"
-                  value={githubUrl}
-                  onChange={(e) => setGithubUrl(e.target.value)}
-                  placeholder="https://github.com/..."
-                  className={`${inputClass} font-mono`}
-                />
-              </div>
+              ))}
+            </div>
 
-              <div>
-                <div className="flex items-center gap-1.5 mb-1 text-xs font-bold text-zinc-700">
-                  <Figma className="w-3.5 h-3.5 text-purple-600" />
-                  <span>Figma Prototype</span>
-                </div>
-                <input
-                  type="url"
-                  value={figmaUrl}
-                  onChange={(e) => setFigmaUrl(e.target.value)}
-                  placeholder="https://figma.com/file/..."
-                  className={`${inputClass} font-mono`}
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center gap-1.5 mb-1 text-xs font-bold text-zinc-700">
-                  <Globe className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Website / Live Demo</span>
-                </div>
-                <input
-                  type="url"
-                  value={websiteUrl}
-                  onChange={(e) => setWebsiteUrl(e.target.value)}
-                  placeholder="https://proyek-saya.com"
-                  className={`${inputClass} font-mono`}
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center gap-1.5 mb-1 text-xs font-bold text-zinc-700">
-                  <ExternalLink className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Tautan Lainnya</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-2">
+              <p className="flex items-center gap-1.5 text-sm text-zinc-700">
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />Tautan lainnya
+              </p>
+              {extraLinks.map((l, i) => (
+                <div key={i} className="flex items-center gap-2">
                   <input
                     type="text"
-                    value={extraLinkLabel}
-                    onChange={(e) => setExtraLinkLabel(e.target.value)}
-                    placeholder="Label"
-                    className={`${inputClass}`}
+                    value={l.label}
+                    onChange={(e) => setExtraLink(i, { label: e.target.value })}
+                    placeholder="Nama tautan, mis. Video demo"
+                    aria-label={`Nama tautan ${i + 1}`}
+                    className={`${inputClass} sm:max-w-[14rem]`}
                   />
                   <input
                     type="url"
-                    value={extraLinkUrl}
-                    onChange={(e) => setExtraLinkUrl(e.target.value)}
+                    value={l.url}
+                    onChange={(e) => setExtraLink(i, { url: e.target.value })}
                     placeholder="https://..."
-                    className={`${inputClass} font-mono`}
+                    aria-label={`URL tautan ${i + 1}`}
+                    className={`${inputClass} flex-1`}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setExtraLinks((prev) => prev.filter((_, j) => j !== i))}
+                    className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-error cursor-pointer transition-colors"
+                    aria-label={`Hapus tautan ${i + 1}`}
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
                 </div>
-              </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setExtraLinks((prev) => [...prev, { label: '', url: '' }])}
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 hover:bg-zinc-200 text-sm font-medium text-zinc-900 transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />Tambah tautan
+              </button>
             </div>
-          </div>
-
           </FormSection>
 
           <FormSection title="Anggota tim" description="Tambahkan siswa lain yang ikut mengerjakan proyek ini.">
@@ -517,7 +523,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
               <label className="block text-sm font-medium text-zinc-800">
                 Anggota Tim Pengembang
               </label>
-              <span className="text-xs font-semibold text-zinc-500">
+              <span className="text-xs font-medium text-zinc-500">
                 {teamMembers.length} Anggota
               </span>
             </div>
@@ -530,13 +536,13 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                   className="p-3 bg-zinc-50 rounded-card border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-zinc-200 overflow-hidden shrink-0 border border-zinc-300">
+                    <div className="w-9 h-9 rounded-full bg-zinc-200 overflow-hidden shrink-0 border border-zinc-200">
                       <img src={member.avatarUrl} alt={member.name} className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-extrabold text-zinc-900 text-xs sm:text-sm">{member.name}</span>
-                        <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-red-50 text-brand border border-red-200">
+                        <span className="font-medium text-zinc-900 text-xs sm:text-sm">{member.name}</span>
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-white text-zinc-700 border border-zinc-200">
                           {member.role} ({member.contribution})
                         </span>
                       </div>
@@ -547,7 +553,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveTeamMember(member.id)}
-                      className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-control transition-colors cursor-pointer self-end sm:self-center"
+                      className="p-1.5 text-zinc-400 hover:text-error hover:bg-error-subtle rounded-full transition-colors cursor-pointer self-end sm:self-center"
                       title="Hapus Anggota"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -600,7 +606,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                               />
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs font-extrabold text-zinc-900">{student.displayName}</span>
+                                  <span className="text-xs font-medium text-zinc-900">{student.displayName}</span>
                                 </div>
                                 <div className="text-xs text-zinc-500 font-medium flex items-center gap-2 mt-0.5">
                                   <span>Jurusan: {student.major || 'SIJA'}</span>
@@ -611,11 +617,11 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                             </div>
 
                             {isAlreadyInTeam ? (
-                              <span className="text-xs font-bold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded">
+                              <span className="text-xs font-medium text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded">
                                 Sudah di Tim
                               </span>
                             ) : (
-                              <span className="text-xs font-extrabold text-brand bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-control transition-colors">
+                              <span className="text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-700 px-3 py-1 rounded-full transition-colors">
                                 Pilih Siswa
                               </span>
                             )}
@@ -632,7 +638,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
               </div>
             ) : (
               /* Selected Student Profile Card */
-              <div className="p-3.5 bg-red-50/40 border border-red-200/80 rounded-card space-y-3 animate-in fade-in">
+              <div className="p-3.5 bg-zinc-100 rounded-card space-y-3 animate-in fade-in">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <img
@@ -642,17 +648,17 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                     />
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs sm:text-sm font-extrabold text-zinc-900">{selectedStudent.displayName}</span>
-                        <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded flex items-center gap-1">
-                          <UserCheck className="w-3 h-3 text-emerald-600" />
+                        <span className="text-xs sm:text-sm font-medium text-zinc-900">{selectedStudent.displayName}</span>
+                        <span className="text-xs font-medium text-success-text bg-success-subtle px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <UserCheck className="w-3 h-3 text-success" />
                           <span>Terdaftar</span>
                         </span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap mt-1">
-                        <span className="text-xs font-bold text-brand bg-red-100 px-2 py-0.5 rounded">
+                        <span className="text-xs font-medium text-brand bg-red-100 px-2 py-0.5 rounded">
                           Jurusan: {selectedStudent.major || 'SIJA'}
                         </span>
-                        <span className="text-xs font-bold text-zinc-700 bg-zinc-200/80 px-2 py-0.5 rounded">
+                        <span className="text-xs font-medium text-zinc-700 bg-zinc-200/80 px-2 py-0.5 rounded">
                           {selectedStudent.batch || selectedStudent.classGrade || 'Angkatan 6'}
                         </span>
                       </div>
@@ -665,7 +671,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                       setSelectedStudent(null);
                       setIsSearchOpen(true);
                     }}
-                    className="text-xs text-zinc-500 hover:text-zinc-800 font-bold underline cursor-pointer shrink-0"
+                    className="text-xs text-zinc-500 hover:text-zinc-800 font-medium underline cursor-pointer shrink-0"
                   >
                     Batal / Cari Lain
                   </button>
@@ -678,7 +684,7 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
                   <button
                     type="button"
                     onClick={handleAddSelectedStudent}
-                    className="px-4 py-2 text-xs font-extrabold text-white bg-brand hover:bg-brand-hover rounded-card transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-4 py-2 text-xs font-medium text-white bg-brand hover:bg-brand-hover rounded-card transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Tambahkan ke Tim</span>
@@ -691,9 +697,9 @@ export const ProjectSubmissionPage: React.FC<ProjectSubmissionPageProps> = ({
           </FormSection>
 
           <FormActions>
-            <SecondaryButton type="button" onClick={() => onNavigateTab ? onNavigateTab('workspace') : onBack()}>Batal</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => (onNavigateTab && !project ? onNavigateTab('workspace') : onBack())}>Batal</SecondaryButton>
             <PrimaryButton type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Mengirim Data...' : 'Simpan & Ajukan Proyek'}
+              {isSubmitting ? 'Menyimpan...' : project ? 'Simpan & kirim ulang' : 'Simpan & ajukan proyek'}
             </PrimaryButton>
           </FormActions>
         </form>

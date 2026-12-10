@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { PageHeader, FormSection, FormActions, PrimaryButton, SecondaryButton, inputClass, textareaClass } from './FormKit';
+import { useAuth } from '../context/AuthContext';
+import type { UserProfile } from '../types';
+import { useProjects } from '../context/ProjectContext';
+import { DockNav } from './DockNav';
+import { Field, FormSection, FormActions, PrimaryButton, SecondaryButton, inputClass, textareaClass } from './FormKit';
 import { 
   ArrowLeft, 
   User, 
@@ -42,13 +46,65 @@ export interface ProfileData {
   instagramUrl: string;
 }
 
+// Fields the owner may write to users/{uid}; major, batch, specialization and email are admin-managed (firestore.rules).
+export const profileFields = (d: ProfileData) => ({
+  displayName: d.displayName,
+  bio: d.bio,
+  skills: d.skills,
+  avatarUrl: d.avatarUrl,
+  bannerUrl: d.bannerUrl,
+  githubUrl: d.githubUrl,
+  linkedinUrl: d.linkedinUrl,
+  portfolioUrl: d.portfolioUrl,
+  instagramUrl: d.instagramUrl
+});
+
+// Form state from the stored profile; empty strings where nothing is set.
+export const toProfileData = (u: UserProfile): ProfileData => ({
+  displayName: u.displayName,
+  specialization: u.specialization || '',
+  major: u.major || '',
+  batch: u.batch || '',
+  studentId: u.studentId || '',
+  bio: u.bio || '',
+  skills: u.skills || [],
+  avatarUrl: u.avatarUrl || '',
+  bannerUrl: u.bannerUrl || '',
+  email: u.email || '',
+  githubUrl: u.githubUrl || '',
+  linkedinUrl: u.linkedinUrl || '',
+  portfolioUrl: u.portfolioUrl || '',
+  instagramUrl: u.instagramUrl || ''
+});
+
 interface EditProfilePageProps {
   initialData: ProfileData;
   onBack: () => void;
-  onSave: (updatedData: ProfileData) => void;
+  onSave: (updatedData: ProfileData) => Promise<void>;
   showSidebar?: boolean;
   onNavigateHome?: () => void;
 }
+
+// Images live inline in the user doc (Firestore caps a doc at 1MB), so downscale to JPEG first.
+// shortcut: no Firebase Storage in this project; move images there if docs approach the cap.
+const shrinkImage = (file: File, maxW: number) =>
+  new Promise<string>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+
+const btnGrey = 'inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 hover:bg-zinc-200 text-sm font-medium text-zinc-900 transition-colors cursor-pointer';
+const btnLink = 'h-10 px-3 rounded-full text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer';
 
 export const EditProfilePage: React.FC<EditProfilePageProps> = ({
   initialData,
@@ -67,9 +123,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
   const [studentId, setStudentId] = useState(initialData.studentId || '');
   const [bio, setBio] = useState(initialData.bio || '');
   const [skills, setSkills] = useState<string[]>(
-    initialData.skills && initialData.skills.length > 0
-      ? initialData.skills
-      : ['TypeScript', 'React', 'Tailwind CSS', 'Docker', 'PostgreSQL']
+    initialData.skills || []
   );
   const [newSkillInput, setNewSkillInput] = useState('');
   const [email, setEmail] = useState(initialData.email || '');
@@ -78,11 +132,25 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
   const [portfolioUrl, setPortfolioUrl] = useState(initialData.portfolioUrl || '');
   const [instagramUrl, setInstagramUrl] = useState(initialData.instagramUrl || '');
 
+  // Profile completeness: what makes a profile (and its CV) credible to DUDI.
+  const { activePersona } = useAuth();
+  const { projects } = useProjects();
+  const uid = activePersona?.uid;
+  const checklist = [
+    { label: 'Foto profil', done: !!avatarUrl },
+    { label: 'Bio minimal 40 karakter', done: bio.trim().length >= 40 },
+    { label: 'Minimal 3 keahlian', done: skills.length >= 3 },
+    { label: 'Minimal 1 tautan', done: !!(githubUrl || linkedinUrl || portfolioUrl) },
+    { label: '1 karya terverifikasi', done: projects.some((p) => p.status === 'approved' && (p.authorId === uid || p.teamMembers?.some((m) => m.id === uid))) }
+  ];
+  const doneCount = checklist.filter((c) => c.done).length;
+
   // Upload URL toggle visibility
   const [showBannerUrlInput, setShowBannerUrlInput] = useState(false);
   const [showAvatarUrlInput, setShowAvatarUrlInput] = useState(false);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [isSavedFeedback, setIsSavedFeedback] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'error'>('idle');
 
   // File input refs
   const bannerFileInputRef = useRef<HTMLInputElement>(null);
@@ -101,15 +169,11 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
         setTimeout(() => setUploadNotice(null), 3000);
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setBannerUrl(reader.result);
-          setUploadNotice('Gambar banner berhasil dimuat!');
-          setTimeout(() => setUploadNotice(null), 2500);
-        }
-      };
-      reader.readAsDataURL(file);
+      shrinkImage(file, 1600).then((url) => {
+        setBannerUrl(url);
+        setUploadNotice('Gambar banner berhasil dimuat!');
+        setTimeout(() => setUploadNotice(null), 2500);
+      }).catch(() => setUploadNotice('Gambar tidak bisa dibaca. Coba file lain.'));
     }
   };
 
@@ -122,15 +186,11 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
         setTimeout(() => setUploadNotice(null), 3000);
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setAvatarUrl(reader.result);
-          setUploadNotice('Foto profil berhasil dimuat!');
-          setTimeout(() => setUploadNotice(null), 2500);
-        }
-      };
-      reader.readAsDataURL(file);
+      shrinkImage(file, 480).then((url) => {
+        setAvatarUrl(url);
+        setUploadNotice('Foto profil berhasil dimuat!');
+        setTimeout(() => setUploadNotice(null), 2500);
+      }).catch(() => setUploadNotice('Gambar tidak bisa dibaca. Coba file lain.'));
     }
   };
 
@@ -153,13 +213,8 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
     }
   };
 
-  const handleQuickAddSkill = (skill: string) => {
-    if (!skills.includes(skill)) {
-      setSkills(prev => [...prev, skill]);
-    }
-  };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalData: ProfileData = {
       displayName: displayName.trim() || initialData.displayName,
@@ -168,7 +223,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
       batch: batch.trim() || 'Angkatan 6',
       studentId: studentId.trim(),
       bio: bio.trim(),
-      skills: skills.length > 0 ? skills : ['TypeScript', 'React', 'Tailwind CSS'],
+      skills,
       avatarUrl: avatarUrl.trim(),
       bannerUrl: bannerUrl.trim(),
       email: email.trim(),
@@ -178,512 +233,242 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({
       instagramUrl: instagramUrl.trim(),
     };
 
-    onSave(finalData);
-    setIsSavedFeedback(true);
-    setTimeout(() => {
-      setIsSavedFeedback(false);
-      onBack();
-    }, 500);
+    setSaveState('saving');
+    try {
+      await onSave(finalData);
+      setIsSavedFeedback(true);
+      setTimeout(() => {
+        setIsSavedFeedback(false);
+        onBack();
+      }, 500);
+    } catch (err) {
+      console.error('Gagal menyimpan profil:', err);
+      setSaveState('error');
+    }
   };
 
-  const presetAvatars = [
-    { label: 'Siswa 1', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300' },
-    { label: 'Siswa 2', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300' },
-    { label: 'Siswa 3', url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300' },
-    { label: 'Siswa 4', url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300' },
-  ];
 
-  const popularSuggestedSkills = [
-    'React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'Node.js', 
-    'Docker', 'PostgreSQL', 'Figma', 'Python', 'Flutter', 
-    'MikroTik', 'Cisco Packet Tracer', 'Laravel', 'REST API'
-  ];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-zinc-900 font-sans flex flex-col selection:bg-brand selection:text-white relative">
+    <div className="min-h-screen bg-zinc-100 text-zinc-900 font-sans flex flex-col selection:bg-brand selection:text-white relative">
       
       {/* =========================================================================
           [PERMANENT FLOATING VERTICAL ICON DOCK SIDEBAR (Preserved on Edit Profile)]
          ========================================================================= */}
       {showSidebar && (
-        <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-brand border border-brand-pressed rounded-panel flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
-          {/* Top Logo */}
-          <div className="flex flex-col items-center gap-1 group relative">
-            <button
-              type="button"
-              onClick={onBack}
-              className="w-10 h-10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-              title="Kembali ke Profil"
-            >
-              <img
-                src="/assets/aistudio/image_1__Traced__e4108878.png"
-                alt="Logo Telkom Schools"
-                className="w-full h-full object-contain"
-              />
-            </button>
-            <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              SMK Telkom Sidoarjo
-            </div>
-          </div>
-
-          {/* Navigation Icons */}
-          <nav className="flex flex-col items-center gap-3">
-            <div className="relative group flex items-center">
-              <button
-                type="button"
-                onClick={onBack}
-                className="w-[44px] h-[44px] rounded-card flex items-center justify-center transition-all cursor-pointer bg-white shadow-md text-brand scale-105"
-                title="Kembali ke Halaman Profil"
-              >
-                <ArrowLeft className="w-5 h-5 stroke-[2] text-brand" />
-              </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                Kembali ke Profil
-              </div>
-            </div>
-
-            <div className="relative group flex items-center">
-              <button
-                type="button"
-                onClick={() => {
-                  if (onNavigateHome) onNavigateHome();
-                  else onBack();
-                }}
-                className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
-                title="Kembali ke Beranda"
-              >
-                <Globe className="w-5 h-5 stroke-[2]" />
-              </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                Kembali ke Beranda
-              </div>
-            </div>
-          </nav>
-
-          {/* Bottom Logout */}
-          <div className="flex flex-col items-center gap-3">
-            <div className="relative group flex items-center">
-              <button
-                type="button"
-                onClick={onBack}
-                className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
-                title="Batalkan & Kembali"
-              >
-                <LogOut className="w-5 h-5 stroke-[2]" />
-              </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                Batalkan & Kembali
-              </div>
-            </div>
-          </div>
-        </aside>
+        <DockNav
+          onLogo={onBack}
+          items={[{ id: 'profile', label: 'Profil Saya', icon: User, active: true, onClick: onBack }]}
+        />
       )}
 
       {/* =========================================================================
           [MAIN FORM BIASA - TANPA CONTAINER, URUTAN SESUAI PERMINTAAN]
          ========================================================================= */}
-      <main className={`max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 w-full flex-1 ${showSidebar ? 'lg:pl-[112px]' : ''}`}>
+      <main className={`max-w-5xl mx-auto w-full flex-1 ${showSidebar ? 'px-4 sm:px-8 lg:px-10 pt-8 sm:pt-10 pb-24 lg:pb-0 lg:pl-[112px]' : ''}`}>
         
-        <PageHeader
-          title="Sunting Profil"
-          description="Atur tampilan profil publik Anda: foto, bio, keahlian, dan tautan. Profil ini juga dipakai untuk CV."
-          backLabel="Profil Saya"
-          onBack={onBack}
-        />
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-zinc-500">
+          <button type="button" onClick={onBack} className="hover:text-zinc-900 transition-colors cursor-pointer">Profil Saya</button>
+          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
+          <span className="text-zinc-900">Sunting profil</span>
+        </nav>
+        <h1 className="mt-2 text-[28px] lg:text-[34px] font-medium text-zinc-900 tracking-tight leading-tight">Sunting profil</h1>
+        <p className="text-sm text-zinc-600">Profil ini tampil di halaman publik Anda dan dipakai di CV.</p>
+
+        <section className="mt-6 p-5 bg-white rounded-panel" aria-label="Kelengkapan profil">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-base font-medium text-zinc-900">Kelengkapan profil</h2>
+            <span className="text-sm text-zinc-600 tabular-nums"><b className="font-medium text-zinc-900">{doneCount}</b> dari {checklist.length}</span>
+          </div>
+          <div className="mt-3 h-2.5 rounded-full overflow-hidden pixel-track" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={checklist.length}>
+            <div className="h-full bg-brand transition-all" style={{ width: `${(doneCount / checklist.length) * 100}%` }} />
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {checklist.map((c) => (
+              <li key={c.label} className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm ${c.done ? 'bg-success-subtle text-success-text' : 'bg-zinc-100 text-zinc-600'}`}>
+                {c.done ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <span className="w-3.5 h-3.5 rounded-full border-2 border-zinc-300" aria-hidden="true" />}
+                {c.label}
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {uploadNotice && (
-          <div className="mt-4 p-3 rounded-card bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="mt-4 px-4 py-3 rounded-full bg-zinc-900 text-white text-sm font-medium flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
             <span>{uploadNotice}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-2">
-          
-          <FormSection title="Tampilan profil" description="Banner dan foto yang dilihat pengunjung profil Anda.">
-          {/* Banner */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-zinc-800">
-                Banner Profil
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowBannerUrlInput(!showBannerUrlInput)}
-                className="text-xs text-brand hover:underline font-semibold cursor-pointer"
-              >
-                {showBannerUrlInput ? 'Sembunyikan URL' : 'Atau Masukkan URL'}
-              </button>
-            </div>
-
-            {/* Banner Preview & Upload Area */}
-            <div className="relative w-full h-44 sm:h-56 rounded-panel overflow-hidden bg-zinc-100 border border-zinc-300 group">
+        <form onSubmit={handleSubmit} className="mt-4 pb-10">
+          <FormSection title="Banner" description="Gambar lebar di atas profil. Disarankan rasio 3:1, maks 5MB.">
+            <div className="relative w-full h-44 sm:h-52 rounded-card overflow-hidden bg-zinc-100">
               {bannerUrl ? (
-                <img
-                  src={bannerUrl}
-                  alt="Banner Profil"
-                  className="w-full h-full object-cover"
-                />
+                <img src={bannerUrl} alt="Banner profil" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-zinc-100 text-zinc-400 gap-2">
-                  <ImageIcon className="w-8 h-8 text-zinc-300" />
-                  <span className="text-xs font-medium text-zinc-500">Belum ada gambar banner</span>
+                <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-zinc-500">
+                  <ImageIcon className="w-7 h-7 text-zinc-400" aria-hidden="true" />
+                  <span className="text-xs">Belum ada gambar banner</span>
                 </div>
               )}
-
-              {/* Upload Overlay Action Button */}
-              <div className="absolute inset-0 bg-black/40 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              {bannerUrl && (
                 <button
                   type="button"
-                  onClick={() => bannerFileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-white text-zinc-900 rounded-card text-xs font-bold shadow-md hover:bg-zinc-50 cursor-pointer transition-all active:scale-95"
+                  onClick={() => setBannerUrl('')}
+                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-error flex items-center justify-center hover:bg-white cursor-pointer transition-colors"
+                  title="Hapus banner"
+                  aria-label="Hapus banner"
                 >
-                  <Upload className="w-4 h-4 text-brand" />
-                  <span>Upload Gambar Banner</span>
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>
-                {bannerUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setBannerUrl('')}
-                    className="p-2 bg-white text-red-600 rounded-card hover:bg-red-50 shadow-md cursor-pointer transition-all"
-                    title="Hapus Banner"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
+              )}
             </div>
-
-            {/* Hidden Banner File Input */}
-            <input
-              ref={bannerFileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleBannerFileChange}
-              className="hidden"
-            />
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => bannerFileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-card text-xs font-bold cursor-pointer transition-colors border border-zinc-200"
-              >
-                <Upload className="w-3.5 h-3.5 text-brand" />
-                <span>Pilih File Banner dari Perangkat (Maks 5MB)</span>
+            <input ref={bannerFileInputRef} type="file" accept="image/*" onChange={handleBannerFileChange} className="hidden" />
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => bannerFileInputRef.current?.click()} className={btnGrey}>
+                <Upload className="w-4 h-4" aria-hidden="true" />Unggah banner
+              </button>
+              <button type="button" onClick={() => setShowBannerUrlInput(!showBannerUrlInput)} className={btnLink}>
+                {showBannerUrlInput ? 'Sembunyikan URL' : 'Pakai URL gambar'}
               </button>
             </div>
-
-            {/* Optional URL Input */}
             {showBannerUrlInput && (
-              <input
-                type="url"
-                value={bannerUrl}
-                onChange={(e) => setBannerUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/photo-..."
-                className={`${inputClass}`}
-              />
+              <input type="url" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://..." aria-label="URL banner" className={inputClass} />
             )}
-          </div>
+          </FormSection>
 
-          {/* Foto Profil */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-zinc-800">
-                Foto Profil
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowAvatarUrlInput(!showAvatarUrlInput)}
-                className="text-xs text-brand hover:underline font-semibold cursor-pointer"
-              >
-                {showAvatarUrlInput ? 'Sembunyikan URL' : 'Atau Masukkan URL'}
-              </button>
-            </div>
-
-            {/* Avatar Preview & Upload Action */}
+          <FormSection title="Foto profil" description="JPG, PNG, atau WebP. Rasio 1:1, maks 5MB.">
             <div className="flex items-center gap-4">
-              <div className="relative w-24 h-24 rounded-full overflow-hidden bg-zinc-200 border-2 border-zinc-300 shrink-0 group">
-                <img
-                  src={avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}
-                  alt="Avatar"
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative w-20 h-20 rounded-full overflow-hidden bg-zinc-100 shrink-0 group">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Foto profil" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="w-full h-full flex items-center justify-center text-xl font-medium text-zinc-600" aria-hidden="true">
+                    {(displayName || '?').split(' ').slice(0, 2).map((w) => w[0]).join('')}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => avatarFileInputRef.current?.click()}
-                  className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white cursor-pointer"
-                  title="Ganti Foto Profil"
+                  className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
+                  title="Ganti foto profil"
+                  aria-label="Ganti foto profil"
                 >
-                  <Camera className="w-6 h-6 text-white" />
+                  <Camera className="w-5 h-5 text-white" aria-hidden="true" />
                 </button>
               </div>
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => avatarFileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-card text-xs font-bold cursor-pointer transition-colors shadow-2xs"
-                >
-                  <Upload className="w-3.5 h-3.5 text-white" />
-                  <span>Upload Foto Profil Baru</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => avatarFileInputRef.current?.click()} className={btnGrey}>
+                  <Upload className="w-4 h-4" aria-hidden="true" />Unggah foto
                 </button>
-                <p className="text-xs text-zinc-500">
-                  Format JPG, PNG atau WebP (Rasio 1:1, Maks 5MB).
-                </p>
+                <button type="button" onClick={() => setShowAvatarUrlInput(!showAvatarUrlInput)} className={btnLink}>
+                  {showAvatarUrlInput ? 'Sembunyikan URL' : 'Pakai URL gambar'}
+                </button>
               </div>
             </div>
+            <input ref={avatarFileInputRef} type="file" accept="image/*" onChange={handleAvatarFileChange} className="hidden" />
+            {showAvatarUrlInput && (
+              <input type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." aria-label="URL foto profil" className={inputClass} />
+            )}
+          </FormSection>
 
-            {/* Hidden Avatar File Input */}
-            <input
-              ref={avatarFileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleAvatarFileChange}
-              className="hidden"
-            />
-
-            {/* Preset Avatars */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs text-zinc-400 font-semibold">Preset Cepat:</span>
-              {presetAvatars.map((p, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setAvatarUrl(p.url)}
-                  className={`text-xs px-2.5 py-1 rounded-control border font-medium cursor-pointer transition-all ${
-                    avatarUrl === p.url
-                      ? 'border-brand bg-brand-subtle text-brand font-bold'
-                      : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
-                  }`}
-                >
-                  {p.label}
-                </button>
+          <FormSection title="Data siswa" description="Jurusan, angkatan, dan DTP diatur oleh admin sekolah.">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Nama lengkap" htmlFor="ep-name" required>
+                <input id="ep-name" type="text" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Contoh: Muhammad Rizky Pratama" className={inputClass} />
+              </Field>
+              {[
+                { label: 'Email akun', value: email },
+                { label: 'NIS', value: studentId },
+                { label: 'Jurusan · angkatan', value: [major, batch].filter(Boolean).join(' · ') },
+                { label: 'DTP', value: specialization }
+              ].map((f) => (
+                <div key={f.label}>
+                  <p className="mb-1.5 text-sm text-zinc-700">{f.label}</p>
+                  <p className="h-11 px-4 rounded-card bg-zinc-100 text-sm text-zinc-700 flex items-center">
+                    {f.value || '-'}<span className="ml-1.5 text-zinc-500">· diatur admin</span>
+                  </p>
+                </div>
               ))}
             </div>
-
-            {/* Optional Avatar URL Input */}
-            {showAvatarUrlInput && (
-              <input
-                type="url"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/photo-..."
-                className={`${inputClass}`}
-              />
-            )}
-          </div>
-
           </FormSection>
 
-          <FormSection title="Informasi diri" description="Jurusan, angkatan, dan DTP diatur oleh admin sekolah.">
-          {/* Nama Lengkap & Spesialisasi DTP */}
-          <div className="space-y-4">
+          <FormSection title="Bio" description="Minat, pengalaman PjBL, atau bidang yang sedang Anda tekuni.">
             <div>
-              <label className="block text-sm font-medium text-zinc-800 mb-1.5">
-                Nama Lengkap Siswa <span className="text-brand">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Contoh: Muhammad Rizky Pratama"
-                className={`${inputClass}`}
-              />
+              <textarea rows={4} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Ceritakan tentang diri Anda..." aria-label="Bio" className={textareaClass} />
+              <p className="mt-1.5 text-xs text-zinc-500 text-right tabular-nums">{bio.length} karakter</p>
             </div>
-
-          </div>
-
-          {/* Deskripsi */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-medium text-zinc-800">
-                Deskripsi / Bio Ringkas Siswa
-              </label>
-              <span className="text-xs text-zinc-400 font-medium">
-                {bio.length} karakter
-              </span>
-            </div>
-            <textarea
-              rows={4}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Tuliskan deskripsi diri, minat, pengalaman proyek industri (PjBL), atau keahlian yang sedang Anda tekuni..."
-              className={`${textareaClass}`}
-            />
-          </div>
-
           </FormSection>
 
-          <FormSection title="Keahlian" description="Teknologi dan kemampuan yang Anda kuasai.">
-          {/* Keahlian & Tech Stack */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-zinc-800">
-              Keahlian &amp; Tech Stack
-            </label>
-            
-            {/* Input Tambah Keahlian */}
+          <FormSection title="Keahlian" description="Kompetensi yang tampil sebagai tag di profil. Tekan Enter untuk menambah.">
             <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={newSkillInput}
                 onChange={(e) => setNewSkillInput(e.target.value)}
                 onKeyDown={handleKeyDownSkill}
-                placeholder="Ketik keahlian (contoh: TypeScript, Docker) lalu tekan Enter"
+                placeholder="Contoh: React, MikroTik, Figma"
+                aria-label="Keahlian baru"
                 className={`${inputClass} flex-1`}
               />
-              <button
-                type="button"
-                onClick={handleAddSkill}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-card cursor-pointer transition-colors shadow-2xs"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Tambah</span>
+              <button type="button" onClick={handleAddSkill} className={btnGrey}>
+                <Plus className="w-4 h-4" aria-hidden="true" />Tambah
               </button>
             </div>
-
-            {/* List Skill Pills */}
-            <div className="flex flex-wrap gap-2 pt-1">
-              {skills.map((skill, idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 border border-zinc-300 text-zinc-800 rounded-control text-xs font-semibold shadow-2xs"
-                >
-                  <span>{skill}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSkill(skill)}
-                    className="w-4 h-4 rounded-full flex items-center justify-center hover:bg-zinc-300 text-zinc-500 hover:text-zinc-800 cursor-pointer"
-                    title={`Hapus ${skill}`}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            {/* Saran Keahlian */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-xs text-zinc-400 font-semibold">Saran:</span>
-              {popularSuggestedSkills.map((s, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => handleQuickAddSkill(s)}
-                  disabled={skills.includes(s)}
-                  className={`text-xs font-semibold px-2 py-0.5 rounded-control border transition-all cursor-pointer ${
-                    skills.includes(s)
-                      ? 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-default opacity-50'
-                      : 'bg-white hover:bg-brand-subtle text-zinc-600 hover:text-brand border-zinc-200 hover:border-brand-border'
-                  }`}
-                >
-                  + {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
+            {skills.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {skills.map((skill) => (
+                  <span key={skill} className="inline-flex items-center gap-1 h-8 pl-3.5 pr-1.5 rounded-full bg-zinc-100 text-sm text-zinc-800">
+                    {skill}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSkill(skill)}
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 cursor-pointer"
+                      aria-label={`Hapus ${skill}`}
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </FormSection>
 
-          <FormSection title="Kontak & tautan" description="Tautan yang membantu HRD dan guru mengenal karya Anda.">
-          {/* Link External & Kontak Sosial Media */}
-          <div className="space-y-4">
-            <label className="block text-sm font-medium text-zinc-800">
-              Link External &amp; Kontak Sosial Media
-            </label>
-
-            {/* Email */}
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-brand" />
-                <span>Alamat Email</span>
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@smktelkom-sda.sch.id"
-                className={`${inputClass}`}
-              />
+          <FormSection title="Tautan eksternal" description="Profil profesional yang bisa dibuka guru dan DUDI.">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[
+                { id: 'ep-gh', label: 'GitHub', icon: Github, value: githubUrl, set: setGithubUrl, ph: 'https://github.com/username' },
+                { id: 'ep-li', label: 'LinkedIn', icon: Linkedin, value: linkedinUrl, set: setLinkedinUrl, ph: 'https://linkedin.com/in/username' },
+                { id: 'ep-web', label: 'Website portofolio', icon: Globe, value: portfolioUrl, set: setPortfolioUrl, ph: 'https://namaanda.dev' },
+                { id: 'ep-ig', label: 'Instagram', icon: Instagram, value: instagramUrl, set: setInstagramUrl, ph: 'https://instagram.com/username' }
+              ].map((l) => (
+                <div key={l.id}>
+                  <label htmlFor={l.id} className="mb-1.5 flex items-center gap-1.5 text-sm text-zinc-700">
+                    <l.icon className="w-4 h-4" aria-hidden="true" />{l.label}
+                  </label>
+                  <input id={l.id} type="url" value={l.value} onChange={(e) => l.set(e.target.value)} placeholder={l.ph} className={inputClass} />
+                </div>
+              ))}
             </div>
-
-            {/* GitHub */}
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Github className="w-3.5 h-3.5 text-zinc-800" />
-                <span>Tautan Profil GitHub</span>
-              </label>
-              <input
-                type="url"
-                value={githubUrl}
-                onChange={(e) => setGithubUrl(e.target.value)}
-                placeholder="https://github.com/username"
-                className={`${inputClass}`}
-              />
-            </div>
-
-            {/* LinkedIn */}
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Linkedin className="w-3.5 h-3.5 text-blue-600" />
-                <span>Tautan Profil LinkedIn</span>
-              </label>
-              <input
-                type="url"
-                value={linkedinUrl}
-                onChange={(e) => setLinkedinUrl(e.target.value)}
-                placeholder="https://linkedin.com/in/username"
-                className={`${inputClass}`}
-              />
-            </div>
-
-            {/* Website Portfolio */}
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Website Portofolio Mandiri</span>
-              </label>
-              <input
-                type="url"
-                value={portfolioUrl}
-                onChange={(e) => setPortfolioUrl(e.target.value)}
-                placeholder="https://portofolio-kamu.dev"
-                className={`${inputClass}`}
-              />
-            </div>
-
-            {/* Instagram */}
-            <div>
-              <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Instagram className="w-3.5 h-3.5 text-pink-600" />
-                <span>Akun Instagram Siswa</span>
-              </label>
-              <input
-                type="url"
-                value={instagramUrl}
-                onChange={(e) => setInstagramUrl(e.target.value)}
-                placeholder="https://instagram.com/username"
-                className={`${inputClass}`}
-              />
-            </div>
-          </div>
-
           </FormSection>
 
           <FormActions>
+            {saveState === 'error' ? (
+              <span className="mr-auto pl-4 text-sm text-error-text" role="alert">Profil gagal disimpan. Coba lagi.</span>
+            ) : (
+              <span className="mr-auto pl-4 text-sm text-zinc-500 hidden sm:block">Perubahan baru tersimpan setelah Anda menekan Simpan.</span>
+            )}
             <SecondaryButton type="button" onClick={onBack}>Batal</SecondaryButton>
-            <PrimaryButton type="submit">Simpan perubahan</PrimaryButton>
+            <PrimaryButton type="submit" disabled={saveState === 'saving'} icon={<Save className="w-4 h-4" aria-hidden="true" />}>{saveState === 'saving' ? 'Menyimpan...' : 'Simpan perubahan'}</PrimaryButton>
           </FormActions>
         </form>
-
       </main>
 
       {/* TOAST FEEDBACK SUCCESS */}
       {isSavedFeedback && (
-        <div className="fixed top-6 right-6 z-50 bg-emerald-600 text-white px-5 py-3 rounded-panel shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-200">
+        <div className="fixed top-6 right-6 z-50 bg-zinc-900 text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-200">
           <CheckCircle2 className="w-5 h-5 text-white" />
-          <span className="text-xs sm:text-sm font-bold">Profil Berhasil Diperbarui!</span>
+          <span className="text-xs sm:text-sm font-medium">Profil Berhasil Diperbarui!</span>
         </div>
       )}
 

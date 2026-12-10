@@ -374,7 +374,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
   return (
     <>
       {/* Floating Toggle Button */}
-      <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+      <div className="fixed bottom-24 lg:bottom-6 right-6 z-50 flex items-center gap-3">
         <button
           ref={buttonRef}
           onClick={() => setIsOpen(!isOpen)}

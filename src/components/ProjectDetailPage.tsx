@@ -336,19 +336,30 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
           </div>
 
           {/* TAUTAN EKSTERNAL */}
-          {(project.demoUrl || project.githubUrl || project.figmaUrl) && (
-            <div className="pt-1 flex items-center">
-              <a
-                href={project.demoUrl || project.githubUrl || project.figmaUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-card bg-brand hover:bg-brand-hover text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all group"
-              >
-                <span>Kunjungi Tautan Eksternal</span>
-                <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
-            </div>
-          )}
+          {(() => {
+            const links = [
+              { label: 'Website / demo', url: project.demoUrl },
+              { label: 'GitHub', url: project.githubUrl },
+              { label: 'Figma', url: project.figmaUrl },
+              ...(project.extraLinks || []).map((l) => ({ label: l.label || 'Tautan', url: l.url }))
+            ].filter((l) => l.url);
+            return links.length > 0 && (
+              <div className="pt-1 flex flex-wrap items-center gap-2">
+                {links.map((l, i) => (
+                  <a
+                    key={i}
+                    href={l.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-2 h-10 px-4 rounded-full text-sm font-medium transition-colors group ${i === 0 ? 'bg-zinc-900 hover:bg-zinc-700 text-white' : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900'}`}
+                  >
+                    <span>{l.label}</span>
+                    <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            );
+          })()}
 
           {/* ANGGOTA TIM SISWA */}
           {teamStudents.length > 0 && (

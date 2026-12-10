@@ -160,7 +160,7 @@ function MainApp() {
           onOpenSubmitModal={() => handleTabChange('submit-project')}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
-          onOpenCVModal={() => setCvUser(activePersona)}
+          onOpenCVModal={(u?: UserProfile) => setCvUser(u || activePersona)}
           onSelectDtpCategory={handleSelectDtpCategory}
         />
       )}
@@ -175,7 +175,7 @@ function MainApp() {
             onOpenSubmitModal={() => handleTabChange('submit-project')}
             onSelectProject={(proj) => setSelectedProject(proj)}
             onOpenReportCard={(proj) => setReportCardProject(proj)}
-            onOpenCVModal={() => setCvUser(activePersona)}
+            onOpenCVModal={(u?: UserProfile) => setCvUser(u || activePersona)}
             onNavigateTab={handleTabChange}
           />
         ) : currentTab === 'login' ? (
@@ -392,7 +392,7 @@ function MainApp() {
             onOpenSubmitModal={() => handleTabChange('submit-project')}
             onSelectProject={(proj) => setSelectedProject(proj)}
             onOpenReportCard={(proj) => setReportCardProject(proj)}
-            onOpenCVModal={() => setCvUser(activePersona)}
+            onOpenCVModal={(u?: UserProfile) => setCvUser(u || activePersona)}
             onNavigateTab={handleTabChange}
           />
         )}
@@ -438,10 +438,6 @@ function MainApp() {
         onSelectProject={(proj) => {
           setCvUser(null);
           setSelectedProject(proj);
-        }}
-        onSelectPrestasi={(prestasi) => {
-          setCvUser(null);
-          setSelectedPrestasi(prestasi);
         }}
       />
 

@@ -42,19 +42,21 @@ import {
   X,
   UserCircle,
 } from 'lucide-react';
+import { User as DockUser, Folder } from 'lucide-react';
 import { Project, ProjectStatus, UserProfile, TeamMember } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
 import { useAchievements } from '../context/AchievementContext';
 import { ProjectCard } from './ProjectCard';
 import { NavPageTab } from './Navbar';
-import { EditProfileModal, ProfileData } from './EditProfileModal';
-import { EditProfilePage } from './EditProfilePage';
+import { EditProfilePage, ProfileData, profileFields, toProfileData } from './EditProfilePage';
 import { WorkspaceItemList } from './WorkspaceItemList';
+import { DockNav } from './DockNav';
+import { getConsistentTingkatJuaraBadgeStyle } from './teacher/TeacherPrestasiTab';
 import { PageHeader, PrimaryButton, StatusTabs } from './FormKit';
 import { PixelFolderIcon } from './PixelIcons';
 import { ProjectSubmissionPage } from './ProjectSubmissionPage';
-import { EditProjectPage } from './EditProjectPage';
+import { StudentCVBuilder } from './StudentCVBuilder';
 import { SubmitPrestasiPage } from './SubmitPrestasiPage';
 import { PrestasiDetailPage } from './PrestasiDetailPage';
 import { PRESTASI_DATA, PrestasiItem } from './StudentPrestasiSection';
@@ -64,12 +66,12 @@ interface StudentWorkspaceProps {
   onOpenSubmitModal: () => void;
   onSelectProject: (project: Project) => void;
   onOpenReportCard: (project: Project) => void;
-  onOpenCVModal: () => void;
+  onOpenCVModal: (user?: UserProfile) => void; // pass a user to preview unsaved CV choices
   onNavigateTab?: (tab: NavPageTab) => void;
   initialSubView?: 'overview' | 'projects' | 'submit-project' | 'achievements';
 }
 
-export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'profile';
+export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'cv';
 
 // DTP Categories & Mentors Mapping
 export const DTP_CATEGORIES = [
@@ -259,7 +261,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   onNavigateTab,
   initialSubView
 }) => {
-  const { activePersona, signOut } = useAuth();
+  const { activePersona, signOut, saveProfile } = useAuth();
   const { projects, updateProject, deleteProject } = useProjects();
 
   const [activeTab, setActiveTab] = useState<SidebarTab>(
@@ -380,34 +382,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   // Edit Profile Modal State
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
-  const [profileData, setProfileData] = useState<ProfileData>(() => {
-    const saved = localStorage.getItem(`profile_data_${activePersona.uid}`);
-    if (saved) {
-      try { return JSON.parse(saved); } catch {}
-    }
-    return {
-      displayName: activePersona.displayName,
-      specialization: activePersona.specialization || 'Software Developer',
-      major: activePersona.major || 'SIJA',
-      batch: activePersona.batch || activePersona.classGrade || 'Angkatan 6',
-      studentId: activePersona.studentId || '541221045',
-      bio: activePersona.bio || `${activePersona.displayName} adalah siswa SMK Telkom Sidoarjo jurusan ${activePersona.major || 'SIJA'} yang berfokus sebagai ${activePersona.specialization || 'Software Developer'}. Memiliki pengalaman mengerjakan berbagai proyek berbasis industri (PjBL) berstandar tinggi.`,
-      skills: activePersona.skills && activePersona.skills.length > 0 ? activePersona.skills : ['TypeScript', 'React', 'Tailwind CSS', 'PostgreSQL', 'Docker', 'Figma'],
-      avatarUrl: activePersona.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300',
-      bannerUrl: activePersona.bannerUrl || localStorage.getItem(`banner_${activePersona.uid}`) || '',
-      email: activePersona.email || 'student@smktelkom-sda.sch.id',
-      githubUrl: activePersona.githubUrl || 'https://github.com',
-      linkedinUrl: activePersona.linkedinUrl || 'https://linkedin.com',
-      portfolioUrl: activePersona.portfolioUrl || 'https://rizky.dev',
-      instagramUrl: 'https://instagram.com'
-    };
-  });
+  const [profileData, setProfileData] = useState<ProfileData>(() => toProfileData(activePersona));
 
-  const handleSaveWorkspaceProfile = (updated: ProfileData) => {
+  const handleSaveWorkspaceProfile = async (updated: ProfileData) => {
+    await saveProfile(activePersona.uid, profileFields(updated));
     setProfileData(updated);
-    try {
-      localStorage.setItem(`profile_data_${activePersona.uid}`, JSON.stringify(updated));
-    } catch {}
   };
 
   const handleCopyLink = () => {
@@ -795,156 +774,34 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-zinc-900 font-sans flex flex-col select-none relative">
+    <div className="min-h-screen bg-zinc-100 text-zinc-900 font-sans flex flex-col select-none relative">
       
-      {/* =========================================================================
-          [FLOATING VERTICAL ICON DOCK SIDEBAR (Width: 72px, Fixed Left)]
-         ========================================================================= */}
-      <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-brand border border-brand-pressed rounded-panel flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
-        
-        {/* 1. Top: Minimalist White Geometric/Pixel Brand Mark */}
-        <div className="flex flex-col items-center gap-1 group relative">
-          <button
-            onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="w-10 h-10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-            title="Kembali ke Beranda"
-          >
-            <img
-              src="/assets/aistudio/image_1__Traced__e4108878.png"
-              alt="Logo Telkom Schools"
-              className="w-full h-full object-contain"
-            />
-          </button>
-          <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-            SMK Telkom Sidoarjo
-          </div>
-        </div>
-
-        {/* 2. Center Navigation Icons */}
-        <nav className="flex flex-col items-center gap-3">
-          {[
-            { id: 'overview' as SidebarTab, label: 'Profil Saya', icon: UserCircle },
-            { id: 'projects' as SidebarTab, label: 'Proyek Saya', icon: FolderGit2 },
-            { id: 'achievements' as SidebarTab, label: 'Prestasi & Sertifikasi', icon: Trophy }
-          ].map((menu) => {
-            const Icon = menu.icon;
-            const isActive = activeTab === menu.id && !isEditProfileModalOpen && !isSubmitProjectOpen;
-
-            return (
-              <div key={menu.id} className="relative group flex items-center">
-                <button
-                  onClick={() => {
-                    setIsEditProfileModalOpen(false);
-                    setIsSubmitProjectOpen(false);
-                    setActiveTab(menu.id);
-                  }}
-                  className={`w-[44px] h-[44px] rounded-card flex items-center justify-center transition-all cursor-pointer relative ${
-                    isActive
-                      ? 'bg-white shadow-md text-brand scale-105'
-                      : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 stroke-[2] ${isActive ? 'text-brand' : 'text-white'}`} />
-                </button>
-
-                {/* Instant Floating Label Tooltip popping out to the right */}
-                <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                  {menu.label}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Beranda Navigation Button - Positioned right below Prestasi */}
-          <div className="relative group flex items-center">
-            <button
-              onClick={() => {
-                setIsEditProfileModalOpen(false);
-                setIsSubmitProjectOpen(false);
-                if (onNavigateTab) onNavigateTab('beranda');
-              }}
-              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
-            >
-              <Globe className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Kembali ke Beranda
-            </div>
-          </div>
-        </nav>
-
-        {/* 3. Bottom: Logout */}
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative group flex items-center">
-            <button
-              onClick={handleLogout}
-              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
-            >
-              <LogOut className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Keluar / Logout
-            </div>
-          </div>
-        </div>
-
-      </aside>
-
-      {/* Mobile Top Floating Header Bar (< lg screens) */}
-      <div className="lg:hidden bg-brand text-white p-4 sticky top-0 z-30 shadow-md flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 flex items-center justify-center">
-            <img
-              src="/assets/aistudio/image_1__Traced__e4108878.png"
-              alt="Logo Telkom Schools"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
-            <span className="font-extrabold text-sm block leading-none">Portal Siswa</span>
-            <span className="text-xs opacity-80 leading-none">SMK Telkom Sidoarjo</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          {[
-            { id: 'overview' as SidebarTab, icon: UserCircle },
-            { id: 'projects' as SidebarTab, icon: FolderGit2 },
-            { id: 'achievements' as SidebarTab, icon: Trophy }
-          ].map((m) => {
-            const Icon = m.icon;
-            const isActive = activeTab === m.id && !isEditProfileModalOpen && !isSubmitProjectOpen;
-            return (
-              <button
-                key={m.id}
-                onClick={() => {
-                  setIsEditProfileModalOpen(false);
-                  setIsSubmitProjectOpen(false);
-                  setActiveTab(m.id);
-                }}
-                className={`p-2 rounded-control transition-all ${
-                  isActive ? 'bg-white text-brand shadow-xs' : 'text-white/80 hover:bg-white/10'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-              </button>
-            );
-          })}
-
-          <button
-            onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="p-2 rounded-control transition-all text-white/80 hover:bg-white/10"
-            title="Kembali ke Beranda"
-          >
-            <Globe className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <DockNav
+        onLogo={() => onNavigateTab?.('beranda')}
+        onSite={() => onNavigateTab?.('beranda')}
+        items={[
+          { id: 'overview' as SidebarTab, label: 'Profil Saya', icon: DockUser },
+          { id: 'projects' as SidebarTab, label: 'Proyek Saya', icon: Folder },
+          { id: 'achievements' as SidebarTab, label: 'Prestasi & Sertifikasi', icon: Award },
+          { id: 'cv' as SidebarTab, label: 'CV Saya', icon: FileText }
+        ].map((m) => ({
+          ...m,
+          active: activeTab === m.id && !isEditProfileModalOpen && !isSubmitProjectOpen,
+          onClick: () => {
+            setIsEditProfileModalOpen(false);
+            setIsSubmitProjectOpen(false);
+            setActiveTab(m.id);
+          }
+        }))}
+        user={{ name: activePersona.displayName, avatarUrl: activePersona.avatarUrl, subtitle: [activePersona.major, activePersona.batch].filter(Boolean).join(' · ') }}
+        menu={[{ label: 'Sunting profil', icon: Pencil, onClick: () => { setIsSubmitProjectOpen(false); setIsEditProfileModalOpen(true); } }]}
+        onLogout={handleLogout}
+      />
 
       {/* =========================================================================
           [MAIN CONTENT CANVAS (padding-left: 112px for Floating Red Dock)]
          ========================================================================= */}
-      <main className="flex-1 lg:pl-[112px] p-4 sm:p-8 lg:p-10 max-w-7xl mx-auto w-full">
+      <main className="flex-1 lg:pl-[112px] p-4 sm:p-8 lg:p-10 pb-28 lg:pb-10 max-w-7xl mx-auto w-full">
         {isEditProfileModalOpen ? (
           <div className="space-y-6 animate-in fade-in duration-200">
             <EditProfilePage
@@ -954,11 +811,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 setIsEditProfileModalOpen(false);
                 window.scrollTo({ top: 0, behavior: 'instant' });
               }}
-              onSave={(updated) => {
-                handleSaveWorkspaceProfile(updated);
-                setIsEditProfileModalOpen(false);
-                window.scrollTo({ top: 0, behavior: 'instant' });
-              }}
+              onSave={handleSaveWorkspaceProfile}
               onNavigateHome={() => {
                 setIsEditProfileModalOpen(false);
                 if (onNavigateTab) onNavigateTab('beranda');
@@ -991,7 +844,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           </div>
         ) : editingProject ? (
           <div className="space-y-6 animate-in fade-in duration-200">
-            <EditProjectPage
+            <ProjectSubmissionPage
               project={editingProject}
               embeddedInWorkspace={true}
               onBack={() => {
@@ -1074,7 +927,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </button>
 
                   <button
-                    onClick={onOpenCVModal}
+                    onClick={() => onOpenCVModal()}
                     className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 bg-zinc-900 hover:bg-black text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md cursor-pointer active:scale-95 group shrink-0"
                   >
                     <FileText className="w-4 h-4 text-zinc-300 group-hover:text-white transition-colors" />
@@ -1094,7 +947,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </h1>
 
                     <p className="text-sm sm:text-base font-semibold text-zinc-700 flex flex-wrap items-center gap-2 sm:gap-2.5">
-                      <span className="text-zinc-950 font-bold">{profileData.specialization}</span>
+                      {activePersona.customRole && (
+                        <>
+                          <span className="text-zinc-950 font-bold">{activePersona.customRole}</span>
+                          <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
+                        </>
+                      )}
+                      <span className={activePersona.customRole ? 'text-zinc-600 font-medium' : 'text-zinc-950 font-bold'}>{profileData.specialization}</span>
                       <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
                       <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shadow-2xs">
                         {profileData.major}
@@ -1112,11 +971,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
 
                     {/* Skill Badges */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       {profileData.skills.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-0.5 bg-zinc-100 hover:bg-brand-subtle hover:text-brand text-zinc-700 text-xs font-semibold rounded-control border border-zinc-200/80 transition-colors"
+                          className="px-3.5 py-1.5 bg-white hover:bg-brand-subtle hover:text-brand text-zinc-700 text-sm font-medium rounded-full border border-zinc-200 transition-colors"
                         >
                           {skill}
                         </span>
@@ -1390,7 +1249,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <PageHeader
               title="Proyek Saya"
               description="Kelola karya PjBL Anda. Karya tampil di profil publik setelah divalidasi guru."
-              action={<PrimaryButton onClick={() => setIsSubmitProjectOpen(true)} icon={<Plus className="w-4 h-4" aria-hidden="true" />}>Tambah Proyek</PrimaryButton>}
             />
 
             <StatusTabs
@@ -1405,8 +1263,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             />
 
             {/* Compact rows: karya, status (+ catatan revisi), tanggal, menu aksi */}
-            {filteredProjects.length > 0 ? (
-              <WorkspaceItemList
+            <WorkspaceItemList
+                addCard={{ label: 'Tambah proyek', hint: 'Kirim karya PjBL untuk dinilai guru DTP.', onClick: () => setIsSubmitProjectOpen(true) }}
                 items={filteredProjects.map((project) => ({
                   id: project.id,
                   title: project.title,
@@ -1415,6 +1273,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   status: project.status === 'draft' ? 'in_review' : project.status,
                   revisionNotes: project.revisionNotes,
                   date: project.updatedAt || project.createdAt,
+                  score: project.status === 'approved' ? project.assessment?.finalScore : undefined,
                   onOpen: () => onSelectProject(project),
                   actions: [
                     { label: 'Lihat detail', onClick: () => onSelectProject(project) },
@@ -1426,17 +1285,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   ]
                 }))}
               />
-            ) : (
-              <div className="py-14 flex flex-col items-center text-center bg-white rounded-panel border border-zinc-200">
-                <div className="w-14 h-14 rounded-panel bg-red-50 flex items-center justify-center mb-4">
-                  <PixelFolderIcon className="w-7 h-7 text-brand" />
-                </div>
-                <p className="text-sm font-semibold text-zinc-900">Belum ada proyek pada status ini.</p>
-              </div>
-            )}
 
           </div>
         )}
+
+        {activeTab === 'cv' && <StudentCVBuilder user={activePersona} onPreview={(u) => onOpenCVModal(u)} />}
 
         {/* TAB 3: PRESTASI & SERTIFIKASI (MANAGE ACHIEVEMENTS - Table Dashboard View) */}
         {activeTab === 'achievements' && (
@@ -1445,20 +1298,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <PageHeader
               title="Prestasi & Sertifikasi"
               description="Catat lomba, penghargaan, dan sertifikasi beserta buktinya untuk divalidasi guru kesiswaan."
-              action={<PrimaryButton onClick={handleOpenAddAchievement} icon={<Plus className="w-4 h-4" aria-hidden="true" />}>Tambah Prestasi</PrimaryButton>}
             />
 
             {/* Alert Notifikasi Penghapusan / Sukses */}
             {deleteNotice && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-panel text-xs font-bold text-emerald-800 flex items-center justify-between animate-in fade-in">
+              <div className="px-4 py-3 bg-zinc-900 rounded-full text-sm font-medium text-white flex items-center justify-between animate-in fade-in">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
                   <span>{deleteNotice}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDeleteNotice(null)}
-                  className="text-emerald-700 hover:text-emerald-900 text-xs cursor-pointer p-1"
+                  className="text-white/70 hover:text-white text-xs cursor-pointer p-1" aria-label="Tutup"
                 >
                   ✕
                 </button>
@@ -1477,12 +1329,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             />
 
             {/* Compact rows: prestasi, status (+ catatan revisi), tanggal, menu aksi */}
-            {filteredPrestasi.length > 0 ? (
-              <WorkspaceItemList
+            <WorkspaceItemList
+                addCard={{ label: 'Tambah prestasi', hint: 'Unggah sertifikat untuk divalidasi guru Kesiswaan.', onClick: handleOpenAddAchievement }}
                 items={filteredPrestasi.map((ach) => ({
                   id: ach.id,
                   title: ach.title,
-                  subtitle: [normalizeTingkatJuara(ach.level || ach.badge), ach.organizer].filter(Boolean).join(' • '),
+                  subtitle: ach.organizer,
+                  tag: (() => { const t = normalizeTingkatJuara(ach.level || ach.badge); return { label: t, className: getConsistentTingkatJuaraBadgeStyle(t) }; })(),
+                  missingThumb: 'Belum ada sertifikat',
                   thumbnailUrl: ach.certImageUrl || (ach.certUrl?.startsWith('http') ? ach.certUrl : undefined),
                   status: (ach.status || 'in_review') as 'approved' | 'in_review' | 'needs_revision',
                   revisionNotes: ach.revisionNotes,
@@ -1495,14 +1349,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   ]
                 }))}
               />
-            ) : (
-              <div className="py-14 flex flex-col items-center text-center bg-white rounded-panel border border-zinc-200">
-                <div className="w-14 h-14 rounded-panel bg-red-50 flex items-center justify-center mb-4">
-                  <PixelFolderIcon className="w-7 h-7 text-brand" />
-                </div>
-                <p className="text-sm font-semibold text-zinc-900">Belum ada prestasi pada status ini.</p>
-              </div>
-            )}
 
           </div>
         )}
@@ -1511,166 +1357,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
 
 
-        {/* TAB 5: PROFIL & CV MANAGER */}
-        {activeTab === 'profile' && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            
-            <div className="pb-4 border-b-2 border-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-black text-zinc-900">
-                  Kelola Profil & Living CV
-                </h1>
-                <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-                  Perbarui identitas, bio singkat, tautan portofolio, dan visibilitas publik DUDI.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditProfileModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-card shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
-              >
-                <Pencil className="w-4 h-4 text-white" />
-                <span>Buka Form Edit Profil Penuh (1 Full Page)</span>
-              </button>
-            </div>
-
-            {isSavedNotice && (
-              <div className="p-4 bg-emerald-50 border-2 border-emerald-500 rounded-panel text-xs font-bold text-emerald-800 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Perubahan profil berhasil disimpan dan diperbarui!</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveProfile} className="bg-white rounded-panel border-2 border-zinc-900 p-6 sm:p-8 shadow-[4px_4px_0px_#101828] space-y-6">
-              
-              <div className="flex items-center gap-4 pb-6 border-b border-zinc-200">
-                <img
-                  src={activePersona.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
-                  alt={activePersona.displayName}
-                  className="w-20 h-20 rounded-panel object-cover border-2 border-zinc-900 shrink-0 shadow-[2px_2px_0px_#101828]"
-                />
-                <div>
-                  <h3 className="font-extrabold text-lg text-zinc-900">
-                    {activePersona.displayName}
-                  </h3>
-                  <p className="text-xs font-mono text-zinc-500 mt-0.5">
-                    {[activePersona.major, activePersona.batch].filter(Boolean).join(' • ')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onOpenCVModal}
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
-                  >
-                    <span>Generate / Download Living CV PDF</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Bio Field */}
-              <div>
-                <label className="block text-xs font-bold text-zinc-800 mb-1.5">
-                  Bio Singkat / Ringkasan Diri (Menampilkan Keahlian DTP)
-                </label>
-                <textarea
-                  rows={3}
-                  value={profileBio}
-                  onChange={(e) => setProfileBio(e.target.value)}
-                  className="w-full p-3 bg-zinc-50 border border-zinc-300 focus:border-brand rounded-card text-xs text-zinc-900 focus:outline-none"
-                />
-              </div>
-
-              {/* DTP Primary Category */}
-              <div>
-                <label className="block text-xs font-bold text-zinc-800 mb-1.5">
-                  Peminatan Utama Program Digital Talent (DTP)
-                </label>
-                <select
-                  value={profileDtp}
-                  onChange={(e) => setProfileDtp(e.target.value)}
-                  className="w-full h-11 px-3 bg-zinc-50 border border-zinc-300 focus:border-brand rounded-card text-xs text-zinc-900 focus:outline-none"
-                >
-                  {DTP_CATEGORIES.map((dtp) => (
-                    <option key={dtp.code} value={dtp.name}>
-                      {dtp.name} ({dtp.code}) — Mentor: {dtp.mentor}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Social / Portfolio Links */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-800 mb-1 flex items-center gap-1.5">
-                    <Github className="w-3.5 h-3.5 text-zinc-700" />
-                    <span>GitHub URL</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={profileGithub}
-                    onChange={(e) => setProfileGithub(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-card text-xs text-zinc-900 focus:outline-none focus:border-brand"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-zinc-800 mb-1 flex items-center gap-1.5">
-                    <Linkedin className="w-3.5 h-3.5 text-blue-600" />
-                    <span>LinkedIn URL</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={profileLinkedin}
-                    onChange={(e) => setProfileLinkedin(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-card text-xs text-zinc-900 focus:outline-none focus:border-brand"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-zinc-800 mb-1 flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Website Portofolio</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={profilePortfolio}
-                    onChange={(e) => setProfilePortfolio(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-card text-xs text-zinc-900 focus:outline-none focus:border-brand"
-                  />
-                </div>
-              </div>
-
-              {/* Public Portfolio Visibility Toggle */}
-              <div className="p-4 bg-zinc-50 rounded-panel border border-zinc-200 flex items-center justify-between">
-                <div>
-                  <span className="block text-xs font-bold text-zinc-900">
-                    Visibilitas Portofolio Publik (DUDI & Industri)
-                  </span>
-                  <span className="block text-xs text-zinc-500 mt-0.5">
-                    Izinkan industri/perusahaan mitra melihat profil dan karya PjBL Anda di Galeri Publik.
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={isPublicVisible}
-                  onChange={(e) => setIsPublicVisible(e.target.checked)}
-                  className="w-5 h-5 accent-brand cursor-pointer"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  className="px-6 py-3 rounded-card border-2 border-zinc-900 bg-brand hover:bg-brand-hover text-white text-xs font-extrabold shadow-[3px_3px_0px_#101828] cursor-pointer active:translate-x-0.5 transition-all"
-                >
-                  Simpan Perubahan Profil
-                </button>
-              </div>
-
-            </form>
-
-          </div>
-        )}
           </>
         )}
 

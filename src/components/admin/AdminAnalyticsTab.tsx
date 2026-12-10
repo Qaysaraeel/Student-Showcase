@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, Res
 import type { Major, Project, RubricCriteria, UserProfile } from '../../types';
 import { KESISWAAN } from '../../types';
 import type { UnifiedAchievement } from '../../context/AchievementContext';
+import { Award, Clock, Download, FolderGit2, GraduationCap, SlidersHorizontal, Trophy, Users } from 'lucide-react';
 import { normalizeTingkatJuara, TINGKAT_JUARA_LEVELS } from '../StudentWorkspace';
 import { axis, C, Card, LegendRow, one, reduceMotion, Tip } from '../TeacherAnalyticsTab';
 import { DTP_CODE, DTP_FIELDS } from './AdminControlTab';
@@ -43,22 +44,22 @@ const score = (p: Project) => p.assessment?.finalScore;
 const gradeDays = (p: Project) =>
   p.assessment?.gradedAt && p.createdAt ? Math.max(0, (new Date(p.assessment.gradedAt).getTime() - new Date(p.createdAt).getTime()) / DAY) : null;
 
-const selectCls = 'px-3 py-2 bg-white border border-zinc-300 rounded-control text-xs text-zinc-800 focus:outline-none focus:border-zinc-500';
+const selectCls = 'h-10 px-4 bg-white border border-zinc-200 rounded-full text-sm text-zinc-900 focus:outline-none focus:border-zinc-400 cursor-pointer';
 const vertical = { layout: 'vertical' as const, margin: { left: 8, right: 24 }, barCategoryGap: '22%' };
 
-type Props = { users: UserProfile[]; projects: Project[]; achievements: UnifiedAchievement[] };
+type Props = { users: UserProfile[]; projects: Project[]; achievements: UnifiedAchievement[]; onBackup: () => void };
 
 const Section: React.FC<{ title: string; note?: string; children: React.ReactNode }> = ({ title, note, children }) => (
   <section className="space-y-3">
-    <div>
-      <h2 className="text-base font-bold text-zinc-900">{title}</h2>
-      {note && <p className="text-xs text-zinc-500 mt-0.5">{note}</p>}
+    <div className="flex items-baseline gap-3 px-1">
+      <h2 className="text-xl font-medium text-zinc-900 tracking-tight">{title}</h2>
+      {note && <p className="text-sm text-zinc-500">{note}</p>}
     </div>
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">{children}</div>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">{children}</div>
   </section>
 );
 
-const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) => {
+const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements, onBackup }) => {
   const [year, setYear] = useState('all');
   const [major, setMajor] = useState<'all' | Major>('all');
   const [batch, setBatch] = useState('all');
@@ -186,11 +187,11 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
   }, [users, students, projects, achievements, year, major, batch, batches]);
 
   const stats = [
-    { label: 'Karya dikirim', value: String(d.fProjects.length), note: `${d.approved.length} terverifikasi` },
-    { label: 'Rata-rata nilai', value: one(mean(d.scores)), note: `${d.scores.filter((s) => s < KKM).length} karya di bawah KKM ${KKM}` },
-    { label: 'Waktu penilaian', value: d.medianDays === null ? '–' : `${one(d.medianDays)} hari`, note: 'Median sejak karya dikirim' },
-    { label: 'Partisipasi siswa', value: d.activeShare === null ? '–' : `${one(d.activeShare)}%`, note: 'Siswa dengan minimal 1 karya' },
-    { label: 'Prestasi tervalidasi', value: String(d.okAch.length), note: `${d.achStatus[0].n} menunggu validasi` }
+    { label: 'Karya dikirim', value: String(d.fProjects.length), note: `${d.approved.length} terverifikasi`, icon: FolderGit2 },
+    { label: 'Rata-rata nilai', value: one(mean(d.scores)), note: `${d.scores.filter((s) => s < KKM).length} karya di bawah KKM ${KKM}`, icon: Award },
+    { label: 'Waktu penilaian', value: d.medianDays === null ? '–' : `${one(d.medianDays)} hari`, note: 'Median sejak karya dikirim', icon: Clock },
+    { label: 'Partisipasi siswa', value: d.activeShare === null ? '–' : `${one(d.activeShare)}%`, note: 'Siswa dengan minimal 1 karya', icon: Users },
+    { label: 'Prestasi tervalidasi', value: String(d.okAch.length), note: `${d.achStatus[0].n} menunggu validasi`, icon: Trophy }
   ];
   const dtpTip = (rows: { name: string; field: string }[], unit?: string) =>
     ({ active, payload, label }: { active?: boolean; payload?: unknown; label?: string | number }) => (
@@ -200,8 +201,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
   return (
     <div className="space-y-8">
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 p-4 bg-white rounded-card border border-zinc-200">
-        <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-1">Filter</span>
+      <div className="flex flex-wrap items-center gap-2 p-3 bg-white rounded-panel">
+        <span className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-700" title="Filter">
+          <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+        </span>
         <select value={year} onChange={(e) => setYear(e.target.value)} className={selectCls} aria-label="Tahun ajaran">
           <option value="all">Semua tahun ajaran</option>
           {years.map((y) => (
@@ -219,17 +222,33 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
             <option key={b} value={b}>{b}</option>
           ))}
         </select>
-        <span className="text-xs text-zinc-500 ml-auto">Tahun ajaran hanya berlaku untuk karya.</span>
+        <span className="text-xs text-zinc-500 ml-auto mr-1">Tahun ajaran hanya berlaku untuk karya.</span>
+        <button
+          onClick={onBackup}
+          className="inline-flex items-center gap-2 h-10 px-4 bg-zinc-900 hover:bg-zinc-700 text-white rounded-full text-sm font-medium cursor-pointer transition-colors"
+          title="Unduh seluruh data akun, karya, dan prestasi (JSON)"
+        >
+          <Download className="w-4 h-4" aria-hidden="true" />
+          Backup data
+        </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        {stats.map((s) => (
-          <div key={s.label} className="p-4 rounded-card bg-white border border-zinc-200">
-            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">{s.label}</p>
-            <p className="mt-1.5 text-2xl font-black tracking-tight tabular-nums text-zinc-900">{s.value}</p>
-            <p className="mt-0.5 text-xs text-zinc-600">{s.note}</p>
-          </div>
-        ))}
+      <div className="bg-white rounded-panel p-3 grid grid-cols-2 lg:grid-cols-5 gap-3">
+        {stats.map((s, i) => {
+          const accent = i === 0;
+          return (
+            <div key={s.label} className={`rounded-card p-4 flex flex-col min-h-36 ${accent ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-900'}`}>
+              <div className="flex items-start justify-between gap-2">
+                <p className={`text-sm ${accent ? 'text-white/90' : 'text-zinc-600'}`}>{s.label}</p>
+                <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${accent ? 'bg-white/15' : 'bg-white border border-zinc-200 text-zinc-700'}`}>
+                  <s.icon className="w-4 h-4" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-auto text-[30px] leading-tight font-medium tracking-tight tabular-nums">{s.value}</p>
+              <p className={`mt-1 text-xs ${accent ? 'text-white/80' : 'text-zinc-500'}`}>{s.note}</p>
+            </div>
+          );
+        })}
       </div>
 
       <Section title="Karya & penilaian">
@@ -242,10 +261,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.perMonth} margin={{ right: 8, top: 18 }} barCategoryGap="25%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Karya" fill={C.brand} radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12 }} isAnimationActive={!reduceMotion} />
             </BarChart>
           </ResponsiveContainer>
@@ -261,10 +280,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.byMajor} {...vertical}>
-              <CartesianGrid horizontal={false} stroke={C.grid} />
+              <CartesianGrid horizontal={false} stroke="#fff" />
               <XAxis type="number" allowDecimals={false} {...axis} />
               <YAxis type="category" dataKey="name" width={48} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Menunggu" stackId="s" fill={C.warning} isAnimationActive={!reduceMotion} />
               <Bar dataKey="Revisi" stackId="s" fill={C.error} isAnimationActive={!reduceMotion} />
               <Bar dataKey="Terverifikasi" stackId="s" fill={C.success} radius={[0, 4, 4, 0]} isAnimationActive={!reduceMotion} />
@@ -281,10 +300,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.perDtp} margin={{ right: 8, top: 18 }} barCategoryGap="25%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis width={32} {...axis} />
-              <Tooltip content={dtpTip(d.perDtp, ' hari')} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={dtpTip(d.perDtp, ' hari')} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Hari" fill={C.ink} radius={[4, 4, 0, 0]} isAnimationActive={!reduceMotion} />
             </BarChart>
           </ResponsiveContainer>
@@ -299,10 +318,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.perDtp} margin={{ right: 8, top: 18 }} barCategoryGap="25%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis width={32} unit="%" {...axis} />
-              <Tooltip content={dtpTip(d.perDtp, '%')} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={dtpTip(d.perDtp, '%')} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Revisi" fill={C.error} radius={[4, 4, 0, 0]} isAnimationActive={!reduceMotion} />
             </BarChart>
           </ResponsiveContainer>
@@ -319,10 +338,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.bins} margin={{ right: 8, top: 18 }} barCategoryGap={2}>
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <ReferenceLine x="75–79" stroke={C.brand} strokeDasharray="4 4" />
               <Bar dataKey="Karya" radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12 }} isAnimationActive={!reduceMotion}>
                 {d.bins.map((b) => (
@@ -343,10 +362,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.perDtp} margin={{ right: 8 }} barCategoryGap="25%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
-              <Tooltip content={dtpTip(d.perDtp)} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={dtpTip(d.perDtp)} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               {PREDICATES.map((g, i) => (
                 <Bar key={g} dataKey={g} stackId="p" fill={PREDICATE_COLORS[i]} isAnimationActive={!reduceMotion} />
               ))}
@@ -363,10 +382,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.rubric} {...vertical}>
-              <CartesianGrid horizontal={false} stroke={C.grid} />
+              <CartesianGrid horizontal={false} stroke="#fff" />
               <XAxis type="number" domain={[0, 100]} {...axis} />
               <YAxis type="category" dataKey="name" width={110} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <ReferenceLine x={KKM} stroke={C.brand} strokeDasharray="4 4" />
               <Bar dataKey="Nilai" fill={C.ink} radius={[0, 4, 4, 0]} isAnimationActive={!reduceMotion} />
             </BarChart>
@@ -382,10 +401,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.perBatch} margin={{ right: 8, top: 18 }} barCategoryGap="30%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis domain={[0, 100]} width={32} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <ReferenceLine y={KKM} stroke={C.brand} strokeDasharray="4 4" />
               <Bar dataKey="Nilai" fill={C.ink} radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12, formatter: (v: unknown) => one(Number(v)) }} isAnimationActive={!reduceMotion} />
             </BarChart>
@@ -404,10 +423,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.participation} margin={{ right: 8 }} barCategoryGap="25%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis domain={[0, 100]} unit="%" width={40} {...axis} />
-              <Tooltip content={<Tip unit="%" />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip unit="%" />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="SIJA" fill={C.brand} radius={[4, 4, 0, 0]} isAnimationActive={!reduceMotion} />
               <Bar dataKey="TJAT" fill={C.ink} radius={[4, 4, 0, 0]} isAnimationActive={!reduceMotion} />
             </BarChart>
@@ -423,10 +442,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.studentsPerDtp} margin={{ right: 8, top: 18 }} barCategoryGap="25%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
-              <Tooltip content={dtpTip(d.studentsPerDtp)} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={dtpTip(d.studentsPerDtp)} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Siswa" radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12 }} isAnimationActive={!reduceMotion}>
                 {d.studentsPerDtp.map((r) => (
                   <Cell key={r.name} fill={r.name === 'Belum' ? C.muted : C.brand} />
@@ -447,10 +466,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.levels} margin={{ right: 8, top: 18 }} barCategoryGap="30%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Prestasi" radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12 }} isAnimationActive={!reduceMotion}>
                 {d.levels.map((l) => (
                   <Cell key={l.name} fill={l.color} />
@@ -469,7 +488,7 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <LineChart data={d.achTrend} margin={{ right: 12, top: 8 }}>
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
               <Tooltip content={<Tip />} cursor={{ stroke: C.muted }} />
@@ -487,10 +506,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.achCats} {...vertical}>
-              <CartesianGrid horizontal={false} stroke={C.grid} />
+              <CartesianGrid horizontal={false} stroke="#fff" />
               <XAxis type="number" allowDecimals={false} {...axis} />
               <YAxis type="category" dataKey="name" width={150} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Prestasi" fill={C.brand} radius={[0, 4, 4, 0]} isAnimationActive={!reduceMotion} />
             </BarChart>
           </ResponsiveContainer>
@@ -505,10 +524,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.achStatus} margin={{ right: 8, top: 18 }} barCategoryGap="30%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="n" name="Prestasi" radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12 }} isAnimationActive={!reduceMotion}>
                 {d.achStatus.map((s) => (
                   <Cell key={s.name} fill={s.color} />
@@ -529,10 +548,10 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
         >
           <ResponsiveContainer>
             <BarChart data={d.topTech} {...vertical} barCategoryGap="15%">
-              <CartesianGrid horizontal={false} stroke={C.grid} />
+              <CartesianGrid horizontal={false} stroke="#fff" />
               <XAxis type="number" allowDecimals={false} {...axis} />
               <YAxis type="category" dataKey="name" width={110} interval={0} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Karya" fill={C.ink} radius={[0, 4, 4, 0]} isAnimationActive={!reduceMotion} />
             </BarChart>
           </ResponsiveContainer>
@@ -540,32 +559,53 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements }) =
       </Section>
 
       {/* F. Guru */}
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-bold text-zinc-900">Kinerja guru</h2>
-          <p className="text-xs text-zinc-500 mt-0.5">Semua data, filter di atas tidak berlaku di sini.</p>
+      <section className="bg-white rounded-panel p-4">
+        <div className="px-1 mb-4 flex items-center gap-3">
+          <span className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-700">
+            <GraduationCap className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-lg font-medium text-zinc-900">Kinerja guru</h2>
+            <p className="text-sm text-zinc-500">Semua data, filter di atas tidak berlaku di sini.</p>
+          </div>
         </div>
-        <div className="bg-white rounded-card border border-zinc-200 overflow-x-auto">
+        <div className="rounded-card border border-zinc-200 overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-xs text-zinc-500 uppercase tracking-wider">
+            <thead className="bg-zinc-100/70 text-zinc-500">
               <tr>
-                <th className="text-left font-semibold px-5 py-2.5">Guru</th>
-                <th className="text-left font-semibold px-3 py-2.5">Bidang tugas</th>
-                <th className="text-right font-semibold px-3 py-2.5">Antrean</th>
-                <th className="text-right font-semibold px-3 py-2.5">Selesai</th>
-                <th className="text-right font-semibold px-3 py-2.5">Median waktu</th>
-                <th className="text-right font-semibold px-5 py-2.5">Rata-rata nilai</th>
+                <th className="text-left font-normal px-4 py-3">Guru</th>
+                <th className="text-left font-normal px-3 py-3">Bidang tugas</th>
+                <th className="text-right font-normal px-3 py-3">Antrean</th>
+                <th className="text-right font-normal px-3 py-3">Selesai</th>
+                <th className="text-right font-normal px-3 py-3">Median waktu</th>
+                <th className="text-right font-normal px-4 py-3">Rata-rata nilai</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {d.teachers.map((r) => (
-                <tr key={r.t.uid}>
-                  <td className="px-5 py-2.5 font-semibold text-zinc-900">{r.t.displayName}</td>
-                  <td className="px-3 py-2.5 text-zinc-700">{r.field || <span className="text-error font-semibold">Belum ada</span>}</td>
-                  <td className={`px-3 py-2.5 text-right font-semibold ${r.queue ? 'text-warning' : 'text-zinc-400'}`}>{r.field ? r.queue : '–'}</td>
-                  <td className="px-3 py-2.5 text-right text-zinc-700">{r.field ? r.done : '–'}</td>
-                  <td className="px-3 py-2.5 text-right text-zinc-700">{r.days === null ? '–' : `${one(r.days)} hari`}</td>
-                  <td className="px-5 py-2.5 text-right text-zinc-700">{one(r.avg)}</td>
+                <tr key={r.t.uid} className="hover:bg-zinc-50">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 rounded-full bg-zinc-100 text-xs font-medium text-zinc-700 flex items-center justify-center shrink-0" aria-hidden="true">
+                        {r.t.displayName.split(' ').slice(0, 2).map((w) => w[0]).join('')}
+                      </span>
+                      <span className="text-zinc-900">{r.t.displayName}</span>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 text-zinc-700">{r.field || <span className="text-error-text">Belum ada</span>}</td>
+                  <td className="px-3 py-3 text-right">
+                    {r.field ? (
+                      <span className="inline-flex items-center gap-1.5 text-zinc-900 tabular-nums">
+                        <span className={`w-2 h-2 rounded-full ${r.queue ? 'bg-warning' : 'bg-success'}`} aria-hidden="true" />
+                        {r.queue}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-400">–</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-3 text-right text-zinc-700 tabular-nums">{r.field ? r.done : '–'}</td>
+                  <td className="px-3 py-3 text-right text-zinc-700 tabular-nums">{r.days === null ? '–' : `${one(r.days)} hari`}</td>
+                  <td className="px-4 py-3 text-right text-zinc-900 tabular-nums">{one(r.avg)}</td>
                 </tr>
               ))}
             </tbody>

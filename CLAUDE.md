@@ -1,4 +1,4 @@
 - Run `npm run lint` to typecheck; it runs `tsc --noEmit`.
 - Run `npm run test:rules` to test Firestore rules; it seeds the emulator first.
-- Do not import `scripts/demo-analytics.ts` from app code; it is emulator-only.
+- Sample data lives in `src/data/mockSeed.ts` (61 users, 50 karya, 25 prestasi); `npm run seed:emulator` loads it.
 - Lanjutkan dari codebase yang ada; jangan perlakukan proyek ini sebagai proyek baru.

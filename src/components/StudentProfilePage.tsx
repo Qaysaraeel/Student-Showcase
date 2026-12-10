@@ -41,8 +41,7 @@ import { UserProfile, Project } from '../types';
 import { ProjectCard } from './ProjectCard';
 import { PrestasiItem } from './StudentPrestasiSection';
 import { SubmitPrestasiModal } from './SubmitPrestasiModal';
-import { EditProfileModal, ProfileData } from './EditProfileModal';
-import { EditProfilePage } from './EditProfilePage';
+import { EditProfilePage, ProfileData, profileFields, toProfileData } from './EditProfilePage';
 import { Footer } from './Footer';
 import { NavPageTab } from './Navbar';
 import { useAuth } from '../context/AuthContext';
@@ -146,39 +145,16 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   });
 
   // Only the profile owner (real signed-in user) or an admin may edit.
-  const { userProfile } = useAuth();
+  const { userProfile, saveProfile } = useAuth();
   const isOwner = !!userProfile && (userProfile.uid === student.uid || userProfile.role === 'admin');
 
   // Consolidated Edit Profile state
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
-  const [profileData, setProfileData] = useState<ProfileData>(() => {
-    const saved = localStorage.getItem(`profile_data_${student.uid}`);
-    if (saved) {
-      try { return JSON.parse(saved); } catch {}
-    }
-    return {
-      displayName: student.displayName,
-      specialization: student.specialization || '',
-      major: student.major || '',
-      batch: student.batch || '',
-      studentId: student.studentId || '',
-      bio: student.bio || '',
-      skills: student.skills || [],
-      avatarUrl: student.avatarUrl || '',
-      bannerUrl: student.bannerUrl || localStorage.getItem(`banner_url_${student.uid}`) || '',
-      email: student.email || '',
-      githubUrl: student.githubUrl || '',
-      linkedinUrl: student.linkedinUrl || '',
-      portfolioUrl: student.portfolioUrl || '',
-      instagramUrl: '',
-    };
-  });
+  const [profileData, setProfileData] = useState<ProfileData>(() => toProfileData(student));
 
-  const handleSaveProfileData = (updated: ProfileData) => {
+  const handleSaveProfileData = async (updated: ProfileData) => {
+    await saveProfile(student.uid, profileFields(updated));
     setProfileData(updated);
-    try {
-      localStorage.setItem(`profile_data_${student.uid}`, JSON.stringify(updated));
-    } catch {}
   };
 
   const batchDisplay = profileData.batch;
@@ -195,11 +171,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           setIsEditProfileModalOpen(false);
           window.scrollTo({ top: 0, behavior: 'instant' });
         }}
-        onSave={(updated) => {
-          handleSaveProfileData(updated);
-          setIsEditProfileModalOpen(false);
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }}
+        onSave={handleSaveProfileData}
         onNavigateHome={() => {
           setIsEditProfileModalOpen(false);
           if (onNavigateTab) onNavigateTab('beranda');
@@ -346,7 +318,13 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
                 </h1>
 
                 <p className="text-sm sm:text-base font-semibold text-zinc-700 flex flex-wrap items-center gap-2 sm:gap-2.5">
-                  <span className="text-zinc-950 font-bold">{specializationDisplay}</span>
+                  {student.customRole && (
+                        <>
+                          <span className="text-zinc-950 font-bold">{student.customRole}</span>
+                          <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
+                        </>
+                      )}
+                      <span className={student.customRole ? 'text-zinc-600 font-medium' : 'text-zinc-950 font-bold'}>{specializationDisplay}</span>
                   <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
                   <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shadow-2xs">
                     {majorDisplay}

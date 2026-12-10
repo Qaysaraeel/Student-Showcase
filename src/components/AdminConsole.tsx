@@ -8,7 +8,6 @@ import {
   Users, 
   FolderGit2, 
   Trophy, 
-  ShieldCheck, 
   Globe, 
   LogOut, 
   Search, 
@@ -47,6 +46,8 @@ import {
   Upload,
   FileSpreadsheet
 } from 'lucide-react';
+import { LayoutGrid, ChartNoAxesColumn, ShieldCheck as DockShield, Eye as DockEye } from 'lucide-react';
+import { DockNav } from './DockNav';
 import { Project, ProjectStatus, Major, UserProfile, Role, ProjectCategory } from '../types';
 import { useProjects } from '../context/ProjectContext';
 import { useAuth } from '../context/AuthContext';
@@ -64,7 +65,7 @@ import { NavPageTab } from './Navbar';
 import { PrestasiItem } from './StudentPrestasiSection';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
 
-export type SuperAdminTab = 'overview' | 'analytics' | 'accounts' | 'moderation' | 'public' | 'masterdata';
+export type SuperAdminTab = 'overview' | 'analytics' | 'accounts' | 'moderation' | 'public';
 
 interface AdminConsoleProps {
   onSelectProject: (project: Project) => void;
@@ -74,17 +75,30 @@ interface AdminConsoleProps {
   onSelectPrestasi?: (item: PrestasiItem) => void;
 }
 
-const DTP_CATEGORIES: { code: string; name: ProjectCategory; iconColor: string; lead: string }[] = [
-  { code: 'VCD', name: 'Visual Communication Designer', iconColor: 'from-amber-500 to-orange-500', lead: 'Dewi Lestari, S.Ds.' },
-  { code: 'DM', name: 'Digital Marketing', iconColor: 'from-pink-500 to-rose-500', lead: 'Indra Permana, S.E.' },
-  { code: 'AI', name: 'Artificial Intelligence', iconColor: 'from-purple-500 to-indigo-600', lead: 'Dr. Aris Sudarsono, M.Cs.' },
-  { code: 'SD', name: 'Software Developer', iconColor: 'from-blue-600 to-cyan-500', lead: 'Bambang Sutrisno, S.T., M.Kom' },
-  { code: 'CE', name: 'Cloud Engineer', iconColor: 'from-sky-500 to-blue-600', lead: 'Bambang Sutrisno, S.T., M.Kom' },
-  { code: 'CS', name: 'Cyber Security', iconColor: 'from-red-600 to-rose-700', lead: 'Hadi Prayitno, S.T.' },
-  { code: 'SA', name: 'System Administrator', iconColor: 'from-emerald-600 to-teal-500', lead: 'Hadi Prayitno, S.T.' },
-  { code: 'IoT', name: 'Internet of Things', iconColor: 'from-teal-500 to-emerald-600', lead: 'Drs. Supriyadi, M.T.' },
-  { code: 'NI', name: 'Network Infrastructure', iconColor: 'from-indigo-600 to-blue-700', lead: 'Drs. Supriyadi, M.T.' }
+const DTP_CATEGORIES: { code: string; name: ProjectCategory }[] = [
+  { code: 'VCD', name: 'Visual Communication Designer' },
+  { code: 'DM', name: 'Digital Marketing' },
+  { code: 'AI', name: 'Artificial Intelligence' },
+  { code: 'SD', name: 'Software Developer' },
+  { code: 'CE', name: 'Cloud Engineer' },
+  { code: 'CS', name: 'Cyber Security' },
+  { code: 'SA', name: 'System Administrator' },
+  { code: 'IoT', name: 'Internet of Things' },
+  { code: 'NI', name: 'Network Infrastructure' }
 ];
+
+const PAGE_HEADERS: Record<SuperAdminTab, { title: string; subtitle: string }> = {
+  overview: { title: 'Pusat Kontrol', subtitle: 'Pantau antrean penilaian, kualitas data, dan aktivitas sekolah hari ini.' },
+  analytics: { title: 'Analitik', subtitle: 'Tren karya, mutu nilai, partisipasi siswa, dan prestasi sekolah.' },
+  accounts: { title: 'Pengguna', subtitle: 'Kelola akun siswa, guru DTP, guru Kesiswaan, dan admin.' },
+  moderation: { title: 'Moderasi Konten', subtitle: 'Pantau semua karya dan prestasi, hapus konten yang melanggar.' },
+  public: { title: 'Tampilan Publik', subtitle: 'Atur Karya Pilihan yang tampil di beranda.' }
+};
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+};
 
 export const AdminConsole: React.FC<AdminConsoleProps> = ({
   onSelectProject,
@@ -413,105 +427,50 @@ Nama Guru,nama.guru@smktelkom-sda.sch.id,guru,SIJA,,`;
   // -------------------------------------------------------------
   // Data Export Functions
   // -------------------------------------------------------------
+  const today = () => new Date().toISOString().slice(0, 10);
+
   const exportUsersCSV = () => {
-    const headers = ['UID', 'Nama Lengkap', 'Email', 'Role', 'Jurusan', 'NISN/NIP', 'Kelas', 'Spesialisasi DTP'];
-    const rows = managedUsers.map(u => [
-      `"${u.uid}"`,
-      `"${u.displayName}"`,
-      `"${u.email}"`,
-      `"${u.role}"`,
-      `"${u.major || '-'}"`,
-      `"${u.studentId || u.teacherNip || '-'}"`,
-      `"${u.classGrade || '-'}"`,
-      `"${u.specialization || '-'}"`
+    downloadCsv(`akun_showcase_${today()}.csv`, [
+      ['Nama Lengkap', 'Email', 'Role', 'Jurusan', 'Angkatan', 'DTP / Bidang Tugas'],
+      ...managedUsers.map(u => [u.displayName, u.email, u.role, u.major || '', u.batch || '', u.specialization || ''])
     ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `skada_users_export_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('Data akun pengguna berhasil diexport ke CSV.');
+    showToast('Data akun diunduh (CSV).');
   };
 
   const exportProjectsCSV = () => {
-    const headers = ['ID', 'Judul Proyek', 'Penulis', 'Jurusan', 'Kategori DTP', 'Status', 'Featured', 'Hero Showcase'];
-    const rows = projects.map(p => [
-      `"${p.id}"`,
-      `"${p.title.replace(/"/g, '""')}"`,
-      `"${p.authorName}"`,
-      `"${p.major}"`,
-      `"${p.category}"`,
-      `"${p.status}"`,
-      `"${p.isFeatured ? 'Ya' : 'Tidak'}"`,
-      `"${p.isHeroShowcase ? 'Ya' : 'Tidak'}"`
+    downloadCsv(`karya_showcase_${today()}.csv`, [
+      ['ID', 'Judul', 'Penulis', 'Jurusan', 'DTP', 'Status', 'Nilai', 'Predikat', 'Karya Pilihan'],
+      ...projects.map(p => [p.id, p.title, p.authorName, p.major, p.category, p.status, String(p.assessment?.finalScore ?? ''), p.assessment?.gradePredicate || '', p.isFeatured ? 'Ya' : 'Tidak'])
     ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `skada_projects_export_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('Data portofolio proyek berhasil diexport ke CSV.');
+    showToast('Data karya diunduh (CSV).');
   };
 
   const exportPrestasiCSV = () => {
-    const headers = ['ID', 'Judul Prestasi', 'Juara/Badge', 'Tingkat', 'Kategori', 'Nama Siswa', 'Penyelenggara', 'Tanggal'];
-    const rows = prestasiList.map(item => [
-      `"${item.id}"`,
-      `"${item.title.replace(/"/g, '""')}"`,
-      `"${item.badge}"`,
-      `"${item.level}"`,
-      `"${item.category}"`,
-      `"${item.authorName}"`,
-      `"${item.organizer || '-'}"`,
-      `"${item.date}"`
+    downloadCsv(`prestasi_showcase_${today()}.csv`, [
+      ['ID', 'Judul', 'Siswa', 'Tingkat', 'Kategori', 'Penyelenggara', 'Tahun', 'Status', 'Validator'],
+      ...achievements.map(a => [a.id, a.title, a.authorName || '', a.level || '', a.category || '', a.organizer || '', a.year || a.date || '', a.status, a.verifiedBy || ''])
     ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `skada_prestasi_export_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('Data rekapitulasi prestasi berhasil diexport ke CSV.');
+    showToast('Data prestasi diunduh (CSV).');
   };
 
+  // Full snapshot of users, projects and prestasi for an offline backup.
   const exportAllJSON = () => {
-    const backupData = {
-      system: 'Showcase SKADA Super Admin Backup',
-      exportedAt: new Date().toISOString(),
-      superAdmin: activePersona.displayName,
-      counts: {
-        users: managedUsers.length,
-        projects: projects.length,
-        prestasi: prestasiList.length
-      },
-      users: managedUsers,
-      projects: projects,
-      prestasi: prestasiList
-    };
-    const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+    const backup = { exportedAt: new Date().toISOString(), exportedBy: activePersona.displayName, users: managedUsers, projects, achievements };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `skada_ecosystem_backup_${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `backup_showcase_${today()}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast('Seluruh data ekosistem berhasil dibackup ke JSON.');
+    showToast('Backup seluruh data diunduh (JSON).');
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-zinc-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-zinc-100 text-zinc-900 flex flex-col font-sans">
       
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-zinc-900 text-white px-4 py-3 rounded-card shadow-xl flex items-center gap-3 border border-white/10 animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-24 lg:bottom-6 right-6 z-50 bg-zinc-900 text-white px-4 py-3 rounded-card shadow-xl flex items-center gap-3 border border-white/10 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <div className="w-6 h-6 rounded-full bg-[#12B76A] flex items-center justify-center shrink-0">
             <Check className="w-3.5 h-3.5 text-white stroke-[3]" />
           </div>
@@ -519,177 +478,63 @@ Nama Guru,nama.guru@smktelkom-sda.sch.id,guru,SIJA,,`;
         </div>
       )}
 
-      {/* =========================================================================
-          [FLOATING VERTICAL ICON DOCK SIDEBAR (Matching Other Dashboards)]
-         ========================================================================= */}
-      <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-brand border border-brand-pressed rounded-panel flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
-        {/* Brand / Logo Top */}
-        <div className="flex flex-col items-center gap-1 group relative">
-          <button
-            onClick={() => onNavigateTab ? onNavigateTab('beranda') : setActiveTab('overview')}
-            className="w-10 h-10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-            title="Kembali ke Beranda"
-          >
-            <img 
-              src="/assets/aistudio/image_1__Traced__e4108878.png" 
-              alt="Logo Telkom Schools" 
-              className="w-full h-full object-contain"
-            />
-          </button>
-          <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-            SMK Telkom Sidoarjo
-          </div>
-        </div>
-
-        {/* Navigation Menus */}
-        <nav className="flex flex-col items-center gap-3">
-          {[
-            { id: 'overview' as SuperAdminTab, label: 'Pusat Kontrol', icon: LayoutDashboard },
-            { id: 'analytics' as SuperAdminTab, label: 'Analitik', icon: BarChart3 },
-            { id: 'accounts' as SuperAdminTab, label: 'Pengguna', icon: Users, badge: managedUsers.length },
-            { id: 'moderation' as SuperAdminTab, label: 'Moderasi Konten', icon: FolderGit2, badge: inReviewProjects + achievements.filter(a => a.status === 'in_review').length },
-            { id: 'public' as SuperAdminTab, label: 'Tampilan Publik', icon: Star },
-            { id: 'masterdata' as SuperAdminTab, label: 'Master Data & Export', icon: ShieldCheck }
-          ].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <div key={item.id} className="relative group flex items-center">
-                <button
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-[44px] h-[44px] rounded-card flex items-center justify-center transition-all cursor-pointer relative ${
-                    isActive
-                      ? 'bg-white shadow-md text-brand scale-105'
-                      : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 stroke-[2] ${isActive ? 'text-brand' : 'text-white'}`} />
-                  {item.badge && item.badge > 0 ? (
-                    <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-amber-400 text-amber-950 font-bold text-xs rounded-full flex items-center justify-center shadow-xs">
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </button>
-                <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                  {item.label}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Quick Back to Public Home */}
-          <div className="relative group flex items-center">
-            <button
-              onClick={() => onNavigateTab && onNavigateTab('beranda')}
-              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
-              title="Kembali ke Beranda Publik"
-            >
-              <Globe className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Kembali ke Beranda
-            </div>
-          </div>
-        </nav>
-
-        {/* Bottom Actions */}
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative group flex items-center">
-            <button
-              onClick={async () => {
-                await signOut();
-                if (onNavigateTab) onNavigateTab('beranda');
-              }}
-              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
-              title="Keluar dari Akun"
-            >
-              <LogOut className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Keluar Akun
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      {/* =========================================================================
-          [MOBILE TOP BAR]
-         ========================================================================= */}
-      <div className="lg:hidden flex items-center justify-between bg-brand text-white p-4 sticky top-0 z-40 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 flex items-center justify-center">
-            <img src="/assets/aistudio/image_1__Traced__e4108878.png" alt="Logo" className="w-full h-full object-contain" />
-          </div>
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider block leading-none">Super Admin</span>
-            <span className="text-xs text-white/80 font-mono">Showcase SKADA</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="p-2 rounded-control bg-white/10 text-white text-xs font-medium flex items-center gap-1"
-          >
-            <Globe className="w-3.5 h-3.5" />
-            <span>Beranda</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Sub-Nav Pill */}
-      <div className="lg:hidden flex overflow-x-auto gap-2 p-2.5 bg-white border-b border-zinc-200 sticky top-[60px] z-30">
-        {[
-          { id: 'overview' as SuperAdminTab, label: 'Pusat Kontrol' },
-          { id: 'analytics' as SuperAdminTab, label: 'Analitik' },
-          { id: 'accounts' as SuperAdminTab, label: `Pengguna (${managedUsers.length})` },
-          { id: 'moderation' as SuperAdminTab, label: 'Moderasi' },
-          { id: 'public' as SuperAdminTab, label: 'Tampilan Publik' },
-          { id: 'masterdata' as SuperAdminTab, label: 'Master Data' }
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-3 py-1.5 rounded-card text-xs font-semibold whitespace-nowrap transition-all ${
-              activeTab === tab.id
-                ? 'bg-brand text-white shadow-xs'
-                : 'bg-zinc-100 text-zinc-600'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <DockNav
+        onLogo={() => (onNavigateTab ? onNavigateTab('beranda') : setActiveTab('overview'))}
+        onSite={onNavigateTab ? () => onNavigateTab('beranda') : undefined}
+        items={[
+          { id: 'overview' as SuperAdminTab, label: 'Pusat Kontrol', icon: LayoutGrid },
+          { id: 'analytics' as SuperAdminTab, label: 'Analitik', icon: ChartNoAxesColumn },
+          { id: 'accounts' as SuperAdminTab, label: 'Pengguna', icon: Users },
+          { id: 'moderation' as SuperAdminTab, label: 'Moderasi Konten', icon: DockShield, badge: inReviewProjects + achievements.filter(a => a.status === 'in_review').length },
+          { id: 'public' as SuperAdminTab, label: 'Tampilan Publik', icon: DockEye }
+        ].map((m) => ({ ...m, active: activeTab === m.id, onClick: () => setActiveTab(m.id) }))}
+        user={{ name: activePersona.displayName, avatarUrl: activePersona.avatarUrl, subtitle: 'Super Admin' }}
+        onLogout={async () => {
+          await signOut();
+          onNavigateTab?.('beranda');
+        }}
+      />
 
       {/* =========================================================================
           [MAIN CONTENT AREA]
          ========================================================================= */}
-      <main className="flex-1 lg:pl-[112px] flex flex-col min-h-screen">
+      <main className="flex-1 lg:pl-[112px] pb-24 lg:pb-0 flex flex-col min-h-screen">
         
         {/* Top Header Bar (No Container Box - Direct Canvas Layout) */}
         <header className="px-6 lg:px-10 pt-8 sm:pt-10 pb-2 max-w-7xl mx-auto w-full">
           <div className="space-y-1.5">
-            <h1 className="text-2xl lg:text-3xl font-extrabold text-zinc-900 tracking-tight leading-tight">
-              Pusat Kontrol Showcase Skomda
+            <h1 className="text-[28px] lg:text-[34px] font-medium text-zinc-900 tracking-tight leading-tight">
+              {activeTab === 'overview' ? `${greeting()}, ${activePersona.displayName.split(' ')[0]}` : PAGE_HEADERS[activeTab].title}
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 max-w-2xl font-normal leading-relaxed">
-              Manajemen akun pengguna, kurasi proyek industri, dan verifikasi direktori prestasi siswa.
+            <p className="text-sm text-zinc-600 max-w-2xl">
+              {PAGE_HEADERS[activeTab].subtitle}
             </p>
           </div>
         </header>
 
         {/* Tab Body */}
-        <div className="p-6 lg:p-10 max-w-7xl mx-auto w-full space-y-8 flex-1">
+        <div className="px-6 lg:px-10 pt-6 pb-10 max-w-7xl mx-auto w-full space-y-6 flex-1">
 
           {/* =========================================================================
               TAB 1: DASHBOARD ANALITIK SHOWCASE & EKOSISTEM
              ========================================================================= */}
           {activeTab === 'overview' && (
-            <AdminControlTab users={managedUsers} projects={projects} achievements={achievements} onNavigate={handleControlNavigate} />
+            <AdminControlTab
+              users={managedUsers}
+              projects={projects}
+              achievements={achievements}
+              onNavigate={handleControlNavigate}
+              onOpenProject={onSelectProject}
+              onOpenPrestasi={(a) => {
+                const item = prestasiList.find((x) => x.id === a.id);
+                if (item && onSelectPrestasi) onSelectPrestasi(item);
+              }}
+            />
           )}
 
           {activeTab === 'analytics' && (
             <Suspense fallback={<div className="h-96 rounded-card border border-zinc-200 bg-white animate-pulse" aria-label="Memuat analitik" />}>
-              <AdminAnalyticsTab users={managedUsers} projects={projects} achievements={achievements} />
+              <AdminAnalyticsTab users={managedUsers} projects={projects} achievements={achievements} onBackup={exportAllJSON} />
             </Suspense>
           )}
 
@@ -721,6 +566,7 @@ Nama Guru,nama.guru@smktelkom-sda.sch.id,guru,SIJA,,`;
               onStatusChange={setModerationStatus}
               dtp={moderationDtp}
               onDtpChange={setModerationDtp}
+              onExport={() => (moderationKind === 'karya' ? exportProjectsCSV() : exportPrestasiCSV())}
               onOpenProject={onSelectProject}
               onOpenReport={onOpenReportCard}
               onDeleteProject={setDeleteProjectTarget}
@@ -743,126 +589,6 @@ Nama Guru,nama.guru@smktelkom-sda.sch.id,guru,SIJA,,`;
             />
           )}
 
-          {/* =========================================================================
-              TAB 5: MASTER DATA & EXPORT
-             ========================================================================= */}
-          {activeTab === 'masterdata' && (
-            <div className="space-y-8">
-              
-              {/* Export System Hub */}
-              <div className="bg-white rounded-card border border-zinc-200 p-6 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-zinc-200">
-                  <div>
-                    <h2 className="font-bold text-base text-zinc-900">Pusat Ekspor & Laporan Institusi</h2>
-                    <p className="text-xs text-zinc-500">Unduh rekapitulasi data lengkap untuk keperluan akreditasi, laporan Dapodik, dan portofolio SMK PK.</p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 text-zinc-800 text-xs font-bold rounded-control border border-zinc-200">
-                    <Database className="w-3.5 h-3.5 text-brand" />
-                    Database Live & Synchronized
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="p-4 bg-[#F8F9FA] rounded-control border border-zinc-200 flex flex-col justify-between">
-                    <div>
-                      <h3 className="font-bold text-xs text-zinc-900">Data Seluruh Akun</h3>
-                      <p className="text-xs text-zinc-500 mt-1">Rekap profil {managedUsers.length} siswa, guru, dan admin.</p>
-                    </div>
-                    <button
-                      onClick={exportUsersCSV}
-                      className="mt-4 w-full py-2 bg-white hover:bg-zinc-100 text-xs font-bold text-zinc-700 rounded-control border border-zinc-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5 text-zinc-700" />
-                      Download CSV Akun
-                    </button>
-                  </div>
-
-                  <div className="p-4 bg-[#F8F9FA] rounded-control border border-zinc-200 flex flex-col justify-between">
-                    <div>
-                      <h3 className="font-bold text-xs text-zinc-900">Data Portofolio Proyek</h3>
-                      <p className="text-xs text-zinc-500 mt-1">Rekapitulasi {projects.length} proyek karya inovasi PjBL.</p>
-                    </div>
-                    <button
-                      onClick={exportProjectsCSV}
-                      className="mt-4 w-full py-2 bg-white hover:bg-zinc-100 text-xs font-bold text-zinc-700 rounded-control border border-zinc-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5 text-brand" />
-                      Download CSV Proyek
-                    </button>
-                  </div>
-
-                  <div className="p-4 bg-[#F8F9FA] rounded-control border border-zinc-200 flex flex-col justify-between">
-                    <div>
-                      <h3 className="font-bold text-xs text-zinc-900">Rekap Prestasi Siswa</h3>
-                      <p className="text-xs text-zinc-500 mt-1">Daftar {prestasiList.length} raihan piala lomba resmi.</p>
-                    </div>
-                    <button
-                      onClick={exportPrestasiCSV}
-                      className="mt-4 w-full py-2 bg-white hover:bg-zinc-100 text-xs font-bold text-zinc-700 rounded-control border border-zinc-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5 text-zinc-700" />
-                      Download CSV Prestasi
-                    </button>
-                  </div>
-
-                  <div className="p-4 bg-red-50 rounded-control border border-red-200/80 flex flex-col justify-between">
-                    <div>
-                      <h3 className="font-bold text-xs text-brand">Full Ecosystem JSON</h3>
-                      <p className="text-xs text-[#B42318] mt-1">Cadangkan seluruh database & konfigurasi sistem.</p>
-                    </div>
-                    <button
-                      onClick={exportAllJSON}
-                      className="mt-4 w-full py-2 bg-brand hover:bg-[#b42318] text-xs font-bold text-white rounded-control flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5 text-white" />
-                      Backup Master JSON
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* 9 Digital Talent Program Tracks & Lead Mentors */}
-              <div className="bg-white rounded-card border border-zinc-200 p-6 shadow-2xs">
-                <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-200">
-                  <div>
-                    <h3 className="font-bold text-sm text-zinc-900">
-                      Struktur 9 Peminatan Digital Talent Program (DTP) & Guru Pengampu
-                    </h3>
-                    <p className="text-xs text-zinc-500">
-                      Standarisasi link and match kurikulum industri SMK Telkom Sidoarjo
-                    </p>
-                  </div>
-                  <span className="font-mono text-xs text-zinc-500">Tahun Ajaran 2024/2025</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {DTP_CATEGORIES.map((cat) => {
-                    const studentCount = managedUsers.filter(u => u.specialization === cat.name).length;
-                    const projectCount = projects.filter(p => p.category === cat.name).length;
-
-                    return (
-                      <div key={cat.code} className="p-4 bg-[#F8F9FA] rounded-control border border-zinc-200">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-zinc-900 text-white">
-                            {cat.code}
-                          </span>
-                          <span className="text-xs font-mono font-semibold text-brand">
-                            {studentCount} Siswa • {projectCount} Karya
-                          </span>
-                        </div>
-                        <h4 className="font-bold text-xs text-zinc-900 mb-1">{cat.name}</h4>
-                        <div className="pt-2 mt-2 border-t border-zinc-200 text-xs">
-                          <p className="text-xs text-zinc-500">Lead Mentor / Asesor:</p>
-                          <p className="font-semibold text-zinc-900 text-xs">{cat.lead}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-            </div>
-          )}
 
         </div>
       </main>

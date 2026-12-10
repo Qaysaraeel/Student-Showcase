@@ -286,8 +286,8 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
 
         {/* Success Alert Banner */}
         {showSuccessNotice && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-panel text-xs sm:text-sm font-bold text-emerald-800 flex items-center gap-3 animate-in fade-in">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+          <div className="mb-4 px-4 py-3 bg-zinc-900 rounded-full text-sm font-medium text-white flex items-center gap-2.5 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
             <span>Data prestasi berhasil disimpan dan dikirim untuk verifikasi Guru Pembimbing!</span>
           </div>
         )}
@@ -299,12 +299,12 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
           {/* 1. UPLOAD FOTO SERTIFIKAT / DOKUMENTASI */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
+              <label className="text-sm text-zinc-700 flex items-center gap-1.5">
                 <ImageIcon className="w-3.5 h-3.5 text-brand" />
                 <span>Foto Sertifikat / Dokumentasi Prestasi *</span>
                 <span className="text-xs font-normal text-zinc-400">(Maksimal 5 Foto)</span>
               </label>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
                 {images.length}/5 Foto
               </span>
             </div>
@@ -315,7 +315,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                 <div key={idx} className="relative group rounded-card overflow-hidden border border-zinc-200 aspect-video sm:aspect-square bg-zinc-100 shadow-2xs">
                   <img src={url} alt={`Dokumentasi ${idx + 1}`} className="w-full h-full object-cover" />
                   {idx === 0 && (
-                    <span className="absolute top-1.5 left-1.5 bg-brand text-white text-xs font-extrabold px-1.5 py-0.5 rounded shadow">
+                    <span className="absolute top-1.5 left-1.5 bg-brand text-white text-xs font-medium px-1.5 py-0.5 rounded shadow">
                       Sertifikat Utama
                     </span>
                   )}
@@ -331,9 +331,9 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               ))}
 
               {images.length < 5 && (
-                <label className="border-2 border-dashed border-zinc-300 hover:border-brand rounded-card p-3 flex flex-col items-center justify-center text-center bg-zinc-50 hover:bg-red-50/30 transition-colors aspect-video sm:aspect-square cursor-pointer group">
+                <label className="border-2 border-dashed border-zinc-200 hover:border-zinc-400 rounded-card p-3 flex flex-col items-center justify-center text-center bg-zinc-50 hover:bg-red-50/30 transition-colors aspect-video sm:aspect-square cursor-pointer group">
                   <Upload className="w-5 h-5 text-zinc-400 group-hover:text-brand mb-1 transition-colors" />
-                  <span className="text-xs font-bold text-zinc-700 group-hover:text-brand transition-colors">Tambah Foto</span>
+                  <span className="text-xs font-medium text-zinc-700 group-hover:text-brand transition-colors">Tambah Foto</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -367,7 +367,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
           {/* 3. TINGKAT KEJUARAAN & KATEGORI */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-800 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-zinc-800 mb-1.5 flex items-center gap-1.5">
                 <Trophy className="w-3.5 h-3.5 text-brand" />
                 <span>Tingkat Kejuaraan / Sertifikasi *</span>
               </label>
@@ -385,7 +385,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-zinc-800 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-zinc-800 mb-1.5 flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5 text-brand" />
                 <span>Kategori Bidang *</span>
               </label>
@@ -406,7 +406,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
           {/* 4. PENYELENGGARA & GURU PEMBIMBING */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-800 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-zinc-800 mb-1.5 flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5 text-zinc-600" />
                 <span>Penyelenggara / Lembaga</span>
               </label>
@@ -433,7 +433,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-zinc-800 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-zinc-800 mb-1.5 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-zinc-600" />
                 <span>Tanggal / Tahun Perolehan</span>
               </label>
@@ -486,7 +486,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               <button
                 type="button"
                 onClick={handleAddHashtag}
-                className="h-11 px-4 rounded-card border border-zinc-300 bg-white text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
+                className="h-11 px-4 rounded-card border border-zinc-200 bg-white text-sm font-medium text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
               >
                 Tambah
               </button>
@@ -496,7 +496,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               {hashtags.map(tag => (
                 <span
                   key={tag}
-                  className="text-xs font-bold px-2.5 py-1 rounded-control bg-white text-brand border border-red-200 flex items-center gap-1.5 shadow-2xs"
+                  className="h-8 pl-3.5 pr-2 text-sm rounded-full bg-zinc-100 text-zinc-800 flex items-center gap-1.5"
                 >
                   <span>{tag}</span>
                   <button
@@ -520,7 +520,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               <label className="block text-sm font-medium text-zinc-800">
                 Anggota Siswa Penerima Prestasi
               </label>
-              <span className="text-xs font-semibold text-zinc-500">
+              <span className="text-xs font-medium text-zinc-500">
                 {teamMembers.length} Anggota Siswa
               </span>
             </div>
@@ -533,13 +533,13 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                   className="p-3 bg-zinc-50 rounded-card border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-zinc-200 overflow-hidden shrink-0 border border-zinc-300">
+                    <div className="w-9 h-9 rounded-full bg-zinc-200 overflow-hidden shrink-0 border border-zinc-200">
                       <img src={member.avatarUrl} alt={member.name} className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-extrabold text-zinc-900 text-xs sm:text-sm">{member.name}</span>
-                        <span className="text-xs font-extrabold px-2 py-0.5 rounded bg-red-50 text-brand border border-red-200">
+                        <span className="font-medium text-zinc-900 text-xs sm:text-sm">{member.name}</span>
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-white text-zinc-700 border border-zinc-200">
                           {member.role} ({member.contribution})
                         </span>
                       </div>
@@ -550,7 +550,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveTeamMember(member.id)}
-                      className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-control transition-colors cursor-pointer self-end sm:self-center"
+                      className="p-1.5 text-zinc-400 hover:text-error hover:bg-error-subtle rounded-full transition-colors cursor-pointer self-end sm:self-center"
                       title="Hapus Anggota"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -603,7 +603,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                               />
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs font-extrabold text-zinc-900">{student.displayName}</span>
+                                  <span className="text-xs font-medium text-zinc-900">{student.displayName}</span>
                                 </div>
                                 <div className="text-xs text-zinc-500 font-medium flex items-center gap-2 mt-0.5">
                                   <span>Jurusan: {student.major || 'SIJA'}</span>
@@ -614,11 +614,11 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                             </div>
 
                             {isAlreadyInTeam ? (
-                              <span className="text-xs font-bold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded">
+                              <span className="text-xs font-medium text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded">
                                 Sudah di Tim
                               </span>
                             ) : (
-                              <span className="text-xs font-extrabold text-brand bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-control transition-colors">
+                              <span className="text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-700 px-3 py-1 rounded-full transition-colors">
                                 Pilih Siswa
                               </span>
                             )}
@@ -635,7 +635,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
               </div>
             ) : (
               /* Selected Student Profile Card */
-              <div className="p-3.5 bg-red-50/40 border border-red-200/80 rounded-card space-y-3 animate-in fade-in">
+              <div className="p-3.5 bg-zinc-100 rounded-card space-y-3 animate-in fade-in">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <img
@@ -645,17 +645,17 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                     />
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs sm:text-sm font-extrabold text-zinc-900">{selectedStudent.displayName}</span>
-                        <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded flex items-center gap-1">
-                          <UserCheck className="w-3 h-3 text-emerald-600" />
+                        <span className="text-xs sm:text-sm font-medium text-zinc-900">{selectedStudent.displayName}</span>
+                        <span className="text-xs font-medium text-success-text bg-success-subtle px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <UserCheck className="w-3 h-3 text-success" />
                           <span>Terdaftar</span>
                         </span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap mt-1">
-                        <span className="text-xs font-bold text-brand bg-red-100 px-2 py-0.5 rounded">
+                        <span className="text-xs font-medium text-brand bg-red-100 px-2 py-0.5 rounded">
                           Jurusan: {selectedStudent.major || 'SIJA'}
                         </span>
-                        <span className="text-xs font-bold text-zinc-700 bg-zinc-200/80 px-2 py-0.5 rounded">
+                        <span className="text-xs font-medium text-zinc-700 bg-zinc-200/80 px-2 py-0.5 rounded">
                           {selectedStudent.batch || selectedStudent.classGrade || 'Angkatan 6'}
                         </span>
                       </div>
@@ -668,7 +668,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                       setSelectedStudent(null);
                       setIsSearchOpen(true);
                     }}
-                    className="text-xs text-zinc-500 hover:text-zinc-800 font-bold underline cursor-pointer shrink-0"
+                    className="text-xs text-zinc-500 hover:text-zinc-800 font-medium underline cursor-pointer shrink-0"
                   >
                     Batal / Cari Lain
                   </button>
@@ -681,7 +681,7 @@ export const SubmitPrestasiPage: React.FC<SubmitPrestasiPageProps> = ({
                   <button
                     type="button"
                     onClick={handleAddSelectedStudent}
-                    className="px-4 py-2 text-xs font-extrabold text-white bg-brand hover:bg-brand-hover rounded-card transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-4 py-2 text-xs font-medium text-white bg-brand hover:bg-brand-hover rounded-card transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Tambahkan ke Prestasi</span>

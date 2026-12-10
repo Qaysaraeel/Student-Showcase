@@ -18,7 +18,7 @@ interface AdminPublicTabProps {
   onOpenProject: (p: Project) => void;
 }
 
-const selectCls = 'px-3 py-2 bg-white border border-zinc-300 rounded-control text-xs text-zinc-800 focus:outline-none focus:border-zinc-500';
+const selectCls = 'h-10 px-4 bg-white border border-zinc-200 rounded-full text-sm text-zinc-900 focus:outline-none focus:border-zinc-400 cursor-pointer';
 
 const Thumb: React.FC<{ p: Project }> = ({ p }) =>
   p.thumbnailUrl ? (
@@ -47,10 +47,10 @@ export const AdminPublicTab: React.FC<AdminPublicTabProps> = ({ projects, onTogg
   return (
     <div className="space-y-6">
       {/* Slots */}
-      <section className="bg-white rounded-card border border-zinc-200 shadow-2xs p-5">
+      <section className="bg-white rounded-panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-sm font-bold text-zinc-900">Karya Pilihan di beranda</h2>
+            <h2 className="text-sm font-medium text-zinc-900">Karya Pilihan di beranda</h2>
             <p className="text-xs text-zinc-500 mt-0.5">
               Pilih maksimal {PICK_SLOTS} karya terverifikasi. Slot kosong otomatis diisi karya terverifikasi terbaru.
             </p>
@@ -72,7 +72,7 @@ export const AdminPublicTab: React.FC<AdminPublicTabProps> = ({ projects, onTogg
               </button>
               <div className="p-3 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-zinc-500">
+                  <p className="text-xs font-medium text-zinc-500">
                     Slot {i + 1} · {auto ? 'Otomatis (terbaru)' : 'Dipilih admin'}
                   </p>
                   <p className="text-sm font-semibold text-zinc-900 truncate mt-0.5">{p.title}</p>
@@ -83,7 +83,7 @@ export const AdminPublicTab: React.FC<AdminPublicTabProps> = ({ projects, onTogg
                 {!auto && (
                   <button
                     onClick={() => onToggle(p)}
-                    className="w-8 h-8 shrink-0 rounded-control flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-error cursor-pointer"
+                    className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-error cursor-pointer"
                     title="Lepas dari Karya Pilihan"
                     aria-label={`Lepas ${p.title}`}
                   >
@@ -114,15 +114,15 @@ export const AdminPublicTab: React.FC<AdminPublicTabProps> = ({ projects, onTogg
       {/* Candidates */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-bold text-zinc-900 mr-auto">Karya terverifikasi</h2>
+          <h2 className="text-sm font-medium text-zinc-900 mr-auto">Karya terverifikasi</h2>
           <div className="relative min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari judul atau penulis"
               aria-label="Cari judul atau penulis"
-              className="w-full pl-8 pr-3 py-2 bg-white border border-zinc-300 rounded-control text-xs text-zinc-900 focus:outline-none focus:border-zinc-500"
+              className="w-full h-10 pl-9 pr-3 bg-white border border-zinc-200 rounded-full text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400"
             />
           </div>
           <select value={dtp} onChange={(e) => setDtp(e.target.value)} className={selectCls} aria-label="DTP">
@@ -132,14 +132,14 @@ export const AdminPublicTab: React.FC<AdminPublicTabProps> = ({ projects, onTogg
             ))}
           </select>
         </div>
-        <div className="bg-white rounded-card border border-zinc-200 shadow-2xs overflow-x-auto">
+        <div className="bg-white rounded-panel overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-xs text-zinc-500 uppercase tracking-wider">
+            <thead className="bg-zinc-100/70 text-sm text-zinc-500">
               <tr>
-                <th className="text-left font-semibold px-5 py-2.5">Karya</th>
-                <th className="text-left font-semibold px-3 py-2.5">DTP</th>
-                <th className="text-right font-semibold px-3 py-2.5">Nilai</th>
-                <th className="text-right font-semibold px-5 py-2.5">Aksi</th>
+                <th className="text-left font-normal px-5 py-2.5">Karya</th>
+                <th className="text-left font-normal px-3 py-2.5">DTP</th>
+                <th className="text-right font-normal px-3 py-2.5">Nilai</th>
+                <th className="text-right font-normal px-5 py-2.5">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -172,7 +172,7 @@ export const AdminPublicTab: React.FC<AdminPublicTabProps> = ({ projects, onTogg
                       onClick={() => onToggle(p)}
                       disabled={full}
                       title={full ? `Sudah ${PICK_SLOTS} karya dipilih. Lepas salah satu dulu.` : 'Jadikan Karya Pilihan'}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-zinc-300 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-full border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {full ? <Star className="w-3.5 h-3.5" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
                       Pilih

@@ -10,6 +10,11 @@ import {
   Globe,
   LogOut
 } from 'lucide-react';
+import { Pencil, House, Folder, Award, ChartNoAxesColumn, type LucideIcon } from 'lucide-react';
+import { DockNav } from './DockNav';
+
+// Minimal line icons for the dock.
+export const TEACHER_ICON: Record<TeacherSidebarTab, LucideIcon> = { overview: House, projects: Folder, siswa: Users, prestasi: Award, analitik: ChartNoAxesColumn };
 import confetti from 'canvas-confetti';
 import {
   Project,
@@ -21,6 +26,7 @@ import {
 import { TeacherStudentsTab } from './TeacherStudentsTab';
 const TeacherAnalyticsTab = lazy(() => import('./TeacherAnalyticsTab')); // keeps recharts out of the main bundle
 import { useStudents } from '../context/useStudents';
+import { TeacherWorkDesk } from './teacher/TeacherWorkDesk';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
 import { useAchievements } from '../context/AchievementContext';
@@ -462,165 +468,40 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900 font-sans flex flex-col select-none relative">
+    <div className="min-h-screen bg-zinc-100 text-zinc-900 font-sans flex flex-col select-none relative">
       
-      {/* =========================================================================
-          [FLOATING VERTICAL ICON DOCK SIDEBAR (Matching Student Workspace)]
-         ========================================================================= */}
-      <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-brand border border-brand-pressed rounded-panel flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
-        
-        {/* Top: Logo Telkom Schools */}
-        <div className="flex flex-col items-center gap-1 group relative">
-          <button
-            onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="w-10 h-10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-            title="Kembali ke Beranda"
-          >
-            <img
-              src="/assets/aistudio/image_1__Traced__e4108878.png"
-              alt="Logo Telkom Schools"
-              className="w-full h-full object-contain"
-            />
-          </button>
-          <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-            SMK Telkom Sidoarjo
-          </div>
-        </div>
-
-        {/* Center: Navigation Icons */}
-        <nav className="flex flex-col items-center gap-3">
-          {menuItems.map((menu) => {
-            const Icon = menu.icon;
-            const isActive = activeTab === menu.id;
-
-            return (
-              <div key={menu.id} className="relative group flex items-center">
-                <button
-                  onClick={() => {
-                    setActiveTab(menu.id);
-                    if (menu.id === 'projects') {
-                      setSelectedProjectId(null);
-                    }
-                  }}
-                  className={`w-[44px] h-[44px] rounded-card flex items-center justify-center transition-all cursor-pointer relative ${
-                    isActive
-                      ? 'bg-white shadow-md text-brand scale-105'
-                      : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 stroke-[2] ${isActive ? 'text-brand' : 'text-white'}`} />
-                  {menu.badge && menu.badge > 0 ? (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 text-amber-950 font-bold text-xs rounded-full flex items-center justify-center shadow-xs">
-                      {menu.badge}
-                    </span>
-                  ) : null}
-                </button>
-
-                {/* Instant Floating Tooltip */}
-                <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                  {menu.label}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Beranda Navigation Button */}
-          <div className="relative group flex items-center">
-            <button
-              onClick={() => onNavigateTab && onNavigateTab('beranda')}
-              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
-              title="Kembali ke Beranda Publik"
-            >
-              <Globe className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Kembali ke Beranda
-            </div>
-          </div>
-        </nav>
-
-        {/* Bottom: Logout */}
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative group flex items-center">
-            <button
-              onClick={handleLogout}
-              className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
-              title="Keluar dari Akun"
-            >
-              <LogOut className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Keluar Akun
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      {/* =========================================================================
-          [MOBILE TOP BAR]
-         ========================================================================= */}
-      <div className="lg:hidden flex items-center justify-between bg-brand text-white p-4 shadow-md sticky top-0 z-40">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 flex items-center justify-center">
-            <img
-              src="/assets/aistudio/image_1__Traced__e4108878.png"
-              alt="Logo Telkom Schools"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
-            <span className="font-extrabold text-sm block leading-none">Portal Guru Asesor</span>
-            <span className="text-xs opacity-80 leading-none">SMK Telkom Sidoarjo</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          {menuItems.map((m) => {
-            const Icon = m.icon;
-            const isActive = activeTab === m.id;
-            return (
-              <button
-                key={m.id}
-                onClick={() => {
-                  setActiveTab(m.id);
-                  if (m.id === 'projects') {
-                    setSelectedProjectId(null);
-                  }
-                }}
-                className={`p-2 rounded-control transition-all ${
-                  isActive ? 'bg-white text-brand shadow-xs' : 'text-white/80 hover:bg-white/10'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-              </button>
-            );
-          })}
-
-          <button
-            onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="p-2 rounded-control transition-all text-white/80 hover:bg-white/10"
-            title="Kembali ke Beranda"
-          >
-            <Globe className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <DockNav
+        onLogo={() => onNavigateTab?.('beranda')}
+        onSite={() => onNavigateTab?.('beranda')}
+        items={menuItems.map((m) => ({
+          ...m,
+          icon: TEACHER_ICON[m.id],
+          active: activeTab === m.id,
+          onClick: () => {
+            setActiveTab(m.id);
+            if (m.id === 'projects') setSelectedProjectId(null);
+          }
+        }))}
+        user={{ name: activePersona.displayName, avatarUrl: activePersona.avatarUrl, subtitle: activePersona.specialization ? `Guru ${activePersona.specialization}` : 'Guru' }}
+        menu={[{ label: 'Sunting profil', icon: Pencil, onClick: () => setIsEditProfileOpen(true) }]}
+        onLogout={handleLogout}
+      />
 
       {/* =========================================================================
           [MAIN CONTENT CANVAS (Left Padding 112px for Floating Red Dock)]
          ========================================================================= */}
-      <main className="flex-1 lg:pl-[112px] p-4 sm:p-8 lg:p-10 max-w-7xl mx-auto w-full space-y-6">
+      <main className="flex-1 lg:pl-[112px] p-4 sm:p-8 lg:p-10 pb-28 lg:pb-10 max-w-7xl mx-auto w-full space-y-6">
 
         {/* Toast Alert Notice */}
         {toastMessage && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-panel text-xs font-bold text-emerald-800 flex items-center justify-between shadow-xs animate-in fade-in duration-150">
+          <div className="px-4 py-3 bg-zinc-900 rounded-full text-sm font-medium text-white flex items-center justify-between animate-in fade-in duration-150">
             <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
               <span>{toastMessage}</span>
             </div>
             <button
               onClick={() => setToastMessage(null)}
-              className="text-emerald-700 hover:text-emerald-900 text-xs p-1"
+              className="text-white/70 hover:text-white text-xs p-1 cursor-pointer" aria-label="Tutup"
             >
               ✕
             </button>
@@ -645,6 +526,18 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             averageScore={averageScore}
           />
         )}
+        {activeTab === 'overview' && (
+          <TeacherWorkDesk
+            canGradeProjects={canGradeProjects}
+            canValidatePrestasi={canValidatePrestasi}
+            projects={projects}
+            achievements={achievements}
+            students={myDtp ? students.filter((st) => st.specialization === myDtp) : students}
+            onOpenProject={(id) => { setActiveTab('projects'); setSelectedProjectId(id); }}
+            onOpenPrestasi={(id) => { setActiveTab('prestasi'); setSelectedAchId(id); }}
+            onOpenTab={setActiveTab}
+          />
+        )}
 
         {/* =========================================================================
             [TAB 1: OVERVIEW DASHBOARD GURU]
@@ -652,7 +545,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
         {activeTab === 'analitik' && (
           <div className="space-y-5 animate-in fade-in duration-200">
             <header>
-              <h1 className="text-2xl font-extrabold text-zinc-900 tracking-tight">Analitik</h1>
+              <h1 className="text-[28px] lg:text-[34px] font-medium text-zinc-900 tracking-tight leading-tight">Analitik</h1>
               <p className="text-sm text-zinc-600">
                 {canGradeProjects
                   ? `Gambaran nilai dan keaktifan siswa ${myDtp ? `DTP ${myDtp}` : 'semua DTP'}.`
@@ -757,8 +650,8 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             onClick={(e) => e.stopPropagation()} 
             className="bg-white rounded-panel max-w-2xl w-full p-4 shadow-2xl relative animate-in zoom-in-95 duration-150"
           >
-            <div className="flex items-center justify-between pb-3 mb-2 border-b border-zinc-200">
-              <h4 className="text-sm font-bold text-zinc-900">Pratinjau Bukti Sertifikat / Piagam Siswa</h4>
+            <div className="flex items-center justify-between px-1 pb-3">
+              <h4 className="text-base font-medium text-zinc-900">Pratinjau sertifikat</h4>
               <button
                 onClick={() => setPreviewCertUrl(null)}
                 className="p-1 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-700 cursor-pointer"
@@ -766,7 +659,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="h-96 w-full rounded-panel overflow-hidden bg-zinc-100 border border-zinc-200">
+            <div className="h-[28rem] w-full rounded-card overflow-hidden bg-zinc-100">
               <img
                 src={previewCertUrl}
                 alt="Sertifikat"

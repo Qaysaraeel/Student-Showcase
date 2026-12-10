@@ -87,36 +87,36 @@ export const TeacherPrestasiTab = ({
                 </button>
 
                 <div className="mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-8 items-start">
-                  <article className="space-y-6 min-w-0">
+                  <article className="space-y-6 min-w-0 bg-white rounded-panel p-5 sm:p-6">
                     <header className="space-y-2">
                       <StatusBadge status={ach.status as ProjectStatus} kind="prestasi" />
-                      <h1 className="text-2xl font-extrabold text-zinc-900 tracking-tight">{ach.title}</h1>
+                      <h1 className="text-2xl lg:text-[28px] font-medium text-zinc-900 tracking-tight leading-tight">{ach.title}</h1>
                     </header>
 
                     {/* Evidence first: the teacher's job is to check the certificate. */}
                     <section>
-                      <h2 className="text-sm font-bold text-zinc-900 mb-2">Bukti sertifikat</h2>
+                      <h2 className="text-base font-medium text-zinc-900 mb-2">Bukti sertifikat</h2>
                       {cert ? (
-                        <button type="button" onClick={() => setPreviewCertUrl(cert)} className="block w-full rounded-card overflow-hidden border border-zinc-200 bg-zinc-100 cursor-zoom-in" aria-label="Perbesar sertifikat">
+                        <button type="button" onClick={() => setPreviewCertUrl(cert)} className="block w-full rounded-card overflow-hidden bg-zinc-100 cursor-zoom-in" aria-label="Perbesar sertifikat">
                           <img src={cert} alt={`Sertifikat ${ach.title}`} className="w-full max-h-[520px] object-contain" />
                         </button>
                       ) : (
-                        <div className="p-6 rounded-card border border-dashed border-zinc-300 bg-zinc-50 text-center">
+                        <div className="p-6 rounded-card bg-zinc-100 text-center">
                           <AlertTriangle className="w-6 h-6 text-warning mx-auto" aria-hidden="true" />
-                          <p className="mt-2 text-sm font-semibold text-zinc-900">Siswa belum melampirkan sertifikat</p>
+                          <p className="mt-2 text-sm font-medium text-zinc-900">Siswa belum melampirkan sertifikat</p>
                           <p className="text-sm text-zinc-600">Minta revisi agar siswa mengunggah bukti.</p>
                         </div>
                       )}
                       {ach.certUrl && !ach.certUrl.startsWith('data:') && (
-                        <a href={ach.certUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-700 hover:text-brand">
+                        <a href={ach.certUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 hover:text-brand">
                           <ExternalLink className="w-4 h-4" aria-hidden="true" />Buka file asli
                         </a>
                       )}
                     </section>
 
                     <section>
-                      <h2 className="text-sm font-bold text-zinc-900 mb-2">Data yang diklaim</h2>
-                      <dl className="divide-y divide-zinc-100 border border-zinc-200 rounded-card bg-white">
+                      <h2 className="text-base font-medium text-zinc-900 mb-2">Data yang diklaim</h2>
+                      <dl className="divide-y divide-white rounded-card bg-zinc-100">
                         {facts.map(([k, v]) => (
                           <div key={k} className="grid grid-cols-[140px_1fr] gap-3 px-4 py-2.5 text-sm">
                             <dt className="text-zinc-500">{k}</dt>
@@ -128,14 +128,14 @@ export const TeacherPrestasiTab = ({
 
                     {ach.description && (
                       <section>
-                        <h2 className="text-sm font-bold text-zinc-900 mb-2">Keterangan siswa</h2>
+                        <h2 className="text-base font-medium text-zinc-900 mb-2">Keterangan siswa</h2>
                         <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-line">{ach.description}</p>
                       </section>
                     )}
 
                     {ach.teamMembers && ach.teamMembers.length > 0 && (
                       <section>
-                        <h2 className="text-sm font-bold text-zinc-900 mb-2">Anggota tim ({ach.teamMembers.length})</h2>
+                        <h2 className="text-base font-medium text-zinc-900 mb-2">Anggota tim ({ach.teamMembers.length})</h2>
                         <ul className="flex flex-wrap gap-2">
                           {ach.teamMembers.map((m) => <li key={m.id || m.name} className="px-3 py-1.5 rounded-full bg-zinc-100 text-sm text-zinc-800">{m.name}</li>)}
                         </ul>
@@ -143,43 +143,43 @@ export const TeacherPrestasiTab = ({
                     )}
                   </article>
 
-                  <aside className="lg:sticky lg:top-6 rounded-panel border border-zinc-200 bg-white shadow-xs">
+                  <aside className="lg:sticky lg:top-6 rounded-panel bg-white">
                     {ach.status === 'approved' ? (
                       <div className="p-5 space-y-2">
-                        <p className="text-sm font-bold text-success-text flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" aria-hidden="true" />Sudah tervalidasi</p>
+                        <p className="text-sm font-medium text-success-text flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" aria-hidden="true" />Sudah tervalidasi</p>
                         {ach.verifiedBy && <p className="text-sm text-zinc-700">Oleh {ach.verifiedBy}</p>}
                         {ach.mentorNotes && <p className="text-sm text-zinc-600 whitespace-pre-line">{ach.mentorNotes}</p>}
                       </div>
                     ) : (
                       <>
                         <div className="p-5 space-y-3">
-                          <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Keputusan</p>
+                          <p className="text-sm text-zinc-600">Keputusan</p>
                           <ul className="space-y-1.5 text-sm text-zinc-700">
                             {['Nama siswa di sertifikat sesuai', 'Penyelenggara dan tingkat sesuai klaim', 'Sertifikat terbaca dan tidak diubah'].map((c) => (
                               <li key={c} className="flex items-start gap-2"><Check className="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" aria-hidden="true" />{c}</li>
                             ))}
                           </ul>
-                          <label htmlFor="ach-approve" className="block text-sm font-semibold text-zinc-900 pt-1">Catatan untuk siswa <span className="font-normal text-zinc-500">(opsional)</span></label>
+                          <label htmlFor="ach-approve" className="block text-sm font-medium text-zinc-900 pt-1">Catatan untuk siswa <span className="font-normal text-zinc-500">(opsional)</span></label>
                           <textarea
                             id="ach-approve"
                             rows={2}
                             value={approveAchNotes}
                             onChange={(e) => setApproveAchNotes(e.target.value)}
                             placeholder="Misalnya ucapan selamat"
-                            className="w-full p-3 rounded-control border border-zinc-300 text-sm text-zinc-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                            className="w-full p-3 rounded-card border border-zinc-200 text-sm text-zinc-900 focus:outline-none focus:border-zinc-400"
                           />
                           <button
                             type="button"
                             onClick={() => handleApproveAchievement(ach, approveAchNotes)}
                             disabled={!cert}
-                            className="w-full h-11 rounded-control bg-brand hover:bg-brand-hover text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="w-full h-11 rounded-full bg-zinc-900 hover:bg-zinc-700 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />Validasi prestasi
                           </button>
                           {!cert && <p className="text-xs text-warning">Tidak bisa divalidasi tanpa bukti sertifikat.</p>}
                         </div>
-                        <div className="p-5 border-t border-zinc-200 bg-zinc-50 rounded-b-panel">
-                          <label htmlFor="ach-revision" className="text-sm font-semibold text-zinc-900">Minta revisi</label>
+                        <div className="m-3 mt-0 p-4 rounded-card bg-zinc-100">
+                          <label htmlFor="ach-revision" className="text-sm font-medium text-zinc-900">Minta revisi</label>
                           <p className="text-xs text-zinc-500 mt-0.5">Prestasi kembali ke siswa dengan catatan ini.</p>
                           <textarea
                             id="ach-revision"
@@ -187,13 +187,13 @@ export const TeacherPrestasiTab = ({
                             value={revisionAchNotes}
                             onChange={(e) => setRevisionAchNotes(e.target.value)}
                             placeholder="Misalnya: unggah scan sertifikat yang nomornya terbaca"
-                            className="mt-2 w-full p-3 rounded-control border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                            className="mt-2 w-full p-3 rounded-card border border-zinc-200 bg-white text-sm text-zinc-900 focus:outline-none focus:border-zinc-400"
                           />
                           <button
                             type="button"
                             onClick={() => handleRequestAchievementRevision(ach, revisionAchNotes)}
                             disabled={!revisionAchNotes.trim()}
-                            className="mt-2 w-full h-10 rounded-control border border-zinc-300 bg-white text-sm font-semibold text-zinc-900 hover:bg-zinc-100 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="mt-2 w-full h-10 rounded-full border border-zinc-200 bg-white text-sm font-medium text-zinc-900 hover:bg-zinc-100 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <RotateCcw className="w-4 h-4" aria-hidden="true" />Kirim catatan revisi
                           </button>
@@ -210,13 +210,13 @@ export const TeacherPrestasiTab = ({
             <div className="space-y-5 animate-in fade-in duration-200">
               <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h1 className="text-2xl font-extrabold text-zinc-900 tracking-tight">Validasi Prestasi</h1>
+                  <h1 className="text-[28px] lg:text-[34px] font-medium text-zinc-900 tracking-tight leading-tight">Validasi Prestasi</h1>
                   <p className="text-sm text-zinc-600 mt-1">Periksa bukti sertifikat sebelum prestasi tampil sebagai tervalidasi di profil dan CV siswa.</p>
                 </div>
                 <p className="text-sm text-zinc-600"><strong className="text-zinc-900">{achievements.length}</strong> prestasi</p>
               </header>
 
-              <div role="tablist" aria-label="Status prestasi" className="flex items-center gap-1 border-b border-zinc-200">
+              <div role="tablist" aria-label="Status prestasi" className="inline-flex flex-wrap items-center gap-1 p-1 bg-white rounded-full">
                 {([
                   { id: 'in_review', label: 'Menunggu validasi' },
                   { id: 'needs_revision', label: 'Perlu revisi' },
@@ -232,16 +232,16 @@ export const TeacherPrestasiTab = ({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setPrestasiFilter(tab.id)}
-                      className={`relative -mb-px px-4 py-2.5 text-sm font-semibold flex items-center gap-2 border-b-2 transition-colors cursor-pointer ${active ? 'border-brand text-zinc-900' : 'border-transparent text-zinc-500 hover:text-zinc-900'}`}
+                      className={`px-4 h-9 rounded-full text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer ${active ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'}`}
                     >
                       {tab.label}
-                      <span className={`min-w-[22px] px-1.5 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-600'}`}>{count}</span>
+                      <span className={`min-w-[22px] px-1.5 py-0.5 rounded-full text-xs font-medium ${active ? 'bg-white/15 text-white' : 'bg-zinc-100 text-zinc-600'}`}>{count}</span>
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-white rounded-panel">
                 <label className="relative flex-1 min-w-[260px]">
                   <span className="sr-only">Cari prestasi</span>
                   <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
@@ -250,20 +250,20 @@ export const TeacherPrestasiTab = ({
                     value={searchPrestasiQuery}
                     onChange={(e) => setSearchPrestasiQuery(e.target.value)}
                     placeholder="Cari prestasi, penyelenggara, atau nama siswa"
-                    className="w-full h-10 pl-9 pr-3 rounded-control bg-white border border-zinc-300 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                    className="w-full h-10 pl-9 pr-3 rounded-full bg-white border border-zinc-200 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400"
                   />
                 </label>
                 <label className="sr-only" htmlFor="ach-major">Jurusan</label>
-                <select id="ach-major" value={prestasiMajorFilter} onChange={(e) => setPrestasiMajorFilter(e.target.value as any)} className="h-10 px-3 rounded-control bg-white border border-zinc-300 text-sm text-zinc-900 cursor-pointer">
+                <select id="ach-major" value={prestasiMajorFilter} onChange={(e) => setPrestasiMajorFilter(e.target.value as any)} className="h-10 px-3 rounded-full bg-white border border-zinc-200 text-sm text-zinc-900 cursor-pointer">
                   <option value="ALL">Semua jurusan</option>
                   <option value="SIJA">SIJA</option>
                   <option value="TJAT">TJAT</option>
                 </select>
               </div>
 
-              <div className="overflow-x-auto rounded-card border border-zinc-200 bg-white">
+              <div className="overflow-x-auto rounded-panel bg-white">
                 <table className="w-full text-left text-sm min-w-[860px]">
-                  <thead className="bg-zinc-50 text-zinc-600 text-xs font-semibold uppercase tracking-wider border-b border-zinc-200">
+                  <thead className="bg-zinc-100/70 text-zinc-500 text-sm [&_th]:font-normal">
                     <tr>
                       <th className="px-5 py-3">Prestasi</th>
                       <th className="px-4 py-3">Siswa</th>
@@ -283,10 +283,10 @@ export const TeacherPrestasiTab = ({
                           <td className="px-5 py-3.5 max-w-[360px]">
                             <div className="flex items-center gap-3">
                               {cert
-                                ? <img src={cert} alt="" className="w-16 h-11 object-cover rounded-control border border-zinc-200 shrink-0 bg-zinc-100" />
-                                : <span className="w-16 h-11 rounded-control border border-dashed border-zinc-300 bg-zinc-50 shrink-0 flex items-center justify-center" title="Belum ada sertifikat"><AlertTriangle className="w-4 h-4 text-warning" aria-label="Belum ada sertifikat" /></span>}
+                                ? <img src={cert} alt="" className="w-16 h-11 object-cover rounded-full border border-zinc-200 shrink-0 bg-zinc-100" />
+                                : <span className="w-16 h-11 rounded-full border border-dashed border-zinc-200 bg-zinc-50 shrink-0 flex items-center justify-center" title="Belum ada sertifikat"><AlertTriangle className="w-4 h-4 text-warning" aria-label="Belum ada sertifikat" /></span>}
                               <div className="min-w-0">
-                                <p className="font-semibold text-zinc-900 truncate">{ach.title}</p>
+                                <p className="font-medium text-zinc-900 truncate">{ach.title}</p>
                                 <p className="text-xs text-zinc-500 truncate">{ach.organizer}{ach.date || ach.year ? ` · ${ach.date || ach.year}` : ''}</p>
                               </div>
                             </div>
@@ -296,7 +296,7 @@ export const TeacherPrestasiTab = ({
                             <p className="text-xs text-zinc-500">{st ? `${st.major ?? '-'} · ${st.batch ?? '-'}` : '-'}</p>
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
-                            <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${getConsistentTingkatJuaraBadgeStyle(tingkat)}`}>
+                            <span className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full border ${getConsistentTingkatJuaraBadgeStyle(tingkat)}`}>
                               <Award className="w-3 h-3" aria-hidden="true" />{tingkat}
                             </span>
                           </td>
@@ -305,7 +305,7 @@ export const TeacherPrestasiTab = ({
                             <button
                               type="button"
                               onClick={() => { setSelectedAchId(ach.id); setApproveAchNotes(''); setRevisionAchNotes(ach.revisionNotes || ''); }}
-                              className={`h-9 px-3.5 inline-flex items-center gap-1.5 rounded-control text-sm font-semibold cursor-pointer transition-colors ${waiting ? 'bg-brand text-white hover:bg-brand-hover' : 'bg-white text-zinc-900 border border-zinc-300 hover:bg-zinc-50'}`}
+                              className={`h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full text-sm font-medium cursor-pointer transition-colors ${waiting ? 'bg-zinc-900 text-white hover:bg-zinc-700' : 'bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50'}`}
                             >
                               {waiting ? <><Eye className="w-4 h-4" aria-hidden="true" />Periksa</> : 'Lihat'}
                             </button>
@@ -317,7 +317,7 @@ export const TeacherPrestasiTab = ({
                       <tr>
                         <td colSpan={5} className="px-6 py-14 text-center">
                           <Trophy className="w-8 h-8 mx-auto text-zinc-400" aria-hidden="true" />
-                          <p className="mt-3 text-sm font-semibold text-zinc-900">
+                          <p className="mt-3 text-sm font-medium text-zinc-900">
                             {searchPrestasiQuery || prestasiMajorFilter !== 'ALL' ? 'Tidak ada prestasi yang cocok' : prestasiFilter === 'in_review' ? 'Tidak ada prestasi yang menunggu validasi' : 'Belum ada prestasi di sini'}
                           </p>
                         </td>

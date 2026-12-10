@@ -52,8 +52,6 @@ export const TeacherOverviewTab = ({
                 alt={`${teacherProfile.displayName} Banner`}
                 className="w-full h-full object-cover select-none transition-transform duration-500 group-hover:scale-101"
               />
-              {/* Stepped red pixel decoration bar on top */}
-              <div className="absolute top-0 inset-x-0 h-2 bg-brand" />
             </div>
 
             {/* Avatar & Action Button Row (Overlapping Banner) */}
@@ -72,8 +70,7 @@ export const TeacherOverviewTab = ({
                   alt={teacherProfile.displayName}
                   className="w-full h-full object-cover rounded-full"
                 />
-                {/* Telkom Red Pixel Dot Accent */}
-                <span className="absolute bottom-2 right-2 w-5 h-5 bg-brand rounded-full border-2 border-white shadow-xs" />
+                
               </div>
 
               {/* Action Buttons: Sunting Profil */}
@@ -124,11 +121,11 @@ export const TeacherOverviewTab = ({
 
                   {/* Skills / Keahlian Badges */}
                   {teacherProfile.skills && teacherProfile.skills.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       {teacherProfile.skills.map((skill: string, idx: number) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-0.5 bg-zinc-100 hover:bg-brand-subtle hover:text-brand text-zinc-700 text-xs font-semibold rounded-control border border-zinc-200/80 transition-colors"
+                          className="px-3.5 py-1.5 bg-white hover:bg-brand-subtle hover:text-brand text-zinc-700 text-sm font-medium rounded-full border border-zinc-200 transition-colors"
                         >
                           {skill}
                         </span>
@@ -174,31 +171,6 @@ export const TeacherOverviewTab = ({
               </div>
             </div>
 
-            {/* KPI tiles: only what this teacher works on (project tiles for guru DTP, prestasi for kesiswaan). */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5 pt-5 border-t border-zinc-200/80">
-              {[
-                ...(canGradeProjects ? [
-                  { label: 'Menunggu Nilai', value: inReviewProjectsCount, note: 'Proyek perlu dinilai', icon: Clock, accent: true },
-                  { label: 'Proyek Terverifikasi', value: approvedProjectsCount, note: 'Sudah dinilai', icon: FileCheck, accent: false },
-                  { label: 'Rata-Rata Nilai', value: averageScore, note: 'Proyek terverifikasi', icon: Award, accent: false }
-                ] : []),
-                ...(canValidatePrestasi ? [
-                  { label: 'Menunggu Validasi', value: inReviewPrestasiCount, note: 'Prestasi perlu dicek', icon: Trophy, accent: true },
-                  { label: 'Prestasi Tervalidasi', value: approvedPrestasiCount, note: 'Sudah divalidasi', icon: CheckCircle, accent: false }
-                ] : [])
-              ].map((k) => (
-                <div key={k.label} className="p-4 rounded-control bg-white border border-zinc-200 hover:border-zinc-300 transition-all shadow-2xs">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">{k.label}</span>
-                    <div className={`w-7 h-7 rounded-control flex items-center justify-center ${k.accent ? 'bg-brand-subtle text-brand' : 'bg-zinc-100 text-zinc-700'}`}>
-                      <k.icon className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                  <p className="text-2xl sm:text-3xl font-black text-zinc-900 tracking-tight">{k.value}</p>
-                  <p className={`text-xs mt-1 font-semibold ${k.accent ? 'text-brand' : 'text-zinc-600'}`}>{k.note}</p>
-                </div>
-              ))}
-            </div>
           </div>
   );
 };

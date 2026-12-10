@@ -32,6 +32,8 @@ interface AuthContextType {
   activePersona: UserProfile;
   switchPersona: (personaId: string) => void;
   availablePersonas: UserProfile[];
+  patchProfile: (fields: Partial<UserProfile>) => void;
+  saveProfile: (uid: string, fields: Partial<UserProfile>) => Promise<void>; // write to users/{uid}, then sync memory if it is the signed-in user // keep the in-memory profile in step after a Firestore write
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -144,6 +146,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const patchProfile = (fields: Partial<UserProfile>) => {
+    setUserProfile((prev) => (prev ? { ...prev, ...fields } : prev));
+    setActivePersona((prev) => ({ ...prev, ...fields }));
+  };
+
+  const saveProfile = async (uid: string, fields: Partial<UserProfile>) => {
+    await updateDoc(doc(db, 'users', uid), fields);
+    if (uid === (userProfile?.uid ?? activePersona.uid)) patchProfile(fields);
+  };
+
   const effectivePersona: UserProfile = userProfile || activePersona;
 
   return (
@@ -162,7 +174,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isLoading,
         activePersona: effectivePersona,
         switchPersona,
-        availablePersonas: INITIAL_USERS
+        availablePersonas: INITIAL_USERS,
+        patchProfile,
+        saveProfile
       }}
     >
       {children}

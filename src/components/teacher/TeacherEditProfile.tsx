@@ -15,6 +15,8 @@ import {
   Linkedin,
   Trash2
 } from 'lucide-react';
+import { DockNav } from '../DockNav';
+import { TEACHER_ICON } from '../TeacherPortal';
 import { useAuth } from '../../context/AuthContext';
 import { NavPageTab } from '../Navbar';
 import type { TeacherSidebarTab } from '../TeacherPortal';
@@ -71,397 +73,189 @@ export const TeacherEditProfile = ({
   menuItems
 }: TeacherEditProfileProps) => {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] text-zinc-900 font-sans flex flex-col selection:bg-brand selection:text-white relative">
+      <div className="min-h-screen bg-zinc-100 text-zinc-900 font-sans flex flex-col selection:bg-brand selection:text-white relative">
         {/* Floating Vertical Icon Dock Sidebar */}
-        <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-brand border border-brand-pressed rounded-panel flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
-          {/* Top Logo */}
-          <div className="flex flex-col items-center gap-1 group relative">
+        <DockNav
+          onLogo={() => onNavigateTab?.('beranda')}
+          onSite={() => onNavigateTab?.('beranda')}
+          items={menuItems.map((m) => ({
+            ...m,
+            icon: TEACHER_ICON[m.id],
+            onClick: () => {
+              setIsEditProfileOpen(false);
+              setActiveTab(m.id);
+              if (m.id === 'projects') setSelectedProjectId(null);
+            }
+          }))}
+          user={{ name: activePersona.displayName, avatarUrl: activePersona.avatarUrl, subtitle: activePersona.specialization ? `Guru ${activePersona.specialization}` : 'Guru' }}
+          onLogout={handleLogout}
+        />
+
+        {/* Main Full Page Form */}
+        <main className="max-w-5xl mx-auto px-4 sm:px-8 lg:px-10 pt-8 sm:pt-10 w-full flex-1 lg:pl-[112px] pb-28 lg:pb-0">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-zinc-500">
             <button
               type="button"
               onClick={() => {
                 setIsEditProfileOpen(false);
-                if (onNavigateTab) onNavigateTab('beranda');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-10 h-10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-              title="Kembali ke Beranda"
+              className="hover:text-zinc-900 transition-colors cursor-pointer"
             >
-              <img
-                src="/assets/aistudio/image_1__Traced__e4108878.png"
-                alt="Logo Telkom Schools"
-                className="w-full h-full object-contain"
-              />
+              Beranda
             </button>
-            <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              SMK Telkom Sidoarjo
-            </div>
-          </div>
-
-          {/* Navigation Icons */}
-          <nav className="flex flex-col items-center gap-3">
-            {menuItems.map((menu) => {
-              const Icon = menu.icon;
-              const isActive = menu.id === 'overview';
-
-              return (
-                <div key={menu.id} className="relative group flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsEditProfileOpen(false);
-                      setActiveTab(menu.id);
-                      if (menu.id === 'projects') {
-                        setSelectedProjectId(null);
-                      }
-                    }}
-                    className={`w-[44px] h-[44px] rounded-card flex items-center justify-center transition-all cursor-pointer relative ${
-                      isActive
-                        ? 'bg-white shadow-md text-brand scale-105'
-                        : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
-                    }`}
-                  >
-                    <Icon className={`w-5 h-5 stroke-[2] ${isActive ? 'text-brand' : 'text-white'}`} />
-                    {menu.badge && menu.badge > 0 ? (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 text-amber-950 font-bold text-xs rounded-full flex items-center justify-center shadow-xs">
-                        {menu.badge}
-                      </span>
-                    ) : null}
-                  </button>
-
-                  <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                    {menu.label}
-                  </div>
-                </div>
-              );
-            })}
-
-            <div className="relative group flex items-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditProfileOpen(false);
-                  if (onNavigateTab) onNavigateTab('beranda');
-                }}
-                className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
-                title="Kembali ke Beranda"
-              >
-                <Globe className="w-5 h-5 stroke-[2]" />
-              </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                Kembali ke Beranda
-              </div>
-            </div>
+            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
+            <span className="text-zinc-900">Sunting profil</span>
           </nav>
-
-          {/* Bottom Logout */}
-          <div className="flex flex-col items-center gap-3">
-            <div className="relative group flex items-center">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-[44px] h-[44px] rounded-card flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
-                title="Keluar dari Akun"
-              >
-                <LogOut className="w-5 h-5 stroke-[2]" />
-              </button>
-              <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1.5 rounded-card shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                Keluar Akun
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Full Page Form */}
-        <main className="max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-8 w-full flex-1 lg:pl-[112px]">
-          {/* Top Breadcrumb Row */}
-          <div className="pb-6 border-b border-zinc-200">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm sm:text-base">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditProfileOpen(false);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="font-medium text-zinc-500 hover:text-brand transition-colors cursor-pointer"
-              >
-                Dashboard Guru
-              </button>
-              <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-              <span className="font-extrabold text-zinc-900">
-                Sunting Profil
-              </span>
-            </nav>
-          </div>
+          <h1 className="mt-2 text-[28px] lg:text-[34px] font-medium text-zinc-900 tracking-tight leading-tight">Sunting profil</h1>
+          <p className="text-sm text-zinc-600">Profil ini tampil di beranda guru dan di rapor nilai siswa.</p>
 
           {uploadNotice && (
-            <div className="mt-4 p-3 rounded-card bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="mt-4 px-4 py-3 rounded-full bg-zinc-900 text-white text-sm font-medium flex items-center gap-2 animate-in fade-in">
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
               <span>{uploadNotice}</span>
             </div>
           )}
 
-          <form onSubmit={handleSaveTeacherProfile} className="mt-6 space-y-7 pb-20">
-            {/* Banner Profil */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-extrabold text-zinc-900">
-                  Banner Profil
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowBannerUrlInput(!showBannerUrlInput)}
-                  className="text-xs text-brand hover:underline font-semibold cursor-pointer"
-                >
-                  {showBannerUrlInput ? 'Sembunyikan URL' : 'Atau Masukkan URL'}
-                </button>
-              </div>
-
-              <div className="relative w-full h-44 sm:h-56 rounded-panel overflow-hidden bg-zinc-100 border border-zinc-300 group">
+          <form onSubmit={handleSaveTeacherProfile} className="mt-6 space-y-4 pb-10">
+            <EditSection title="Banner" desc="Gambar lebar di atas profil. Disarankan rasio 3:1, maks 5MB.">
+              <div className="relative w-full h-44 sm:h-52 rounded-card overflow-hidden bg-zinc-100 group">
                 {editFormData.bannerUrl ? (
-                  <img
-                    src={editFormData.bannerUrl}
-                    alt="Banner Profil"
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={editFormData.bannerUrl} alt="Banner profil" className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-zinc-100 text-zinc-400 gap-2">
-                    <ImageIcon className="w-8 h-8 text-zinc-300" />
-                    <span className="text-xs font-medium text-zinc-500">Belum ada gambar banner</span>
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-zinc-500">
+                    <ImageIcon className="w-7 h-7 text-zinc-400" aria-hidden="true" />
+                    <span className="text-xs">Belum ada gambar banner</span>
                   </div>
                 )}
-
-                <div className="absolute inset-0 bg-black/40 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                {editFormData.bannerUrl && (
                   <button
                     type="button"
-                    onClick={() => bannerFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-white text-zinc-900 rounded-card text-xs font-bold shadow-md hover:bg-zinc-50 cursor-pointer transition-all active:scale-95"
+                    onClick={() => setEditFormData({ ...editFormData, bannerUrl: '' })}
+                    className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-error flex items-center justify-center hover:bg-white cursor-pointer transition-colors"
+                    title="Hapus banner"
+                    aria-label="Hapus banner"
                   >
-                    <Upload className="w-4 h-4 text-brand" />
-                    <span>Upload Gambar Banner</span>
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
-                  {editFormData.bannerUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setEditFormData({ ...editFormData, bannerUrl: '' })}
-                      className="p-2 bg-white text-red-600 rounded-card hover:bg-red-50 shadow-md cursor-pointer transition-all"
-                      title="Hapus Banner"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
-
-              <input
-                ref={bannerFileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleBannerFileChange}
-                className="hidden"
-              />
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => bannerFileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-card text-xs font-bold cursor-pointer transition-colors border border-zinc-200"
-                >
-                  <Upload className="w-3.5 h-3.5 text-brand" />
-                  <span>Pilih File Banner dari Perangkat (Maks 5MB)</span>
+              <input ref={bannerFileInputRef} type="file" accept="image/*" onChange={handleBannerFileChange} className="hidden" />
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => bannerFileInputRef.current?.click()} className={btnGrey}>
+                  <Upload className="w-4 h-4" aria-hidden="true" />Unggah banner
+                </button>
+                <button type="button" onClick={() => setShowBannerUrlInput(!showBannerUrlInput)} className={btnLink}>
+                  {showBannerUrlInput ? 'Sembunyikan URL' : 'Pakai URL gambar'}
                 </button>
               </div>
-
               {showBannerUrlInput && (
                 <input
                   type="url"
                   value={editFormData.bannerUrl || ''}
                   onChange={(e) => setEditFormData({ ...editFormData, bannerUrl: e.target.value })}
-                  placeholder="https://images.unsplash.com/photo-..."
-                  className="w-full px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-xs text-zinc-900 focus:outline-none focus:border-brand"
+                  placeholder="https://..."
+                  aria-label="URL banner"
+                  className={`${inputCls} mt-3`}
                 />
               )}
-            </div>
+            </EditSection>
 
-            <div className="border-t border-zinc-200" />
-
-            {/* Foto Profil Guru */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-extrabold text-zinc-900">
-                  Foto Profil Guru
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowAvatarUrlInput(!showAvatarUrlInput)}
-                  className="text-xs text-brand hover:underline font-semibold cursor-pointer"
-                >
-                  {showAvatarUrlInput ? 'Sembunyikan URL' : 'Atau Masukkan URL'}
-                </button>
-              </div>
-
+            <EditSection title="Foto profil" desc="JPG, PNG, atau WebP. Rasio 1:1, maks 5MB.">
               <div className="flex items-center gap-4">
-                <div className="relative w-24 h-24 rounded-full overflow-hidden bg-zinc-200 border-2 border-zinc-300 shrink-0 group">
-                  <img
-                    src={editFormData.avatarUrl || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200'}
-                    alt="Avatar Guru"
-                    className="w-full h-full object-cover"
-                  />
+                <div className="relative w-20 h-20 rounded-full overflow-hidden bg-zinc-100 shrink-0 group">
+                  {editFormData.avatarUrl ? (
+                    <img src={editFormData.avatarUrl} alt="Foto profil" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="w-full h-full flex items-center justify-center text-xl font-medium text-zinc-600" aria-hidden="true">
+                      {(editFormData.displayName || '?').split(' ').slice(0, 2).map((w: string) => w[0]).join('')}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => avatarFileInputRef.current?.click()}
-                    className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white cursor-pointer"
-                    title="Ganti Foto Profil"
+                    className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
+                    title="Ganti foto profil"
+                    aria-label="Ganti foto profil"
                   >
-                    <Camera className="w-6 h-6 text-white" />
+                    <Camera className="w-5 h-5 text-white" aria-hidden="true" />
                   </button>
                 </div>
-
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => avatarFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-pressed text-white rounded-card text-xs font-bold cursor-pointer transition-colors shadow-2xs"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-white" />
-                    <span>Upload Foto Profil Baru</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => avatarFileInputRef.current?.click()} className={btnGrey}>
+                    <Upload className="w-4 h-4" aria-hidden="true" />Unggah foto
                   </button>
-                  <p className="text-xs text-zinc-500">
-                    Format JPG, PNG atau WebP (Rasio 1:1, Maks 5MB).
-                  </p>
+                  <button type="button" onClick={() => setShowAvatarUrlInput(!showAvatarUrlInput)} className={btnLink}>
+                    {showAvatarUrlInput ? 'Sembunyikan URL' : 'Pakai URL gambar'}
+                  </button>
                 </div>
               </div>
-
-              <input
-                ref={avatarFileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarFileChange}
-                className="hidden"
-              />
-
-              {/* Preset Avatars */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs text-zinc-400 font-semibold">Preset Cepat:</span>
-                {[
-                  { label: 'Guru 1', url: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200' },
-                  { label: 'Guru 2', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200' },
-                  { label: 'Guru 3', url: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200' },
-                ].map((p, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setEditFormData({ ...editFormData, avatarUrl: p.url })}
-                    className={`text-xs px-2.5 py-1 rounded-control border font-medium cursor-pointer transition-all ${
-                      editFormData.avatarUrl === p.url
-                        ? 'border-brand bg-red-50 text-brand font-bold'
-                        : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-
+              <input ref={avatarFileInputRef} type="file" accept="image/*" onChange={handleAvatarFileChange} className="hidden" />
               {showAvatarUrlInput && (
                 <input
                   type="url"
                   value={editFormData.avatarUrl || ''}
                   onChange={(e) => setEditFormData({ ...editFormData, avatarUrl: e.target.value })}
-                  placeholder="https://images.unsplash.com/photo-..."
-                  className="w-full px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-xs text-zinc-900 focus:outline-none focus:border-brand"
+                  placeholder="https://..."
+                  aria-label="URL foto profil"
+                  className={`${inputCls} mt-3`}
                 />
               )}
-            </div>
+            </EditSection>
 
-            <div className="border-t border-zinc-200" />
-
-            {/* Nama Lengkap & NIP */}
-            <div className="space-y-4">
+            <EditSection title="Data pendidik" desc="Nama dan NIP tampil di rapor nilai yang Anda tandatangani.">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
-                    Nama Lengkap & Gelar <span className="text-brand">*</span>
-                  </label>
+                <Field label="Nama lengkap & gelar" required>
                   <input
                     type="text"
                     required
                     value={editFormData.displayName}
                     onChange={(e) => setEditFormData({ ...editFormData, displayName: e.target.value })}
                     placeholder="Contoh: Bambang Sutrisno, S.T., M.Kom"
-                    className="w-full px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand font-medium"
+                    className={inputCls}
                   />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
-                    NIP / Identitas Pendidik <span className="text-brand">*</span>
-                  </label>
+                </Field>
+                <Field label="NIP / identitas pendidik" required>
                   <input
                     type="text"
                     required
                     value={editFormData.teacherNip}
                     onChange={(e) => setEditFormData({ ...editFormData, teacherNip: e.target.value })}
                     placeholder="Contoh: 198403152010011018"
-                    className="w-full px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-sm font-mono text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+                    className={`${inputCls} font-mono`}
                   />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
-                    Email Resmi <span className="text-brand">*</span>
-                  </label>
+                </Field>
+                <Field label="Email resmi" required>
                   <input
                     type="email"
                     required
                     value={editFormData.email}
                     onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                    placeholder="bambang.sutrisno@smktelkom-sda.sch.id"
-                    className="w-full px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand font-medium"
+                    placeholder="nama@smktelkom-sda.sch.id"
+                    className={inputCls}
                   />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-extrabold text-zinc-900 mb-1.5">
-                    Bidang tugas
-                  </label>
-                  <p className="w-full px-4 py-2.5 rounded-card border border-zinc-200 bg-zinc-50 text-sm text-zinc-700 font-medium">
-                    {activePersona?.specialization || '-'} <span className="text-zinc-500">(diatur admin)</span>
+                </Field>
+                <Field label="Bidang tugas">
+                  <p className="h-11 px-4 rounded-card bg-zinc-100 text-sm text-zinc-700 flex items-center">
+                    {activePersona?.specialization || '-'}<span className="ml-1.5 text-zinc-500">· diatur admin</span>
                   </p>
-                </div>
+                </Field>
               </div>
+            </EditSection>
 
-            </div>
-
-            <div className="border-t border-zinc-200" />
-
-            {/* Deskripsi / Bio Ringkas Guru Pembimbing */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-sm font-extrabold text-zinc-900">
-                  Deskripsi / Bio Ringkas Guru Pembimbing
-                </label>
-                <span className="text-xs text-zinc-400 font-medium">
-                  {(editFormData.bio || '').length} karakter
-                </span>
-              </div>
+            <EditSection title="Bio" desc="Fokus bimbingan, pengalaman industri, atau pesan untuk siswa.">
               <textarea
                 rows={4}
                 value={editFormData.bio || ''}
                 onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
-                placeholder="Deskripsikan fokus bimbingan, pengalaman industri, atau catatan untuk siswa..."
-                className="w-full px-4 py-3 rounded-card border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand leading-relaxed font-medium"
+                placeholder="Deskripsikan fokus bimbingan Anda..."
+                aria-label="Bio"
+                className="w-full px-4 py-3 rounded-card border border-zinc-200 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 leading-relaxed focus:outline-none focus:border-zinc-400"
               />
-            </div>
+              <p className="mt-1.5 text-xs text-zinc-500 text-right tabular-nums">{(editFormData.bio || '').length} karakter</p>
+            </EditSection>
 
-            <div className="border-t border-zinc-200" />
-
-            {/* Keahlian & Tag Kompetensi Guru Asesor */}
-            <div className="space-y-3">
-              <label className="block text-sm font-extrabold text-zinc-900">
-                Keahlian &amp; Tag Kompetensi Guru Asesor
-              </label>
-
+            <EditSection title="Keahlian" desc="Kompetensi yang tampil sebagai tag di profil. Tekan Enter untuk menambah.">
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -473,94 +267,71 @@ export const TeacherEditProfile = ({
                       handleAddTeacherSkill();
                     }
                   }}
-                  placeholder="Ketik keahlian (contoh: Rubrik PjBL, Asesor BNSP) lalu tekan Enter"
-                  className="flex-1 px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand font-medium"
+                  placeholder="Contoh: Rubrik PjBL, Asesor BNSP"
+                  aria-label="Keahlian baru"
+                  className={`${inputCls} flex-1`}
                 />
-                <button
-                  type="button"
-                  onClick={handleAddTeacherSkill}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-brand hover:bg-brand-pressed text-white text-xs font-bold rounded-card cursor-pointer transition-colors shadow-2xs"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Tambah</span>
+                <button type="button" onClick={handleAddTeacherSkill} className={btnGrey}>
+                  <Plus className="w-4 h-4" aria-hidden="true" />Tambah
                 </button>
               </div>
+              {(editFormData.skills || []).length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(editFormData.skills || []).map((skill: string) => (
+                    <span key={skill} className="inline-flex items-center gap-1 h-8 pl-3.5 pr-1.5 rounded-full bg-zinc-100 text-sm text-zinc-800">
+                      {skill}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTeacherSkill(skill)}
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 cursor-pointer"
+                        aria-label={`Hapus ${skill}`}
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </EditSection>
 
-              <div className="flex flex-wrap gap-2 pt-1">
-                {(editFormData.skills || []).map((skill: string, idx: number) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 border border-zinc-300 text-zinc-800 rounded-control text-xs font-semibold shadow-2xs"
-                  >
-                    <span>{skill}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveTeacherSkill(skill)}
-                      className="w-4 h-4 rounded-full flex items-center justify-center hover:bg-zinc-300 text-zinc-500 hover:text-zinc-800 cursor-pointer"
-                      title={`Hapus ${skill}`}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
+            <EditSection title="Tautan eksternal" desc="Profil profesional yang bisa dibuka siswa dan pengunjung.">
+              <div className="space-y-4">
+                <Field label="GitHub" icon={<Github className="w-4 h-4" aria-hidden="true" />}>
+                  <input
+                    type="url"
+                    value={editFormData.githubUrl || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, githubUrl: e.target.value })}
+                    placeholder="https://github.com/username"
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="LinkedIn" icon={<Linkedin className="w-4 h-4" aria-hidden="true" />}>
+                  <input
+                    type="url"
+                    value={editFormData.linkedinUrl || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, linkedinUrl: e.target.value })}
+                    placeholder="https://linkedin.com/in/username"
+                    className={inputCls}
+                  />
+                </Field>
               </div>
-            </div>
+            </EditSection>
 
-            <div className="border-t border-zinc-200" />
-
-            {/* Link External & Kontak */}
-            <div className="space-y-4">
-              <label className="block text-sm font-extrabold text-zinc-900">
-                Link External &amp; Profil Profesional
-              </label>
-
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                  <Github className="w-3.5 h-3.5 text-zinc-800" />
-                  <span>Tautan Profil GitHub</span>
-                </label>
-                <input
-                  type="url"
-                  value={editFormData.githubUrl || ''}
-                  onChange={(e) => setEditFormData({ ...editFormData, githubUrl: e.target.value })}
-                  placeholder="https://github.com/username"
-                  className="w-full px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-brand font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1.5">
-                  <Linkedin className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Tautan Profil LinkedIn</span>
-                </label>
-                <input
-                  type="url"
-                  value={editFormData.linkedinUrl || ''}
-                  onChange={(e) => setEditFormData({ ...editFormData, linkedinUrl: e.target.value })}
-                  placeholder="https://linkedin.com/in/username"
-                  className="w-full px-4 py-2.5 rounded-card border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-brand font-medium"
-                />
-              </div>
-            </div>
-
-            {/* Tombol Aksi Bawah */}
-            <div className="pt-6 border-t border-zinc-200 flex items-center justify-end gap-3">
+            {/* Sticky action bar */}
+            <div className="sticky bottom-24 lg:bottom-4 z-10 flex items-center justify-end gap-2 p-2 rounded-full bg-white shadow-lg ring-1 ring-zinc-200/70">
+              <span className="mr-auto pl-4 text-sm text-zinc-500 hidden sm:block">Perubahan baru tersimpan setelah Anda menekan Simpan.</span>
               <button
                 type="button"
                 onClick={() => {
                   setIsEditProfileOpen(false);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="px-5 py-2.5 rounded-card border border-zinc-300 bg-white text-xs sm:text-sm font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+                className="h-11 px-5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-sm font-medium text-zinc-900 transition-colors cursor-pointer"
               >
                 Batal
               </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-card bg-brand hover:bg-brand-pressed text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer active:scale-95"
-              >
-                <Save className="w-4 h-4 text-white" />
-                <span>Simpan Perubahan</span>
+              <button type="submit" className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-zinc-900 hover:bg-zinc-700 text-white text-sm font-medium transition-colors cursor-pointer">
+                <Save className="w-4 h-4" aria-hidden="true" />Simpan perubahan
               </button>
             </div>
           </form>
@@ -568,3 +339,29 @@ export const TeacherEditProfile = ({
       </div>
     );
 };
+
+const inputCls = 'w-full h-11 px-4 rounded-card border border-zinc-200 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400';
+const btnGrey = 'inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 hover:bg-zinc-200 text-sm font-medium text-zinc-900 transition-colors cursor-pointer';
+const btnLink = 'h-10 px-3 rounded-full text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer';
+
+// Settings-page section: what it is on the left, the fields on the right.
+const EditSection: React.FC<{ title: string; desc: string; children: React.ReactNode }> = ({ title, desc, children }) => (
+  <section className="bg-white rounded-panel p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-4 lg:gap-8">
+    <div>
+      <h2 className="text-base font-medium text-zinc-900">{title}</h2>
+      <p className="mt-1 text-sm text-zinc-500">{desc}</p>
+    </div>
+    <div className="min-w-0">{children}</div>
+  </section>
+);
+
+const Field: React.FC<{ label: string; required?: boolean; icon?: React.ReactNode; children: React.ReactNode }> = ({ label, required, icon, children }) => (
+  <label className="block">
+    <span className="mb-1.5 flex items-center gap-1.5 text-sm text-zinc-700">
+      {icon}
+      {label}
+      {required && <span className="text-brand" aria-hidden="true">*</span>}
+    </span>
+    {children}
+  </label>
+);

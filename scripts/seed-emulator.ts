@@ -1,8 +1,7 @@
 // Seeds the LOCAL Firebase emulators with sample data. Never points at production:
 // it only talks to 127.0.0.1 and the demo- project id, which has no real backend.
 import firebaseConfig from '../firebase-applet-config.json';
-import { INITIAL_USERS, INITIAL_PROJECTS, SAMPLE_PASSWORD, ADMIN_SAMPLE_EMAIL } from '../src/data/mockSeed';
-import { buildDemoAnalytics } from './demo-analytics';
+import { INITIAL_USERS, INITIAL_PROJECTS, INITIAL_ACHIEVEMENTS, SAMPLE_PASSWORD } from '../src/data/mockSeed';
 
 const PROJECT = 'demo-showcase-skomda';
 const DB = firebaseConfig.firestoreDatabaseId;
@@ -36,34 +35,22 @@ const putDoc = (col: string, id: string, data: Record<string, unknown>) =>
 
 const FIRST_LOGIN_UID = 'siswa_nadya_poetri';
 
-const SAMPLE_ACHIEVEMENTS = [
-  { id: 'ach_sample_lks', authorId: 'siswa_ahmad_fauzi', authorName: 'Ahmad Fauzi', title: 'Juara 1 LKS Kabupaten Sidoarjo - Web Technologies', organizer: 'Dinas Pendidikan Jawa Timur', level: 'Kabupaten/Kota', category: 'Software Developer', year: '2025', status: 'approved', verifiedBy: 'Bambang Sutrisno, S.T., M.Kom' },
-  { id: 'ach_sample_ctf', authorId: 'siswa_faathir_rayyan', authorName: 'Faathir Rayyan', title: 'Juara 2 CTF Cyber Security Pelajar', organizer: 'Komunitas Keamanan Siber', level: 'Provinsi', category: 'Cyber Security', year: '2025', status: 'approved', verifiedBy: 'Bambang Sutrisno, S.T., M.Kom' },
-  { id: 'ach_sample_uiux', authorId: 'siswa_bella_dhani', authorName: 'Bella Dhani', title: 'Juara 3 Lomba UI/UX Pelajar', organizer: 'Bank Indonesia Jawa Timur', level: 'Nasional', category: 'Visual Communication Designer', year: '2026', status: 'in_review' },
-  { id: 'ach_sample_osis', authorId: 'siswa_muhammad_rizky', authorName: 'M. Rizky Syahputra', title: 'Ketua Divisi Teknologi OSIS', organizer: 'OSIS SMK Telkom Sidoarjo', level: 'Kabupaten/Kota', category: 'Software Developer', year: '2025', status: 'needs_revision', revisionNotes: 'Lampirkan SK kepengurusan.' },
-];
 
 async function main() {
   // Start clean so the seed is repeatable.
   await call(`http://${FS_HOST}/emulator/v1/projects/${PROJECT}/databases/${DB}/documents`, 'DELETE');
   await call(`http://${AUTH_HOST}/emulator/v1/projects/${PROJECT}/accounts`, 'DELETE');
 
+  // Every sample user (61) gets a login account with the shared sample password.
   for (const u of INITIAL_USERS) {
-    const email = u.role === 'admin' ? ADMIN_SAMPLE_EMAIL : u.email;
-    await call(`${AUTH}/accounts`, 'POST', { localId: u.uid, email, password: SAMPLE_PASSWORD, displayName: u.displayName, emailVerified: true });
+    await call(`${AUTH}/accounts`, 'POST', { localId: u.uid, email: u.email, password: SAMPLE_PASSWORD, displayName: u.displayName, emailVerified: true });
     // One sample student still has the admin-issued password, to demo the first-login change.
-    await putDoc('users', u.uid, { ...u, email, mustChangePassword: u.uid === FIRST_LOGIN_UID });
+    await putDoc('users', u.uid, { ...u, mustChangePassword: u.uid === FIRST_LOGIN_UID });
   }
   for (const p of INITIAL_PROJECTS) await putDoc('projects', p.id, p as unknown as Record<string, unknown>);
-  for (const a of SAMPLE_ACHIEVEMENTS) await putDoc('achievements', a.id, { ...a, createdAt: new Date().toISOString() });
+  for (const a of INITIAL_ACHIEVEMENTS) await putDoc('achievements', a.id, a);
 
-  // Extra students/projects/prestasi (no login accounts) so the Analitik charts are not empty.
-  const demo = buildDemoAnalytics();
-  for (const u of demo.users) await putDoc('users', u.uid, u as unknown as Record<string, unknown>);
-  for (const p of demo.projects) await putDoc('projects', p.id, p as unknown as Record<string, unknown>);
-  for (const a of demo.achievements) await putDoc('achievements', a.id as string, a);
-
-  console.log(`Seeded emulator: ${INITIAL_USERS.length} accounts, ${INITIAL_PROJECTS.length} projects, ${SAMPLE_ACHIEVEMENTS.length} achievements, plus demo ${demo.users.length} students / ${demo.projects.length} projects / ${demo.achievements.length} achievements. Password: ${SAMPLE_PASSWORD}`);
+  console.log(`Seeded emulator: ${INITIAL_USERS.length} accounts, ${INITIAL_PROJECTS.length} projects, ${INITIAL_ACHIEVEMENTS.length} achievements. Password: ${SAMPLE_PASSWORD}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

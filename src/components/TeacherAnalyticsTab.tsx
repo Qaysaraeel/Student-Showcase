@@ -51,12 +51,12 @@ type Props = {
 export const Tip: React.FC<{ active?: boolean; payload?: { name?: string; value?: number | string; color?: string }[]; label?: string | number; unit?: string }> = ({ active, payload, label, unit = '' }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-control border border-zinc-200 bg-white px-3 py-2 shadow-md text-xs">
-      <p className="font-semibold text-zinc-900 mb-1">{label}</p>
+    <div className="rounded-card bg-zinc-900 text-white px-3 py-2 shadow-md text-xs">
+      <p className="font-medium text-white mb-1">{label}</p>
       {payload.map((p) => (
-        <p key={p.name} className="flex items-center gap-2 text-zinc-700">
+        <p key={p.name} className="flex items-center gap-2 text-white/80">
           <span className="w-2 h-2 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-          {p.name}: <span className="font-semibold text-zinc-900">{typeof p.value === 'number' ? one(p.value) : p.value}{unit}</span>
+          {p.name}: <span className="font-medium text-white">{typeof p.value === 'number' ? one(p.value) : p.value}{unit}</span>
         </p>
       ))}
     </div>
@@ -82,64 +82,66 @@ export const Card: React.FC<{
   exportName?: string; // shows a CSV download of the table
 }> = ({ title, summary, table, empty, legend, action, children, exportName }) => {
   const [asTable, setAsTable] = useState(false);
+  const seg = (on: boolean) => `h-8 px-3 inline-flex items-center gap-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${on ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-600 hover:text-zinc-900'}`;
   return (
-    <section className="rounded-card border border-zinc-200 bg-white p-5 flex flex-col">
-      <header className="flex items-start justify-between gap-3">
+    <section className="rounded-panel bg-white p-4 flex flex-col">
+      <header className="px-1 flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-bold text-zinc-900">{title}</h3>
-          <p className="mt-0.5 text-sm text-zinc-600">{empty ? 'Belum ada data.' : summary}</p>
+          <h3 className="text-lg font-medium text-zinc-900 leading-snug">{title}</h3>
+          <p className="mt-0.5 text-sm text-zinc-500">{empty ? 'Belum ada data.' : summary}</p>
         </div>
         {!empty && (
-          <button
-            type="button"
-            onClick={() => setAsTable((v) => !v)}
-            className="shrink-0 h-8 px-2.5 inline-flex items-center gap-1.5 rounded-control border border-zinc-200 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 cursor-pointer transition-colors"
-            aria-pressed={asTable}
-          >
-            {asTable ? <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" /> : <Table2 className="w-3.5 h-3.5" aria-hidden="true" />}
-            {asTable ? 'Chart' : 'Tabel'}
-          </button>
-        )}
-        {!empty && exportName && (
-          <button
-            type="button"
-            onClick={() => downloadCsv(`${exportName}.csv`, [table.head, ...table.rows.map((r) => r.map(String))])}
-            className="shrink-0 h-8 px-2.5 -ml-1 inline-flex items-center gap-1.5 rounded-control border border-zinc-200 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 cursor-pointer transition-colors"
-            title="Unduh data chart (CSV)"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            CSV
-          </button>
+          <div className="shrink-0 flex items-center gap-1.5">
+            <div className="flex items-center p-0.5 rounded-full bg-zinc-100" role="group" aria-label="Tampilan">
+              <button type="button" onClick={() => setAsTable(false)} className={seg(!asTable)} aria-pressed={!asTable}>
+                <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />Chart
+              </button>
+              <button type="button" onClick={() => setAsTable(true)} className={seg(asTable)} aria-pressed={asTable}>
+                <Table2 className="w-3.5 h-3.5" aria-hidden="true" />Tabel
+              </button>
+            </div>
+            {exportName && (
+              <button
+                type="button"
+                onClick={() => downloadCsv(`${exportName}.csv`, [table.head, ...table.rows.map((r) => r.map(String))])}
+                className="w-9 h-9 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"
+                title="Unduh data chart (CSV)"
+                aria-label="Unduh data chart (CSV)"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
       </header>
       <div className="mt-4 flex-1">
         {empty ? (
-          <div className="h-56 rounded-control border border-dashed border-zinc-200 flex flex-col items-center justify-center gap-2 text-center px-6">
+          <div className="h-64 rounded-card bg-zinc-100 flex flex-col items-center justify-center gap-2 text-center px-6">
             <p className="text-sm text-zinc-600">{empty}</p>
             {action && (
-              <button type="button" onClick={action.onClick} className="text-sm font-semibold text-brand hover:text-brand-hover cursor-pointer inline-flex items-center gap-1">
+              <button type="button" onClick={action.onClick} className="text-sm font-medium text-brand hover:text-brand-hover cursor-pointer inline-flex items-center gap-1">
                 {action.label}<ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
         ) : asTable ? (
-          <div className="max-h-64 overflow-auto rounded-control border border-zinc-200">
+          <div className="h-64 overflow-auto rounded-card border border-zinc-200">
             <table className="w-full text-sm">
-              <thead className="bg-zinc-50 text-xs text-zinc-500 uppercase tracking-wider sticky top-0">
-                <tr>{table.head.map((h, i) => <th key={h} className={`px-3 py-2 font-semibold ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
+              <thead className="bg-zinc-100 text-zinc-500 sticky top-0">
+                <tr>{table.head.map((h, i) => <th key={h} className={`px-3 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {table.rows.map((r) => (
-                  <tr key={String(r[0])}>{r.map((c, i) => <td key={i} className={`px-3 py-2 ${i ? 'text-right tabular-nums text-zinc-900' : 'text-zinc-700'}`}>{typeof c === 'number' ? one(c) : c}</td>)}</tr>
+                  <tr key={String(r[0])}>{r.map((c, i) => <td key={i} className={`px-3 py-2.5 ${i ? 'text-right tabular-nums text-zinc-900' : 'text-zinc-700'}`}>{typeof c === 'number' ? one(c) : c}</td>)}</tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <>
-            {legend && <div className="mb-3">{legend}</div>}
+          <div className="rounded-card bg-zinc-100 p-3">
+            {legend && <div className="mb-2 px-1">{legend}</div>}
             <div className="h-56">{children}</div>
-          </>
+          </div>
         )}
       </div>
     </section>
@@ -147,10 +149,10 @@ export const Card: React.FC<{
 };
 
 const Stat: React.FC<{ label: string; value: string; note: string; accent?: boolean }> = ({ label, value, note, accent }) => (
-  <div className="p-4 rounded-card bg-white border border-zinc-200">
-    <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">{label}</p>
-    <p className={`mt-1.5 text-3xl font-black tracking-tight tabular-nums ${accent ? 'text-brand' : 'text-zinc-900'}`}>{value}</p>
-    <p className="mt-0.5 text-xs text-zinc-600">{note}</p>
+  <div className={`p-4 rounded-card flex flex-col min-h-32 ${accent ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-900'}`}>
+    <p className={`text-sm ${accent ? 'text-white/90' : 'text-zinc-600'}`}>{label}</p>
+    <p className="mt-auto text-[30px] leading-tight font-medium tracking-tight tabular-nums">{value}</p>
+    <p className={`mt-1 text-xs ${accent ? 'text-white/80' : 'text-zinc-500'}`}>{note}</p>
   </div>
 );
 
@@ -158,10 +160,10 @@ const Stat: React.FC<{ label: string; value: string; note: string; accent?: bool
 const Bullet: React.FC<{ value: number | null }> = ({ value }) => {
   const pos = (v: number) => `${Math.max(0, Math.min(100, ((v - 50) / 50) * 100))}%`;
   return (
-    <div className="p-4 rounded-card bg-white border border-zinc-200">
-      <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Rata-rata nilai vs KKM</p>
-      <p className="mt-1.5 text-3xl font-black tracking-tight tabular-nums text-zinc-900">{one(value)}</p>
-      <div className="relative mt-2 h-2.5 rounded-full bg-zinc-100" role="img" aria-label={`Rata-rata ${one(value)}, KKM ${KKM}`}>
+    <div className="p-4 rounded-card bg-zinc-100 flex flex-col min-h-32">
+      <p className="text-sm text-zinc-600">Rata-rata nilai vs KKM</p>
+      <p className="mt-auto text-[30px] leading-tight font-medium tracking-tight tabular-nums text-zinc-900">{one(value)}</p>
+      <div className="relative mt-2 h-2.5 rounded-full bg-white" role="img" aria-label={`Rata-rata ${one(value)}, KKM ${KKM}`}>
         {value !== null && <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: pos(value), background: value >= KKM ? C.ink : C.brand }} />}
         <div className="absolute -top-1 -bottom-1 w-0.5 bg-zinc-900" style={{ left: pos(KKM) }} aria-hidden="true" />
       </div>
@@ -173,7 +175,7 @@ const Bullet: React.FC<{ value: number | null }> = ({ value }) => {
 const Select: React.FC<{ label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }> = ({ label, value, onChange, options }) => (
   <label className="flex items-center gap-2 text-sm text-zinc-600">
     <span>{label}</span>
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-control border border-zinc-300 bg-white px-2.5 text-sm font-semibold text-zinc-900 cursor-pointer">
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="h-10 rounded-full border border-zinc-200 bg-white px-4 text-sm text-zinc-900 cursor-pointer focus:outline-none focus:border-zinc-400">
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   </label>
@@ -194,7 +196,7 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
   const inPeriod = (iso: string) => period === 'all' || now - new Date(iso).getTime() <= Number(period) * 30 * DAY;
 
   const filters = (
-    <div className="flex flex-wrap items-center gap-4 pb-4 border-b border-zinc-200">
+    <div className="flex flex-wrap items-center gap-4 p-3 bg-white rounded-panel">
       {mode === 'dtp' ? (
         <Select label="Periode" value={period} onChange={setPeriod} options={[{ value: 'all', label: 'Semua waktu' }, { value: '12', label: '12 bulan terakhir' }, { value: '6', label: '6 bulan terakhir' }]} />
       ) : (
@@ -211,7 +213,6 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
     const finals = scored.map((p) => p.assessment!.finalScore);
     const avg = mean(finals);
     const respDays = scored.map((p) => (new Date(p.assessment!.gradedAt).getTime() - new Date(p.createdAt).getTime()) / DAY);
-    const waiting = fp.filter((p) => p.status === 'in_review').length;
     const below = finals.filter((f) => f < KKM).length;
 
     const schoolScored = schoolProjects.filter((p) => p.assessment && inPeriod(p.createdAt));
@@ -252,9 +253,9 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
     return (
       <div className="space-y-5">
         {filters}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Stat label="Proyek dinilai" value={String(scored.length)} note={`${below} di bawah KKM`} />
-          <Stat label="Menunggu nilai" value={String(waiting)} note="Di antrean Validasi Proyek" accent={waiting > 0} />
+        <div className="bg-white rounded-panel p-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Stat label="Proyek dinilai" value={String(scored.length)} note={`${below} di bawah KKM`} accent />
+          <Stat label="Siswa aktif" value={`${fStudents.length - notSent}/${fStudents.length}`} note="Sudah mengirim karya" />
           <Stat label="Waktu respons" value={`${one(mean(respDays))} hari`} note="Rata-rata kirim sampai dinilai" />
           <Bullet value={avg} />
         </div>
@@ -269,10 +270,10 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
           >
             <ResponsiveContainer>
               <BarChart data={rubric} layout="vertical" margin={{ left: 8, right: 16 }} barGap={2} barCategoryGap="22%">
-                <CartesianGrid horizontal={false} stroke={C.grid} />
+                <CartesianGrid horizontal={false} stroke="#fff" />
                 <XAxis type="number" domain={[50, 100]} ticks={[50, 60, 70, 80, 90, 100]} {...axis} />
                 <YAxis type="category" dataKey="name" width={104} {...axis} />
-                <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+                <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
                 <Bar dataKey="DTP saya" fill={C.brand} radius={[0, 4, 4, 0]} isAnimationActive={!reduceMotion} />
                 <Bar dataKey="Rata-rata sekolah" fill={C.muted} radius={[0, 4, 4, 0]} isAnimationActive={!reduceMotion} />
               </BarChart>
@@ -289,10 +290,10 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
           >
             <ResponsiveContainer>
               <BarChart data={bins} margin={{ right: 8, top: 20 }} barCategoryGap={2}>
-                <CartesianGrid vertical={false} stroke={C.grid} />
+                <CartesianGrid vertical={false} stroke="#fff" />
                 <XAxis dataKey="name" {...axis} />
                 <YAxis allowDecimals={false} width={28} {...axis} />
-                <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+                <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
                 <ReferenceLine x={`${KKM}–${KKM + 4}`} stroke={C.ink} strokeDasharray="4 3" label={{ value: `KKM ${KKM}`, position: 'top', fill: C.ink, fontSize: 12 }} />
                 <Bar dataKey="Proyek" radius={[4, 4, 0, 0]} isAnimationActive={!reduceMotion}>
                   {bins.map((b) => <Cell key={b.name} fill={b.lo < KKM ? C.brand : C.muted} />)}
@@ -311,10 +312,10 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
           >
             <ResponsiveContainer>
               <BarChart data={byBatch} margin={{ right: 8 }} barCategoryGap="30%">
-                <CartesianGrid vertical={false} stroke={C.grid} />
+                <CartesianGrid vertical={false} stroke="#fff" />
                 <XAxis dataKey="name" {...axis} />
                 <YAxis allowDecimals={false} width={28} {...axis} />
-                <Tooltip content={<Tip unit=" siswa" />} cursor={{ fill: '#F2F4F7' }} />
+                <Tooltip content={<Tip unit=" siswa" />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
                 {STUDENT_STATES.map((s, i) => (
                   <Bar key={s.key} dataKey={s.key} stackId="a" fill={s.color} stroke="#fff" strokeWidth={2} radius={i === STUDENT_STATES.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={!reduceMotion} />
                 ))}
@@ -330,7 +331,7 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
           >
             <ResponsiveContainer>
               <LineChart data={trend} margin={{ right: 12, top: 8 }}>
-                <CartesianGrid vertical={false} stroke={C.grid} />
+                <CartesianGrid vertical={false} stroke="#fff" />
                 <XAxis dataKey="name" {...axis} />
                 <YAxis width={28} {...axis} />
                 <Tooltip content={<Tip unit=" hari" />} cursor={{ stroke: C.muted }} />
@@ -352,7 +353,6 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
   const scoped = achievements.filter(matches); // every year, for the trend
   const fa = scoped.filter((a) => period === 'all' || a.year === period);
   const ok = fa.filter((a) => a.status === 'approved');
-  const pending = fa.filter((a) => a.status === 'in_review').length;
   const revisionRate = fa.length ? (fa.filter((a) => a.status === 'needs_revision').length / fa.length) * 100 : null;
   const withPrestasi = new Set(ok.map((a) => a.authorId));
   const coverage = fStudents.length ? (fStudents.filter((s) => withPrestasi.has(s.uid)).length / fStudents.length) * 100 : null;
@@ -379,9 +379,9 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
   return (
     <div className="space-y-5">
       {filters}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Tervalidasi" value={String(ok.length)} note="Prestasi tampil di profil siswa" />
-        <Stat label="Menunggu validasi" value={String(pending)} note="Di antrean Validasi Prestasi" accent={pending > 0} />
+      <div className="bg-white rounded-panel p-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat label="Tervalidasi" value={String(ok.length)} note="Prestasi tampil di profil siswa" accent />
+        <Stat label="Tingkat tertinggi" value={topLevel?.name ?? '–'} note="Prestasi tervalidasi tertinggi" />
         <Stat label="Cakupan siswa" value={coverage === null ? '–' : `${one(coverage)}%`} note="Siswa dengan minimal 1 prestasi" />
         <Stat label="Tingkat revisi" value={revisionRate === null ? '–' : `${one(revisionRate)}%`} note="Pengajuan yang dikembalikan" />
       </div>
@@ -395,10 +395,10 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
         >
           <ResponsiveContainer>
             <BarChart data={levels} margin={{ right: 8, top: 18 }} barCategoryGap="30%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Prestasi" radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12 }} isAnimationActive={!reduceMotion}>
                 {levels.map((l) => <Cell key={l.name} fill={l.color} />)}
               </Bar>
@@ -415,7 +415,7 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
         >
           <ResponsiveContainer>
             <LineChart data={trend} margin={{ right: 12, top: 8 }}>
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis allowDecimals={false} width={28} {...axis} />
               <Tooltip content={<Tip />} cursor={{ stroke: C.muted }} />
@@ -433,10 +433,10 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
         >
           <ResponsiveContainer>
             <BarChart data={byBatch} margin={{ right: 8, top: 18 }} barCategoryGap="35%">
-              <CartesianGrid vertical={false} stroke={C.grid} />
+              <CartesianGrid vertical={false} stroke="#fff" />
               <XAxis dataKey="name" {...axis} />
               <YAxis domain={[0, 100]} unit="%" width={40} {...axis} />
-              <Tooltip content={<Tip unit="%" />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip unit="%" />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Persen" fill={C.brand} radius={[4, 4, 0, 0]} label={{ position: 'top', fill: C.ink, fontSize: 12, formatter: (v: unknown) => `${Math.round(Number(v))}%` }} isAnimationActive={!reduceMotion} />
             </BarChart>
           </ResponsiveContainer>
@@ -450,10 +450,10 @@ const TeacherAnalyticsTab: React.FC<Props> = ({ mode, projects, schoolProjects, 
         >
           <ResponsiveContainer>
             <BarChart data={fields} layout="vertical" margin={{ left: 8, right: 24 }} barCategoryGap="25%">
-              <CartesianGrid horizontal={false} stroke={C.grid} />
+              <CartesianGrid horizontal={false} stroke="#fff" />
               <XAxis type="number" allowDecimals={false} {...axis} />
               <YAxis type="category" dataKey="name" width={150} {...axis} />
-              <Tooltip content={<Tip />} cursor={{ fill: '#F2F4F7' }} />
+              <Tooltip content={<Tip />} cursor={{ fill: '#fff', fillOpacity: 0.7 }} />
               <Bar dataKey="Prestasi" fill={C.brand} radius={[0, 4, 4, 0]} isAnimationActive={!reduceMotion} />
             </BarChart>
           </ResponsiveContainer>

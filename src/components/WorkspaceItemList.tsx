@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MoreHorizontal, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { MoreHorizontal, CheckCircle2, Clock, AlertTriangle, Award, Plus } from 'lucide-react';
 
 export type ItemStatus = 'approved' | 'in_review' | 'needs_revision';
 
 const STATUS: Record<ItemStatus, { label: string; className: string; Icon: React.ComponentType<{ className?: string }> }> = {
-  approved: { label: 'Terverifikasi', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200', Icon: CheckCircle2 },
-  in_review: { label: 'Menunggu validasi', className: 'bg-amber-50 text-amber-700 ring-amber-200', Icon: Clock },
-  needs_revision: { label: 'Perlu revisi', className: 'bg-red-50 text-red-700 ring-red-200', Icon: AlertTriangle }
+  approved: { label: 'Terverifikasi', className: 'bg-success', Icon: CheckCircle2 },
+  in_review: { label: 'Menunggu validasi', className: 'bg-warning', Icon: Clock },
+  needs_revision: { label: 'Perlu revisi', className: 'bg-error', Icon: AlertTriangle }
 };
 
 export interface ItemAction {
@@ -23,16 +23,19 @@ export interface WorkspaceItem {
   status: ItemStatus;
   revisionNotes?: string;
   date?: string;
+  score?: number; // final grade, shown in the Nilai column when the list has one
+  tag?: { label: string; className: string }; // e.g. tingkat juara, shown in the tag column when the list has one
+  missingThumb?: string; // when there is no thumbnail, show a warning placeholder with this hint instead of the initial
   onOpen: () => void;
   actions: ItemAction[];
 }
 
-// ISO or free text ("Oktober 2024") -> "22 Okt 2024" when parseable, else as written.
+// ISO or free text ("Oktober 2024") -> "Okt 2024" when parseable, else as written.
 export function formatItemDate(value?: string): string {
   if (!value) return '';
   if (/^\d{4}$/.test(value.trim())) return value.trim(); // year only: don't invent "1 Jan"
   const d = new Date(value);
-  return isNaN(d.getTime()) ? value : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  return isNaN(d.getTime()) ? value : d.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 }
 
 const RowMenu: React.FC<{ title: string; actions: ItemAction[] }> = ({ title, actions }) => {
@@ -60,7 +63,7 @@ const RowMenu: React.FC<{ title: string; actions: ItemAction[] }> = ({ title, ac
         aria-label={`Aksi untuk ${title}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="w-9 h-9 rounded-control flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+        className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>
@@ -76,7 +79,7 @@ const RowMenu: React.FC<{ title: string; actions: ItemAction[] }> = ({ title, ac
                 a.onClick();
               }}
               className={`w-full text-left px-3.5 py-2 text-sm transition-colors cursor-pointer ${
-                a.danger ? 'text-red-600 hover:bg-red-50' : 'text-zinc-700 hover:bg-zinc-50'
+                a.danger ? 'text-error hover:bg-error-subtle' : 'text-zinc-700 hover:bg-zinc-100'
               }`}
             >
               {a.label}
@@ -88,60 +91,65 @@ const RowMenu: React.FC<{ title: string; actions: ItemAction[] }> = ({ title, ac
   );
 };
 
-// Compact rows: thumbnail + title + category | status (+ revision note) | date | action menu.
-// On small screens the status and date stack under the title.
-export const WorkspaceItemList: React.FC<{ items: WorkspaceItem[] }> = ({ items }) => (
-  <ul className="bg-white rounded-panel border border-zinc-200 divide-y divide-zinc-100">
+// Card grid, same pattern as the CV library: cover image, status on the cover, details and action menu below.
+export const WorkspaceItemList: React.FC<{ items: WorkspaceItem[]; addCard?: { label: string; hint: string; onClick: () => void } }> = ({ items, addCard }) => (
+  <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
     {items.map((it) => {
       const s = STATUS[it.status] ?? STATUS.in_review;
+      const meta = [formatItemDate(it.date), it.score != null ? `Nilai ${it.score}` : ''].filter(Boolean).join(' · ');
       return (
-        <li key={it.id} className="flex items-start sm:items-center gap-4 px-4 sm:px-5 py-4 hover:bg-zinc-50/70 transition-colors">
-          <button type="button" onClick={it.onOpen} className="shrink-0 cursor-pointer" aria-label={`Buka ${it.title}`}>
+        <li key={it.id} className="bg-white rounded-panel p-3 flex flex-col">
+          <button type="button" onClick={it.onOpen} aria-label={`Buka ${it.title}`} className="relative block h-44 rounded-card bg-zinc-100 overflow-hidden cursor-pointer group">
+            {!it.thumbnailUrl && it.missingThumb ? (
+              <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-zinc-500">
+                <AlertTriangle className="w-6 h-6 text-warning" aria-hidden="true" />{it.missingThumb}
+              </span>
+            ) : (
+              <span className="absolute inset-0 flex items-center justify-center text-4xl font-medium text-zinc-400" aria-hidden="true">
+                {it.title.charAt(0).toUpperCase()}
+              </span>
+            )}
             {/* Initial shows behind; the image covers it, and hides itself if it fails to load */}
-            <span className="relative w-16 h-12 rounded-control overflow-hidden bg-red-50 text-brand font-bold flex items-center justify-center">
-              {it.title.charAt(0).toUpperCase()}
-              {it.thumbnailUrl && (
-                <img
-                  src={it.thumbnailUrl}
-                  alt=""
-                  onError={(e) => (e.currentTarget.style.display = 'none')}
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              )}
+            {it.thumbnailUrl && (
+              <img src={it.thumbnailUrl} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+            )}
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white/95 text-xs font-medium text-zinc-800 shadow-xs">
+              <span className={`w-2 h-2 rounded-full ${s.className}`} aria-hidden="true" />{s.label}
             </span>
           </button>
-
-          <div className="flex-1 min-w-0 sm:grid sm:grid-cols-[minmax(0,1fr)_11rem_7rem] sm:items-center sm:gap-6">
-            <div className="min-w-0">
-              <button
-                type="button"
-                onClick={it.onOpen}
-                className="block max-w-full truncate text-left font-semibold text-sm text-zinc-900 hover:text-brand transition-colors cursor-pointer"
-              >
+          <div className="mt-3 px-1 flex items-start gap-2 flex-1">
+            <div className="min-w-0 flex-1">
+              <button type="button" onClick={it.onOpen} className="block max-w-full truncate text-left text-base font-medium text-zinc-900 hover:text-brand transition-colors cursor-pointer">
                 {it.title}
               </button>
-              {it.subtitle && <p className="text-xs text-zinc-500 truncate mt-0.5">{it.subtitle}</p>}
+              {it.subtitle && <p className="text-sm text-zinc-600 truncate">{it.subtitle}</p>}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {it.tag && (
+                  <span className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full border ${it.tag.className}`}>
+                    <Award className="w-3 h-3" aria-hidden="true" />{it.tag.label}
+                  </span>
+                )}
+                {meta && <span className="text-xs text-zinc-500 tabular-nums">{meta}</span>}
+              </div>
+              {it.status === 'needs_revision' && it.revisionNotes && (
+                <p className="mt-2 text-xs text-error-text bg-error-subtle rounded-card px-3 py-2">
+                  <span className="font-medium">Catatan guru:</span> {it.revisionNotes}
+                </p>
+              )}
             </div>
-
-            <div className="mt-2 sm:mt-0">
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ring-1 ring-inset ${s.className}`}>
-                <s.Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                {s.label}
-              </span>
-            </div>
-
-            <p className="mt-1 sm:mt-0 text-xs text-zinc-500 tabular-nums">{formatItemDate(it.date)}</p>
-
-            {it.status === 'needs_revision' && it.revisionNotes && (
-              <p className="sm:col-span-3 mt-2 text-xs text-red-700 bg-red-50 rounded-control px-3 py-2">
-                <span className="font-semibold">Catatan guru:</span> {it.revisionNotes}
-              </p>
-            )}
+            <RowMenu title={it.title} actions={it.actions} />
           </div>
-
-          <RowMenu title={it.title} actions={it.actions} />
         </li>
       );
     })}
+    {addCard && (
+      <li>
+        <button type="button" onClick={addCard.onClick} className="w-full h-full min-h-[18rem] rounded-panel border-2 border-dashed border-zinc-300 hover:border-zinc-400 hover:bg-white/60 flex flex-col items-center justify-center gap-2 text-zinc-600 transition-colors cursor-pointer">
+          <span className="w-11 h-11 rounded-full bg-white flex items-center justify-center"><Plus className="w-5 h-5" aria-hidden="true" /></span>
+          <span className="text-sm font-medium text-zinc-900">{addCard.label}</span>
+          <span className="text-xs text-zinc-500 max-w-[14rem] text-center">{addCard.hint}</span>
+        </button>
+      </li>
+    )}
   </ul>
 );

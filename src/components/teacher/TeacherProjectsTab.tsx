@@ -86,7 +86,7 @@ export const TeacherProjectsTab = ({
               {/* Header */}
               <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h1 className="text-2xl font-extrabold text-zinc-900 tracking-tight">Validasi Proyek</h1>
+                  <h1 className="text-[28px] lg:text-[34px] font-medium text-zinc-900 tracking-tight leading-tight">Validasi Proyek</h1>
                   <p className="text-sm text-zinc-600 mt-1">
                     {myDtp ? <>Proyek siswa DTP <strong className="text-zinc-900">{myDtp}</strong>. Yang paling lama menunggu tampil paling atas.</> : 'Proyek siswa semua DTP.'}
                   </p>
@@ -95,7 +95,7 @@ export const TeacherProjectsTab = ({
               </header>
 
               {/* Status tabs: queue first */}
-              <div role="tablist" aria-label="Status proyek" className="flex items-center gap-1 border-b border-zinc-200">
+              <div role="tablist" aria-label="Status proyek" className="inline-flex flex-wrap items-center gap-1 p-1 bg-white rounded-full">
                 {([
                   { id: 'in_review', label: 'Menunggu nilai' },
                   { id: 'needs_revision', label: 'Perlu revisi' },
@@ -111,19 +111,19 @@ export const TeacherProjectsTab = ({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setFilterQueue(tab.id)}
-                      className={`relative -mb-px px-4 py-2.5 text-sm font-semibold flex items-center gap-2 border-b-2 transition-colors cursor-pointer ${
-                        active ? 'border-brand text-zinc-900' : 'border-transparent text-zinc-500 hover:text-zinc-900'
+                      className={`px-4 h-9 rounded-full text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer ${
+                        active ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
                       }`}
                     >
                       {tab.label}
-                      <span className={`min-w-[22px] px-1.5 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-600'}`}>{count}</span>
+                      <span className={`min-w-[22px] px-1.5 py-0.5 rounded-full text-xs font-medium ${active ? 'bg-white/15 text-white' : 'bg-zinc-100 text-zinc-600'}`}>{count}</span>
                     </button>
                   );
                 })}
               </div>
 
               {/* Toolbar */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-white rounded-panel">
                 <label className="relative flex-1 min-w-[260px]">
                   <span className="sr-only">Cari proyek</span>
                   <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
@@ -132,7 +132,7 @@ export const TeacherProjectsTab = ({
                     value={searchProjectQuery}
                     onChange={(e) => setSearchProjectQuery(e.target.value)}
                     placeholder="Cari judul proyek atau nama siswa"
-                    className="w-full h-10 pl-9 pr-9 rounded-control bg-white border border-zinc-300 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                    className="w-full h-10 pl-9 pr-9 rounded-full bg-white border border-zinc-200 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400"
                   />
                   {searchProjectQuery && (
                     <button
@@ -150,7 +150,7 @@ export const TeacherProjectsTab = ({
                   id="proj-major"
                   value={filterMajor}
                   onChange={(e) => setFilterMajor(e.target.value as any)}
-                  className="h-10 px-3 rounded-control bg-white border border-zinc-300 text-sm text-zinc-900 cursor-pointer"
+                  className="h-10 px-3 rounded-full bg-white border border-zinc-200 text-sm text-zinc-900 cursor-pointer"
                 >
                   <option value="ALL">Semua jurusan</option>
                   <option value="SIJA">SIJA</option>
@@ -163,7 +163,7 @@ export const TeacherProjectsTab = ({
                       id="proj-dtp"
                       value={filterCategory}
                       onChange={(e) => setFilterCategory(e.target.value as any)}
-                      className="h-10 px-3 rounded-control bg-white border border-zinc-300 text-sm text-zinc-900 cursor-pointer"
+                      className="h-10 px-3 rounded-full bg-white border border-zinc-200 text-sm text-zinc-900 cursor-pointer"
                     >
                       <option value="ALL">Semua DTP</option>
                       {DTP_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
@@ -173,9 +173,9 @@ export const TeacherProjectsTab = ({
               </div>
 
               {/* Table */}
-              <div className="overflow-x-auto rounded-card border border-zinc-200 bg-white">
+              <div className="overflow-x-auto rounded-panel bg-white">
                 <table className="w-full text-left text-sm min-w-[880px]">
-                  <thead className="bg-zinc-50 text-zinc-600 text-xs font-semibold uppercase tracking-wider border-b border-zinc-200">
+                  <thead className="bg-zinc-100/70 text-zinc-500 text-sm [&_th]:font-normal">
                     <tr>
                       <th className="px-5 py-3">Proyek</th>
                       <th className="px-4 py-3">Siswa</th>
@@ -204,9 +204,9 @@ export const TeacherProjectsTab = ({
                           <tr key={p.id} className="hover:bg-zinc-50 transition-colors">
                             <td className="px-5 py-3.5 max-w-[340px]">
                               <div className="flex items-center gap-3">
-                                <img src={p.thumbnailUrl} alt="" className="w-16 h-11 object-cover rounded-control border border-zinc-200 shrink-0 bg-zinc-100" />
+                                <img src={p.thumbnailUrl} alt="" className="w-16 h-11 object-cover rounded-full border border-zinc-200 shrink-0 bg-zinc-100" />
                                 <div className="min-w-0">
-                                  <p className="font-semibold text-zinc-900 truncate">{p.title}</p>
+                                  <p className="font-medium text-zinc-900 truncate">{p.title}</p>
                                   <p className="text-xs text-zinc-500 truncate">{p.tagline || p.description}</p>
                                   {(p.demoUrl || p.githubUrl) && (
                                     <div className="flex items-center gap-3 mt-1">
@@ -231,7 +231,7 @@ export const TeacherProjectsTab = ({
                                   {team.slice(0, 3).map((m, i) => (
                                     m.avatarUrl
                                       ? <img key={i} src={m.avatarUrl} alt="" className="w-7 h-7 rounded-full object-cover ring-2 ring-white" />
-                                      : <span key={i} className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-700 text-xs font-bold flex items-center justify-center ring-2 ring-white">{m.name[0]}</span>
+                                      : <span key={i} className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-700 text-xs font-medium flex items-center justify-center ring-2 ring-white">{m.name[0]}</span>
                                   ))}
                                 </div>
                                 <div className="min-w-0">
@@ -243,7 +243,7 @@ export const TeacherProjectsTab = ({
                               </div>
                             </td>
                             <td className="px-4 py-3.5 whitespace-nowrap">
-                              <p className={waitingLong ? 'font-semibold text-warning' : 'text-zinc-700'}>
+                              <p className={waitingLong ? 'font-medium text-warning' : 'text-zinc-700'}>
                                 {new Date(p.updatedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                               </p>
                               {/* Waiting time matters only for the queue and only while it is recent enough to read at a glance. */}
@@ -257,7 +257,7 @@ export const TeacherProjectsTab = ({
                             <td className="px-4 py-3.5 text-right whitespace-nowrap">
                               {score ? (
                                 <>
-                                  <p className="text-base font-bold text-zinc-900">{score}</p>
+                                  <p className="text-base font-medium text-zinc-900">{score}</p>
                                   <p className="text-xs text-zinc-500">Predikat {predicate}</p>
                                 </>
                               ) : (
@@ -272,7 +272,7 @@ export const TeacherProjectsTab = ({
                                     onClick={() => onOpenReportCard(p)}
                                     aria-label={`Raport nilai ${p.title}`}
                                     title="Raport nilai"
-                                    className="w-9 h-9 inline-flex items-center justify-center rounded-control border border-zinc-200 text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                                    className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-zinc-200 text-zinc-700 hover:bg-zinc-100 cursor-pointer"
                                   >
                                     <FileCheck className="w-4 h-4" />
                                   </button>
@@ -280,10 +280,10 @@ export const TeacherProjectsTab = ({
                                 <button
                                   type="button"
                                   onClick={() => handleSelectProjectForGrading(p)}
-                                  className={`h-9 px-3.5 inline-flex items-center gap-1.5 rounded-control text-sm font-semibold cursor-pointer transition-colors ${
+                                  className={`h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full text-sm font-medium cursor-pointer transition-colors ${
                                     p.status === 'in_review'
-                                      ? 'bg-brand text-white hover:bg-brand-hover'
-                                      : 'bg-white text-zinc-900 border border-zinc-300 hover:bg-zinc-50'
+                                      ? 'bg-zinc-900 text-white hover:bg-zinc-700'
+                                      : 'bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50'
                                   }`}
                                 >
                                   {p.status === 'in_review' ? <><Sliders className="w-4 h-4" aria-hidden="true" />Nilai</> : 'Lihat'}
@@ -298,7 +298,7 @@ export const TeacherProjectsTab = ({
                       <tr>
                         <td colSpan={6} className="px-6 py-14 text-center">
                           <FolderGit2 className="w-8 h-8 mx-auto text-zinc-400" aria-hidden="true" />
-                          <p className="mt-3 text-sm font-semibold text-zinc-900">
+                          <p className="mt-3 text-sm font-medium text-zinc-900">
                             {searchProjectQuery || filterMajor !== 'ALL' || filterCategory !== 'ALL'
                               ? 'Tidak ada proyek yang cocok'
                               : filterQueue === 'in_review' ? 'Tidak ada proyek yang menunggu nilai' : 'Belum ada proyek di sini'}
@@ -307,7 +307,7 @@ export const TeacherProjectsTab = ({
                             <button
                               type="button"
                               onClick={() => { setSearchProjectQuery(''); setFilterMajor('ALL'); setFilterCategory('ALL'); }}
-                              className="mt-3 inline-flex items-center gap-1.5 h-9 px-3 rounded-control border border-zinc-300 text-sm font-semibold text-zinc-900 hover:bg-zinc-50 cursor-pointer"
+                              className="mt-3 inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-zinc-200 text-sm font-medium text-zinc-900 hover:bg-zinc-50 cursor-pointer"
                             >
                               <RotateCcw className="w-4 h-4" aria-hidden="true" />Reset filter
                             </button>
@@ -342,13 +342,13 @@ export const TeacherProjectsTab = ({
 
                   <div className="mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-8 items-start">
                     {/* Left: the evidence */}
-                    <article className="space-y-6 min-w-0">
+                    <article className="space-y-6 min-w-0 bg-white rounded-panel p-5 sm:p-6">
                       <header className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusBadge status={p.status} />
-                          <span className="text-xs font-semibold text-zinc-600">{p.major} · {p.category}{p.academicYear ? ` · ${p.academicYear}` : ''}</span>
+                          <span className="text-xs font-medium text-zinc-600">{p.major} · {p.category}{p.academicYear ? ` · ${p.academicYear}` : ''}</span>
                         </div>
-                        <h1 className="text-2xl font-extrabold text-zinc-900 tracking-tight">{p.title}</h1>
+                        <h1 className="text-2xl lg:text-[28px] font-medium text-zinc-900 tracking-tight leading-tight">{p.title}</h1>
                         {p.tagline && <p className="text-base text-zinc-600">{p.tagline}</p>}
                       </header>
 
@@ -377,7 +377,7 @@ export const TeacherProjectsTab = ({
                               href={l.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-control border border-zinc-300 bg-white text-sm font-semibold text-zinc-900 hover:bg-zinc-50"
+                              className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white text-sm font-medium text-zinc-900 hover:bg-zinc-50"
                             >
                               <l.icon className="w-4 h-4" aria-hidden="true" />{l.label}
                             </a>
@@ -386,13 +386,13 @@ export const TeacherProjectsTab = ({
                       )}
 
                       <section>
-                        <h2 className="text-sm font-bold text-zinc-900 mb-2">Deskripsi</h2>
+                        <h2 className="text-base font-medium text-zinc-900 mb-2">Deskripsi</h2>
                         <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-line">{p.description}</p>
                       </section>
 
                       {p.techStack?.length > 0 && (
                         <section>
-                          <h2 className="text-sm font-bold text-zinc-900 mb-2">Teknologi</h2>
+                          <h2 className="text-base font-medium text-zinc-900 mb-2">Teknologi</h2>
                           <div className="flex flex-wrap gap-1.5">
                             {p.techStack.map((t) => <span key={t} className="px-2.5 py-1 rounded-full bg-zinc-100 text-xs font-medium text-zinc-700">{t}</span>)}
                           </div>
@@ -400,15 +400,15 @@ export const TeacherProjectsTab = ({
                       )}
 
                       <section>
-                        <h2 className="text-sm font-bold text-zinc-900 mb-2">Tim ({team.length})</h2>
+                        <h2 className="text-base font-medium text-zinc-900 mb-2">Tim ({team.length})</h2>
                         <ul className="divide-y divide-zinc-100 border border-zinc-200 rounded-card bg-white">
                           {team.map((m) => (
                             <li key={m.id || m.name} className="flex items-start gap-3 px-4 py-3">
                               {m.avatarUrl
                                 ? <img src={m.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
-                                : <span className="w-9 h-9 rounded-full bg-zinc-100 text-zinc-700 font-bold flex items-center justify-center shrink-0" aria-hidden="true">{m.name[0]}</span>}
+                                : <span className="w-9 h-9 rounded-full bg-zinc-100 text-zinc-700 font-medium flex items-center justify-center shrink-0" aria-hidden="true">{m.name[0]}</span>}
                               <div className="min-w-0">
-                                <p className="text-sm font-semibold text-zinc-900">{m.name}{m.studentId ? <span className="font-normal text-zinc-500"> · {m.studentId}</span> : null}</p>
+                                <p className="text-sm font-medium text-zinc-900">{m.name}{m.studentId ? <span className="font-normal text-zinc-500"> · {m.studentId}</span> : null}</p>
                                 <p className="text-xs text-zinc-600">{m.role}</p>
                                 {m.contribution && <p className="text-xs text-zinc-500 mt-0.5">{m.contribution}</p>}
                               </div>
@@ -419,25 +419,25 @@ export const TeacherProjectsTab = ({
 
                       {p.revisionNotes && p.status !== 'approved' && (
                         <section className="p-4 rounded-card bg-warning-subtle border border-warning/20">
-                          <h2 className="text-sm font-bold text-warning flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" aria-hidden="true" />Catatan revisi sebelumnya</h2>
+                          <h2 className="text-sm font-medium text-warning flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" aria-hidden="true" />Catatan revisi sebelumnya</h2>
                           <p className="text-sm text-zinc-800 mt-1 whitespace-pre-line">{p.revisionNotes}</p>
                         </section>
                       )}
                     </article>
 
                     {/* Right: the grading sheet, sticky while the teacher reads the evidence */}
-                    <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto rounded-panel border border-zinc-200 bg-white shadow-xs">
-                      <div className="p-5 border-b border-zinc-200">
-                        <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Lembar penilaian</p>
+                    <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto rounded-panel bg-white">
+                      <div className="m-3 p-4 rounded-card bg-brand text-white">
+                        <p className="text-sm text-white/90">Lembar penilaian</p>
                         <div className="mt-2 flex items-end justify-between gap-3">
                           <div>
-                            <p className="text-4xl font-black text-zinc-900 tracking-tight leading-none">{allScored ? weightedFinalScore : '–'}</p>
-                            <p className="text-xs text-zinc-500 mt-1">Nilai akhir terbobot</p>
+                            <p className="text-[40px] font-medium tracking-tight leading-none tabular-nums">{allScored ? weightedFinalScore : '–'}</p>
+                            <p className="text-xs text-white/80 mt-1.5">Nilai akhir terbobot</p>
                           </div>
                           {allScored && (
                             <div className="text-right">
-                              <p className="text-lg font-bold text-zinc-900">Predikat {getPredicate(weightedFinalScore)}</p>
-                              <p className={`text-xs font-semibold flex items-center gap-1 justify-end ${passes ? 'text-success-text' : 'text-warning'}`}>
+                              <p className="text-lg font-medium">Predikat {getPredicate(weightedFinalScore)}</p>
+                              <p className={`text-xs font-medium flex items-center gap-1 justify-end ${passes ? 'text-white' : 'text-white/90'}`}>
                                 {passes ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> : <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
                                 {passes ? 'Lulus, proyek terverifikasi' : `Di bawah ${PASS_SCORE}, kembali ke siswa`}
                               </p>
@@ -446,14 +446,14 @@ export const TeacherProjectsTab = ({
                         </div>
                       </div>
 
-                      <div className="p-5 space-y-5">
+                      <div className="px-3 pb-3 space-y-2">
                         {RUBRIC.map((c) => {
                           const v = rubricScores[c.key];
                           const set = v >= 60;
                           return (
-                            <div key={c.key}>
+                            <div key={c.key} className="rounded-card bg-zinc-100 p-3.5">
                               <div className="flex items-start justify-between gap-3">
-                                <label htmlFor={`rb-${c.key}`} className="text-sm font-semibold text-zinc-900">
+                                <label htmlFor={`rb-${c.key}`} className="text-sm font-medium text-zinc-900">
                                   {c.label} <span className="font-normal text-zinc-500">{c.weight}%</span>
                                 </label>
                                 <input
@@ -464,7 +464,7 @@ export const TeacherProjectsTab = ({
                                   placeholder="–"
                                   aria-label={`Nilai ${c.label}`}
                                   onChange={(e) => setRubricScores({ ...rubricScores, [c.key]: Math.min(100, Number(e.target.value) || 0) })}
-                                  className="w-16 h-8 px-2 text-right rounded-control border border-zinc-300 text-sm font-bold text-zinc-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                                  className="w-16 h-8 px-2 text-right rounded-full bg-white border border-zinc-200 text-sm font-medium text-zinc-900 focus:outline-none focus:border-zinc-400"
                                 />
                               </div>
                               <p className="text-xs text-zinc-500 mt-0.5">{c.hint}</p>
@@ -481,22 +481,22 @@ export const TeacherProjectsTab = ({
                           );
                         })}
 
-                        <div>
-                          <label htmlFor="rb-feedback" className="text-sm font-semibold text-zinc-900">Umpan balik untuk siswa</label>
+                        <div className="pt-2 px-1">
+                          <label htmlFor="rb-feedback" className="text-sm font-medium text-zinc-900">Umpan balik untuk siswa</label>
                           <textarea
                             id="rb-feedback"
                             rows={3}
                             value={competencyFeedback}
                             onChange={(e) => setCompetencyFeedback(e.target.value)}
                             placeholder="Apa yang sudah baik dan apa yang bisa ditingkatkan"
-                            className="mt-1.5 w-full p-3 rounded-control border border-zinc-300 text-sm text-zinc-900 leading-relaxed focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                            className="mt-1.5 w-full p-3 rounded-card border border-zinc-200 text-sm text-zinc-900 leading-relaxed focus:outline-none focus:border-zinc-400"
                           />
                         </div>
 
-                        <label className="flex items-start gap-2.5 cursor-pointer">
+                        <label className="flex items-start gap-2.5 cursor-pointer px-1 py-1">
                           <input type="checkbox" checked={isNominateHero} onChange={(e) => setIsNominateHero(e.target.checked)} className="mt-0.5 w-4 h-4 accent-brand cursor-pointer" />
                           <span className="text-sm">
-                            <span className="font-semibold text-zinc-900">Tampilkan di beranda</span>
+                            <span className="font-medium text-zinc-900">Tampilkan di beranda</span>
                             <span className="block text-xs text-zinc-500">Jadikan proyek unggulan di bagian atas beranda.</span>
                           </span>
                         </label>
@@ -505,7 +505,7 @@ export const TeacherProjectsTab = ({
                           type="button"
                           onClick={handleSaveAndApprove}
                           disabled={isSubmittingScore || !allScored}
-                          className="w-full h-11 rounded-control bg-brand hover:bg-brand-hover text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="w-full h-11 rounded-full bg-zinc-900 hover:bg-zinc-700 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                           {!allScored ? 'Isi kelima kriteria dulu' : passes ? `Simpan nilai ${weightedFinalScore}` : `Simpan nilai ${weightedFinalScore} (perlu revisi)`}
@@ -514,7 +514,7 @@ export const TeacherProjectsTab = ({
                           <button
                             type="button"
                             onClick={() => onOpenReportCard(p)}
-                            className="w-full h-10 rounded-control border border-zinc-300 text-sm font-semibold text-zinc-900 hover:bg-zinc-50 flex items-center justify-center gap-2 cursor-pointer"
+                            className="w-full h-10 rounded-full border border-zinc-200 text-sm font-medium text-zinc-900 hover:bg-zinc-50 flex items-center justify-center gap-2 cursor-pointer"
                           >
                             <FileCheck className="w-4 h-4" aria-hidden="true" />Lihat raport nilai
                           </button>
@@ -522,8 +522,8 @@ export const TeacherProjectsTab = ({
                       </div>
 
                       {/* Revision: a separate decision, kept apart from scoring */}
-                      <div className="p-5 border-t border-zinc-200 bg-zinc-50 rounded-b-panel">
-                        <label htmlFor="rb-revision" className="text-sm font-semibold text-zinc-900">Minta revisi tanpa nilai</label>
+                      <div className="m-3 mt-0 p-4 rounded-card bg-zinc-100">
+                        <label htmlFor="rb-revision" className="text-sm font-medium text-zinc-900">Minta revisi tanpa nilai</label>
                         <p className="text-xs text-zinc-500 mt-0.5">Proyek kembali ke siswa dengan catatan ini.</p>
                         <textarea
                           id="rb-revision"
@@ -531,13 +531,13 @@ export const TeacherProjectsTab = ({
                           value={revisionNotesInput}
                           onChange={(e) => setRevisionNotesInput(e.target.value)}
                           placeholder="Bagian mana yang perlu diperbaiki"
-                          className="mt-2 w-full p-3 rounded-control border border-zinc-300 bg-white text-sm text-zinc-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                          className="mt-2 w-full p-3 rounded-card border border-zinc-200 bg-white text-sm text-zinc-900 focus:outline-none focus:border-zinc-400"
                         />
                         <button
                           type="button"
                           onClick={handleSendRevision}
                           disabled={!revisionNotesInput.trim()}
-                          className="mt-2 w-full h-10 rounded-control border border-zinc-300 bg-white text-sm font-semibold text-zinc-900 hover:bg-zinc-100 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="mt-2 w-full h-10 rounded-full border border-zinc-200 bg-white text-sm font-medium text-zinc-900 hover:bg-zinc-100 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <RotateCcw className="w-4 h-4" aria-hidden="true" />Kirim catatan revisi
                         </button>
