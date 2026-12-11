@@ -7,6 +7,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth, USE_EMULATOR } from '../firebase';
 import { UserProfile } from '../types';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
+import { SchoolBirds } from './SchoolBirds';
 
 interface LoginPageProps {
   onNavigateTab: (tab: NavPageTab) => void;
@@ -160,13 +161,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-12 rounded-card bg-brand hover:bg-brand-hover active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-red-500/25 flex items-center justify-center transition-all cursor-pointer disabled:opacity-70"
+              className="btn-pixel flex w-full cursor-pointer"
             >
-              {isLoading ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <span>Masuk</span>
-              )}
+              <span className="btn-pixel-face flex w-full h-12 items-center justify-center text-white font-bold text-sm">
+                {isLoading ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <span>Masuk</span>
+                )}
+              </span>
             </button>
           </form>
 
@@ -264,6 +267,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               alt="Gedung Sekolah SMK Telkom Sidoarjo" 
               className="w-full h-auto block object-cover object-bottom max-h-[380px] sm:max-h-[440px] lg:max-h-[480px]"
             />
+            <SchoolBirds />
           </div>
 
         </div>

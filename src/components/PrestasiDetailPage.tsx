@@ -16,7 +16,6 @@ import {
   Users
 } from 'lucide-react';
 import { PrestasiItem } from './StudentPrestasiSection';
-import { PixelHeartIcon } from './PixelIcons';
 import { Footer } from './Footer';
 import { NavPageTab } from './Navbar';
 import { TeamMember } from '../types';
@@ -41,8 +40,6 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
   onOpenAuth
 }) => {
   const [isCopied, setIsCopied] = useState(false);
-  const [likes, setLikes] = useState<number>(prestasi.likesCount ?? 0);
-  const [isLiked, setIsLiked] = useState<boolean>(false);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -50,8 +47,6 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
     // Lock background scrolling while modal is open
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    setLikes(prestasi.likesCount ?? 0);
-    setIsLiked(false);
     setActiveImageIndex(0);
 
     // Scroll to top of modal container whenever new prestasi is selected
@@ -86,17 +81,6 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
     if (authorClass.includes('TJA')) return 'TJA';
     if (authorClass.includes('DKV')) return 'DKV';
     return 'SIJA';
-  };
-
-  const handleLikeToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (isLiked) {
-      setLikes(prev => prev - 1);
-      setIsLiked(false);
-    } else {
-      setLikes(prev => prev + 1);
-      setIsLiked(true);
-    }
   };
 
   const handleCopyShareLink = () => {
@@ -188,16 +172,6 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
                 title={isCopied ? 'Tautan Tersalin!' : 'Bagikan Tautan Prestasi'}
               >
                 {isCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4 text-zinc-700" />}
-              </button>
-              <button
-                onClick={handleLikeToggle}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-2xs shrink-0 active:scale-95 ${
-                  isLiked ? 'bg-brand text-white ring-2 ring-red-300' : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-200/80'
-                }`}
-                title={isLiked ? 'Batal Suka' : 'Sukai Prestasi'}
-              >
-                <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${isLiked ? 'text-white scale-110' : 'text-brand'}`} />
-                <span className="font-mono text-xs tracking-tight">{likes}</span>
               </button>
               {prestasi.link && (
                 <a

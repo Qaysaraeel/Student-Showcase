@@ -7,7 +7,6 @@ import {
   UserCheck, 
   FolderKanban, 
   Trophy, 
-  ExternalLink, 
   RotateCcw,
   MessageSquare,
   ChevronRight,
@@ -48,7 +47,18 @@ interface AIChatbotWidgetProps {
   allStudents: UserProfile[];
   allProjects: Project[];
   allPrestasi: PrestasiItem[];
+  /** What the visitor is looking at, so Sira can tailor answers and suggestions. */
+  page?: { tab: string; label?: string; id?: string; kind?: 'student' | 'project' | 'prestasi' | 'dtp' };
 }
+
+// Sira's face: a 16x16 pixel orb (eyes drawn separately so they can track and blink).
+const ORB = [
+  '....KKKKKKKK....', '..KKrrrrrrrrKK..', '.KrrhhrrrrrrrRK.', '.KrhhrrrrrrrrRK.',
+  'KrrhrrrrrrrrrrRK', 'KrrrrrrrrrrrrrRK', 'KrrrrrrrrrrrrrRK', 'KrrrrrrrrrrrrrRK',
+  'KrrrrrrrrrrrrrRK', 'KrrrrrrrrrrrrRRK', 'KRrrrrrrrrrrrRRK', '.KRrrrrrrrrrRRK.',
+  '.KRRrrrrrrRRRRK.', '..KKRRRRRRRRKK..', '....KKKKKKKK....'
+];
+const ORB_COLORS: Record<string, string | undefined> = { K: '#1b1d24', R: '#a8141f', r: '#e52535', h: '#ff8a8f' };
 
 interface AIInteractiveOrbProps {
   eyeOffset: { x: number; y: number };
@@ -61,65 +71,16 @@ const AIInteractiveOrb: React.FC<AIInteractiveOrbProps> = ({
   size = 'lg',
   isBlinking = false
 }) => {
-  const sizeClasses = {
-    sm: 'w-7 h-7',
-    md: 'w-9 h-9',
-    lg: 'w-14 h-14',
-    hero: 'w-32 h-32'
-  }[size];
-
-  const eyeGapClasses = {
-    sm: 'gap-1',
-    md: 'gap-1.5',
-    lg: 'gap-2.5',
-    hero: 'gap-5'
-  }[size];
-
-  const eyePillClasses = {
-    sm: 'w-1 h-2',
-    md: 'w-1.25 h-2.5',
-    lg: 'w-1.75 h-4',
-    hero: 'w-3.5 h-8'
-  }[size];
-
-  const offsetMultiplier = size === 'hero' ? 2.3 : 1;
-
+  const px = { sm: 28, md: 36, lg: 56, hero: 128 }[size];
+  // Eyes shift by whole pixels toward the cursor; a blink squashes them to one row.
+  const dx = Math.round(eyeOffset.x / 4), dy = Math.round(eyeOffset.y / 4);
   return (
-    <div className={`relative ${sizeClasses} rounded-full flex items-center justify-center shrink-0 select-none group`}>
-      {/* Outer ambient glowing pulse aura (Red + White shimmer) */}
-      <div className="absolute -inset-2 rounded-full bg-gradient-to-r from-red-600/40 via-zinc-400/20 to-white/30 blur-sm animate-pulse opacity-80 group-hover:opacity-100 transition-opacity" />
-      
-      {/* 3D Orb sphere container with black/gray/red gradient */}
-      <div className="relative w-full h-full rounded-full overflow-hidden shadow-[inset_0_-5px_10px_rgba(0,0,0,0.95),_inset_0_2px_4px_rgba(255,255,255,0.7)] flex items-center justify-center bg-gradient-to-b from-zinc-800 via-zinc-950 to-black border border-zinc-700/50">
-        
-        {/* Radial gradient core overlay (black, dark gray, dark red, white highlights) */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_35%_25%,_rgba(255,255,255,0.3)_0%,_rgba(185,28,28,0.45)_35%,_rgba(24,24,27,0.95)_75%)]" />
-
-        {/* Specular glass reflection on top curved edge */}
-        <div className="absolute top-1 left-3 w-1/2 h-1/3 rounded-full bg-gradient-to-b from-white/70 via-white/20 to-transparent blur-[0.3px]" />
-
-        {/* Bottom subtle red glow accent */}
-        <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-red-600/35 to-transparent blur-xs" />
-
-        {/* Interactive Eyes Container with smooth translate following mouse cursor */}
-        <div
-          className="relative z-10 flex items-center justify-center transition-transform duration-75 ease-out"
-          style={{
-            transform: `translate3d(${eyeOffset.x * offsetMultiplier}px, ${eyeOffset.y * offsetMultiplier}px, 0px)`
-          }}
-        >
-          <div className={`flex items-center ${eyeGapClasses} transition-transform duration-100 ${isBlinking ? 'scale-y-10' : 'scale-y-100'}`}>
-            {/* Left Eye */}
-            <span className={`${eyePillClasses} bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,1),_0_0_2px_rgba(255,255,255,0.9)]`} />
-            {/* Right Eye */}
-            <span className={`${eyePillClasses} bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,1),_0_0_2px_rgba(255,255,255,0.9)]`} />
-          </div>
-        </div>
-
-        {/* Subtle iris ring highlight */}
-        <div className="absolute inset-0 rounded-full ring-1 ring-white/10" />
-      </div>
-    </div>
+    <svg viewBox="0 0 16 16" width={px} height={px} shapeRendering="crispEdges" aria-hidden className="shrink-0 select-none" style={{ imageRendering: 'pixelated' }}>
+      {ORB.map((row, y) => [...row].map((ch, x) => ORB_COLORS[ch] && <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={ORB_COLORS[ch]} />))}
+      {[5, 9].map((ex) => (
+        <rect key={ex} x={ex + dx} y={(isBlinking ? 7 : 5) + dy} width={2} height={isBlinking ? 1 : 3} fill="#fff" />
+      ))}
+    </svg>
   );
 };
 
@@ -130,7 +91,8 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
   onNavigateTab,
   allStudents,
   allProjects,
-  allPrestasi
+  allPrestasi,
+  page = { tab: 'beranda' }
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -201,13 +163,18 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
     }
   }, [messages, isOpen]);
 
+  // Suggestions follow the page; the general ones serve HRD first, then the public.
+  const first = page.label?.split(' ')[0];
   const quickPrompts = [
-    'Proyek dengan Like Terbanyak',
-    'Siswa Upload Proyek Terbanyak',
-    'Proyek Nilai Rubrik Terbaik',
-    'Rekomendasi Fullstack Developer SIJA',
-    'Prestasi LKS & Cyber Security'
-  ];
+    ...(page.kind === 'student' && page.label ? [`Ringkas profil ${first} untuk HRD`, `Apa keunggulan ${first} dibanding siswa lain di bidangnya?`] : []),
+    ...(page.kind === 'project' && page.label ? [`Jelaskan karya "${page.label}" secara singkat`, 'Siapa saja pembuat karya ini?'] : []),
+    ...(page.kind === 'dtp' && page.label ? [`Siapa siswa ${page.label} terbaik?`, `Karya ${page.label} dengan nilai tertinggi`] : []),
+    ...(page.tab === 'prestasi' ? ['Prestasi tingkat internasional apa saja?'] : []),
+    'Carikan 3 kandidat Software Developer terbaik',
+    'Siswa yang punya prestasi nasional',
+    'Karya dengan nilai guru tertinggi',
+    'Apa itu Digital Talent Program?'
+  ].slice(0, 5);
 
   const handleSendMessage = async (textToSend?: string) => {
     const queryText = (textToSend || inputMessage).trim();
@@ -225,54 +192,36 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
     setIsLoading(true);
 
     try {
-      // Calculate dynamic site statistics from live app state props
-      const sortedByLikes = [...allProjects].sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0));
-      const topLikedProject = sortedByLikes[0] || null;
-
-      const studentUploadCounts: Record<string, { student: UserProfile; count: number }> = {};
-      allStudents.forEach(s => {
-        studentUploadCounts[s.uid] = { student: s, count: s.projectsCount || 0 };
-      });
-      allProjects.forEach(p => {
-        if (p.authorId && studentUploadCounts[p.authorId]) {
-          studentUploadCounts[p.authorId].count += 1;
-        }
-      });
-
-      const topAuthorEntry = Object.values(studentUploadCounts).sort((a, b) => b.count - a.count)[0];
-
+      // Public, approved data only (same as the pages show). No email, NIS, teacher notes or mentors.
+      const approved = allProjects.filter((p) => p.status === 'approved');
       const siteContext = {
-        topLikedProject,
-        topAuthorStudent: topAuthorEntry ? {
-          uid: topAuthorEntry.student.uid,
-          displayName: topAuthorEntry.student.displayName,
-          projectsCount: topAuthorEntry.count
-        } : null,
-        totalProjects: allProjects.length,
-        totalStudents: allStudents.length,
-        totalPrestasi: allPrestasi.length,
-        allProjects: allProjects.map(p => ({
+        page,
+        students: allStudents.map((s) => {
+          const mine = approved.filter((p) => p.authorId === s.uid || p.teamMembers?.some((m) => m.id === s.uid));
+          const scores = mine.map((p) => p.assessment?.finalScore).filter((n): n is number => n != null);
+          return {
+            id: s.uid,
+            name: s.displayName,
+            dtp: s.specialization,
+            major: s.major,
+            batch: s.batch,
+            skills: s.skills || [],
+            karya: mine.length,
+            avg: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null
+          };
+        }),
+        projects: approved.map((p) => ({
           id: p.id,
           title: p.title,
-          category: p.category,
-          authorName: p.authorName,
+          dtp: p.category,
           authorId: p.authorId,
-          likesCount: p.likesCount || 0,
-          score: p.assessment?.finalScore
+          author: p.authorName,
+          tech: p.techStack || [],
+          score: p.assessment?.finalScore ?? null
         })),
-        allStudents: allStudents.map(s => ({
-          uid: s.uid,
-          displayName: s.displayName,
-          specialization: s.specialization || s.major,
-          projectsCount: s.projectsCount || 0
-        })),
-        allPrestasi: allPrestasi.map(a => ({
-          id: a.id,
-          title: a.title,
-          authorName: a.authorName,
-          level: a.level,
-          badge: a.badge
-        }))
+        prestasi: allPrestasi
+          .filter((a) => !a.status || a.status === 'approved')
+          .map((a) => ({ id: a.id, title: a.title, level: a.level, badge: a.badge, authorId: a.authorId, author: a.authorName }))
       };
 
       const chatHistory = messages
@@ -294,7 +243,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
       });
 
       if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
+        if (res.status !== 429) throw new Error(`HTTP error! status: ${res.status}`);
       }
 
       const data = await res.json();
@@ -302,7 +251,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
       const assistantMsg: ChatMessage = {
         id: `assistant_${Date.now()}`,
         role: 'assistant',
-        text: data.text || 'Berikut adalah rekomendasi yang relevan untuk Anda:',
+        text: data.text || 'Berikut yang relevan:',
         recommendations: data.recommendations || [],
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
@@ -310,15 +259,13 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
       console.error('Chat error:', err);
-      // Fallback response
       const fallbackMsg: ChatMessage = {
         id: `assistant_${Date.now()}`,
         role: 'assistant',
-        text: 'Maaf, terjadi gangguan koneksi AI saat ini. Namun Anda dapat menjelajahi rekomendasi di bawah ini:',
+        text: 'Maaf, Sira sedang tidak bisa terhubung. Kamu tetap bisa menjelajah langsung:',
         recommendations: [
-          { type: 'student', id: 'siswa_muhammad_rizky', title: 'M. Rizky Syahputra', subtitle: 'Software Developer • SIJA', badge: 'Top Uploader' },
-          { type: 'project', id: 'proj_telkom_kantin_smart', title: 'E-Kantin Telkom', subtitle: '94 Likes • Cashless System', badge: 'Top Liked' },
-          { type: 'tab', target: 'projects', title: 'Jelajah Semua Proyek', subtitle: 'Halaman Showcase Proyek' }
+          { type: 'tab', target: 'students', title: 'Direktori siswa', subtitle: 'Cari talenta per DTP dan angkatan' },
+          { type: 'tab', target: 'projects', title: 'Karya siswa', subtitle: 'Karya yang sudah dinilai guru' }
         ],
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
@@ -328,44 +275,17 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
     }
   };
 
+  // Exact id only: the server already dropped anything that isn't real, so a miss means do nothing.
   const handleRecommendationClick = (item: RecommendationItem) => {
     if (item.type === 'student') {
-      const found = allStudents.find(
-        (s) =>
-          s.uid === item.id ||
-          s.displayName.toLowerCase().includes((item.id || item.title).toLowerCase()) ||
-          item.title.toLowerCase().includes(s.displayName.toLowerCase())
-      );
-      if (found) {
-        onSelectStudent(found);
-      } else if (allStudents.length > 0) {
-        onSelectStudent(allStudents[0]);
-      }
+      const found = allStudents.find((s) => s.uid === item.id);
+      if (found) onSelectStudent(found);
     } else if (item.type === 'project') {
-      const found = allProjects.find(
-        (p) =>
-          p.id === item.id ||
-          p.title.toLowerCase().includes((item.title || '').toLowerCase()) ||
-          item.title.toLowerCase().includes(p.title.toLowerCase()) ||
-          p.slug === item.id
-      );
-      if (found) {
-        onSelectProject(found);
-      } else if (allProjects.length > 0) {
-        onSelectProject(allProjects[0]);
-      }
+      const found = allProjects.find((p) => p.id === item.id);
+      if (found) onSelectProject(found);
     } else if (item.type === 'achievement' || item.type === 'prestasi') {
-      const found = allPrestasi.find(
-        (a) =>
-          a.id === item.id ||
-          a.title.toLowerCase().includes((item.title || '').toLowerCase()) ||
-          item.title.toLowerCase().includes(a.title.toLowerCase())
-      );
-      if (found) {
-        onSelectPrestasi(found);
-      } else if (allPrestasi.length > 0) {
-        onSelectPrestasi(allPrestasi[0]);
-      }
+      const found = allPrestasi.find((a) => a.id === item.id);
+      if (found) onSelectPrestasi(found);
     } else if (item.type === 'tab' && item.target) {
       onNavigateTab(item.target);
     }
@@ -378,12 +298,12 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
         <button
           ref={buttonRef}
           onClick={() => setIsOpen(!isOpen)}
-          className="relative transition-transform duration-300 transform hover:scale-110 active:scale-95 focus:outline-none cursor-pointer flex items-center justify-center group"
-          aria-label="Toggle AI Chatbot"
+          className="hero-bob relative transition-transform duration-150 hover:-translate-y-1 active:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand cursor-pointer flex items-center justify-center group"
+          aria-label={isOpen ? "Tutup Sira" : "Buka asisten Sira"}
         >
           {isOpen ? (
-            <div className="w-14 h-14 rounded-full bg-zinc-950 text-white border border-zinc-800/80 flex items-center justify-center transition-all duration-300 shadow-xl">
-              <X className="w-6 h-6 text-zinc-300 group-hover:text-white transition-colors" />
+            <div className="w-12 h-12 rounded-full bg-zinc-900 text-white flex items-center justify-center shadow-lg">
+              <X className="w-6 h-6" />
             </div>
           ) : (
             <AIInteractiveOrb eyeOffset={eyeOffset} size="lg" isBlinking={isBlinking} />
@@ -402,29 +322,32 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
       {/* Chat Window Modal / Panel (Flat, Clean, Shadowless, Headerless) */}
       {isOpen && (
         <div 
-          className={`fixed z-50 bg-white border border-slate-200 flex flex-col overflow-hidden transition-all duration-300 ease-out ${
-            isExpanded 
-              ? 'inset-3 sm:inset-6 md:inset-x-12 lg:inset-x-1/5 md:inset-y-6 max-w-5xl mx-auto rounded-panel shadow-2xl animate-in fade-in zoom-in-95' 
-              : 'bottom-22 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[630px] h-[80vh] rounded-panel animate-in fade-in slide-in-from-bottom-5 shadow-xl'
+          className={`dtp-menu fixed z-50 bg-white border border-zinc-200 rounded-2xl shadow-[0_24px_60px_-20px_rgba(16,24,40,0.35)] flex flex-col overflow-hidden ${
+            isExpanded
+              ? 'inset-3 sm:inset-6 md:inset-x-12 lg:inset-x-1/5 md:inset-y-6 max-w-5xl mx-auto'
+              : 'bottom-22 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[630px] h-[80vh]'
           }`}
         >
-          {/* Messages Scroll Area */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-white no-scrollbar relative flex flex-col">
-            {/* Top Action Buttons (Enlarge / Shrink Popup) */}
-            <div className="absolute right-3 top-3 z-10 flex items-center gap-1">
-              <button
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-full transition cursor-pointer"
-                title={isExpanded ? 'Kecilkan Chat' : 'Perbesar Chat'}
-              >
-                {isExpanded ? (
-                  <Minimize2 className="w-4 h-4 text-slate-600" />
-                ) : (
-                  <Maximize2 className="w-3.5 h-3.5" />
-                )}
-              </button>
+          {/* Header */}
+          <div className="shrink-0 flex items-center gap-2.5 px-4 py-3 border-b border-zinc-100">
+            <AIInteractiveOrb eyeOffset={eyeOffset} size="md" isBlinking={isBlinking} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold leading-tight text-zinc-900">Sira</p>
+              <p className="text-xs text-zinc-500 inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 bg-[#22c55e] hero-blink" aria-hidden /> Asisten Showcase Skomda
+              </p>
             </div>
-
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="w-9 h-9 rounded-lg grid place-items-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
+              aria-label={isExpanded ? 'Kecilkan chat' : 'Perbesar chat'}
+            >
+              {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </div>
+          {/* Messages Scroll Area */}
+          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 no-scrollbar relative flex flex-col">
             {/* Center Hero Welcome (Vertically centered) */}
             {messages.length === 0 && (
               <div className="my-auto py-2 text-center flex flex-col items-center justify-center animate-in fade-in duration-300 w-full">
@@ -432,9 +355,8 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                   <AIInteractiveOrb eyeOffset={eyeOffset} size="hero" isBlinking={isBlinking} />
                 </div>
                 
-                <h4 className="font-bold text-lg text-slate-900 tracking-tight mt-1">
-                  Tanyakan apapun pada Asisten AI
-                </h4>
+                <h4 className="font-bold text-lg text-zinc-900 tracking-tight mt-1">Halo, aku Sira</h4>
+                <p className="mt-1 text-xs text-zinc-500">Aku bantu cari talenta siswa, karya, dan prestasi SMK Telkom Sidoarjo. Semua jawabanku dari data yang sudah diverifikasi guru.</p>
 
                 {/* Flat Quick Prompts List */}
                 <div className="grid grid-cols-1 gap-1.5 mt-5 w-full text-left">
@@ -443,9 +365,9 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                       key={i}
                       onClick={() => handleSendMessage(promptText)}
                       disabled={isLoading}
-                      className="px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 rounded-card text-xs font-medium text-slate-700 hover:text-slate-900 transition flex items-center justify-between group active:scale-98 cursor-pointer"
+                      className="px-3.5 py-2.5 rounded-xl bg-white border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 text-xs font-medium text-zinc-700 hover:text-zinc-900 flex items-center justify-between group cursor-pointer transition-colors"
                     >
-                      <span>{promptText}</span>
+                      <span><span className="font-mono text-brand mr-1.5">&gt;</span>{promptText}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 transition-colors" />
                     </button>
                   ))}
@@ -462,18 +384,14 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                 }`}
               >
                 <div
-                  className={`max-w-[88%] rounded-panel p-3.5 text-xs ${
-                    msg.role === 'user'
-                      ? 'bg-slate-900 text-white rounded-br-xs font-medium'
-                      : 'bg-slate-100/90 text-slate-800 rounded-bl-xs'
+                  className={`max-w-[88%] px-3.5 py-2.5 text-[13px] rounded-2xl ${
+                    msg.role === 'user' ? 'bg-zinc-900 text-white rounded-br-md' : 'bg-zinc-50 border border-zinc-100 text-zinc-800 rounded-bl-md'
                   }`}
                 >
                   <p className="whitespace-pre-line leading-relaxed">{cleanAIText(msg.text)}</p>
 
                   <span
-                    className={`block text-xs mt-1.5 text-right ${
-                      msg.role === 'user' ? 'text-slate-400' : 'text-slate-400'
-                    }`}
+                    className="block text-[11px] mt-1 text-right text-zinc-400"
                   >
                     {msg.timestamp}
                   </span>
@@ -482,8 +400,8 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                 {/* Interactive Navigation Recommendation Action Buttons */}
                 {msg.role === 'assistant' && msg.recommendations && msg.recommendations.length > 0 && (
                   <div className="mt-2.5 w-full max-w-[92%] flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
-                    <span className="text-xs font-bold text-slate-400 tracking-wider uppercase px-1">
-                      Rekomendasi Navigasi:
+                    <span className="font-mono text-[11px] text-zinc-400 px-1 inline-flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 bg-brand" aria-hidden /> Buka langsung
                     </span>
                     <div className="grid grid-cols-1 gap-1.5">
                       {msg.recommendations.map((rec, rIdx) => {
@@ -495,10 +413,10 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                           <button
                             key={rIdx}
                             onClick={() => handleRecommendationClick(rec)}
-                            className="p-2.5 rounded-card bg-slate-50 hover:bg-red-50/80 border border-slate-200/80 hover:border-red-200 text-left transition-all cursor-pointer flex items-center justify-between group active:scale-98"
+                            className="p-2.5 rounded-xl bg-white border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 text-left cursor-pointer flex items-center justify-between group transition-colors"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                              <div className={`w-7 h-7 rounded-control flex items-center justify-center shrink-0 ${
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                                 isStudent ? 'bg-blue-100 text-blue-700' :
                                 isProject ? 'bg-amber-100 text-amber-700' :
                                 isAchievement ? 'bg-red-100 text-red-700' : 'bg-zinc-100 text-zinc-700'
@@ -510,7 +428,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                               </div>
 
                               <div className="min-w-0 flex-1">
-                                <h5 className="font-bold text-xs text-slate-800 group-hover:text-red-600 transition-colors truncate">
+                                <h5 className="font-bold text-xs text-slate-800 truncate">
                                   {rec.title}
                                 </h5>
                                 {rec.subtitle && (
@@ -523,11 +441,11 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
 
                             <div className="flex items-center gap-1 shrink-0">
                               {rec.badge && (
-                                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200/80 text-slate-700 group-hover:bg-red-600 group-hover:text-white transition-colors">
+                                <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-zinc-100 text-zinc-600">
                                   {rec.badge}
                                 </span>
                               )}
-                              <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-red-600 transition-colors" />
+                              <ChevronRight className="w-4 h-4 text-zinc-300 group-hover:text-zinc-700 transition-colors" />
                             </div>
                           </button>
                         );
@@ -539,9 +457,12 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
             ))}
 
             {isLoading && (
-              <div className="flex items-center gap-2 text-slate-500 text-xs p-2.5 bg-slate-100 rounded-card w-fit animate-pulse">
-                <Sparkles className="w-3.5 h-3.5 text-red-500 animate-spin" />
-                <span>Memproses jawaban & analisis website...</span>
+              <div className="flex items-center gap-2.5 text-zinc-500 text-xs px-3 py-2 rounded-2xl rounded-bl-md bg-zinc-50 border border-zinc-100 w-fit">
+                <AIInteractiveOrb eyeOffset={{ x: 0, y: 0 }} size="sm" isBlinking={isBlinking} />
+                <span className="flex gap-1" aria-hidden>
+                  {[0, 0.2, 0.4].map((d) => <span key={d} className="w-1.5 h-1.5 bg-brand hero-blink" style={{ animationDelay: `${d}s` }} />)}
+                </span>
+                <span>Sira sedang menyiapkan jawaban…</span>
               </div>
             )}
 
@@ -554,21 +475,22 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
               e.preventDefault();
               handleSendMessage();
             }}
-            className="p-3 bg-white border-t border-slate-100 shrink-0"
+            className="p-3 bg-white border-t border-zinc-100 shrink-0"
           >
-            <div className="bg-slate-100 focus-within:bg-white border border-slate-200 focus-within:border-slate-400 rounded-full px-4 py-1.5 flex items-center gap-2 transition-all">
+            <div className="bg-zinc-50 border border-zinc-200 rounded-xl focus-within:border-zinc-400 focus-within:bg-white pl-3.5 pr-1.5 py-1.5 flex items-center gap-2 transition-colors">
               <input
                 type="text"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder="Message..."
-                className="flex-1 bg-transparent border-none text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
+                placeholder="Tanya Sira…"
+                aria-label="Pesan untuk Sira"
+                className="flex-1 bg-transparent border-none text-[13px] text-zinc-800 placeholder-slate-400 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!inputMessage.trim() || isLoading}
-                className="w-8 h-8 rounded-full bg-slate-900 hover:bg-red-600 disabled:opacity-30 text-white flex items-center justify-center transition shrink-0 active:scale-90 cursor-pointer"
-                title="Kirim pesan"
+                className="w-8 h-8 rounded-lg bg-brand hover:bg-zinc-900 disabled:bg-zinc-200 disabled:text-zinc-400 text-white flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label="Kirim pesan"
               >
                 <ArrowUp className="w-4 h-4 stroke-[2.5]" />
               </button>

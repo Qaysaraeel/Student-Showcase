@@ -30,6 +30,7 @@ import {
   PixelNetworkInfrastructureIcon,
   PixelFolderIcon
 } from './PixelIcons';
+import { DtpPixelArt } from './dtp/DtpPixelArt';
 
 export type NavPageTab = 'beranda' | 'projects' | 'students' | 'prestasi' | 'talent-program' | 'workspace' | 'assessment' | 'admin' | 'login' | 'submit-project' | 'ai-chat';
 
@@ -135,6 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
+  const [dtpPreview, setDtpPreview] = useState('Visual Communication Designer');
   const projectCategories = [
     { label: 'Visual Communication Designer', hint: 'Identitas visual & UI', icon: PixelVisualDesignIcon },
     { label: 'Digital Marketing', hint: 'Konten, SEO & kampanye', icon: PixelDigitalMarketingIcon },
@@ -240,43 +242,72 @@ export const Navbar: React.FC<NavbarProps> = ({
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isProgramDropdownOpen ? 'rotate-180 text-brand' : 'text-zinc-400'}`} />
             </button>
 
-            {/* 9 DTP Categories Sub-Navigation Dropdown */}
-            {isProgramDropdownOpen && (
-              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 w-[680px] z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                <div className="bg-white border border-zinc-200 rounded-panel p-3 shadow-[0_24px_60px_-20px_rgba(16,24,40,0.25)]">
-                  <div className="grid grid-cols-3 gap-1">
-                    {projectCategories.map((cat) => {
-                      const Icon = cat.icon;
-                      return (
+            {/* 9 DTP Categories Sub-Navigation: a pixel mega menu with a live preview of the hovered track */}
+            {isProgramDropdownOpen && (() => {
+              const preview = projectCategories.find((c) => c.label === dtpPreview) || projectCategories[0];
+              const previewCode = dtpLabelToCodeMap[preview.label] || 'VCD';
+              return (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 w-[760px] z-50">
+                  <div className="dtp-menu bg-white border-2 border-zinc-900 p-2 flex gap-2" style={{ boxShadow: '6px 6px 0 #1b1d24' }}>
+                    {/* Preview */}
+                    <div className="hero-panel relative w-[230px] shrink-0 overflow-hidden p-4 flex flex-col text-white" style={{ animation: 'none' }}>
+                      <div className="hero-grid absolute inset-0" aria-hidden />
+                      <span className="relative self-start px-2 py-0.5 bg-zinc-900 font-mono text-[11px] font-bold tracking-wider">{previewCode}</span>
+                      <div key={previewCode} className="relative mt-3 mx-auto w-[120px] h-[120px] bg-white p-1.5 hero-pop">
+                        <DtpPixelArt code={previewCode} />
+                      </div>
+                      <p className="relative mt-3 text-base font-bold leading-snug">{preview.label}</p>
+                      <p className="relative mt-0.5 text-xs text-white/80">{preview.hint}</p>
+                      <button
+                        onClick={() => handleDtpCategoryClick(preview.label)}
+                        className="btn-pixel btn-pixel--light relative mt-auto pt-4 inline-flex self-start cursor-pointer"
+                      >
+                        <span className="btn-pixel-face inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold">
+                          Buka program <ArrowUpRight className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
+                    </div>
+                    {/* Tracks */}
+                    <div className="flex-1 min-w-0 flex flex-col">
+                      <div className="grid grid-cols-2 gap-1 p-1">
+                        {projectCategories.map((cat, i) => {
+                          const Icon = cat.icon;
+                          const active = cat.label === preview.label;
+                          return (
+                            <button
+                              key={cat.label}
+                              onClick={() => handleDtpCategoryClick(cat.label)}
+                              onMouseEnter={() => setDtpPreview(cat.label)}
+                              onFocus={() => setDtpPreview(cat.label)}
+                              style={{ animationDelay: `${i * 30}ms` }}
+                              className={`dtp-menu-item group w-full text-left px-2.5 py-2 flex items-center gap-3 cursor-pointer transition-colors ${active ? 'bg-zinc-900 text-white' : 'hover:bg-zinc-100 text-zinc-900'}`}
+                            >
+                              <span className={`w-8 h-8 flex items-center justify-center shrink-0 ${active ? 'bg-brand text-white' : 'bg-brand-subtle text-brand'}`}>
+                                <Icon className="w-5 h-5" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[13px] font-semibold leading-tight">{cat.label}</span>
+                                <span className={`block mt-0.5 font-mono text-[10px] ${active ? 'text-white/60' : 'text-zinc-400'}`}>{dtpLabelToCodeMap[cat.label]}</span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-auto mx-1 mb-1 pt-2.5 px-1.5 border-t-2 border-dashed border-zinc-200 flex items-center justify-between gap-4">
+                        <p className="text-xs text-zinc-500">9 konsentrasi keahlian sejak kelas X.</p>
                         <button
-                          key={cat.label}
-                          onClick={() => handleDtpCategoryClick(cat.label)}
-                          className="group w-full text-left p-3 rounded-card flex items-start gap-3 transition-colors cursor-pointer hover:bg-zinc-50"
+                          onClick={() => handleNavClick('talent-program')}
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900 hover:text-brand transition-colors cursor-pointer"
                         >
-                          <span className="w-9 h-9 rounded-card bg-brand-subtle text-brand group-hover:bg-brand group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                            <Icon className="w-5 h-5" />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-zinc-900 leading-snug">{cat.label}</span>
-                            <span className="block mt-0.5 text-xs text-zinc-500">{cat.hint}</span>
-                          </span>
+                          Lihat semua program
+                          <ArrowUpRight className="w-4 h-4" />
                         </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-2 pt-3 px-3 pb-1 border-t border-zinc-100 flex items-center justify-between gap-4">
-                    <p className="text-xs text-zinc-500">9 konsentrasi keahlian siswa SMK Telkom Sidoarjo.</p>
-                    <button
-                      onClick={() => handleNavClick('talent-program')}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900 hover:text-brand transition-colors cursor-pointer"
-                    >
-                      Lihat semua program
-                      <ArrowUpRight className="w-4 h-4" />
-                    </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
         </div>
@@ -373,11 +404,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <button
               onClick={() => handleNavClick('login')}
-              className="inline-flex items-center gap-2.5 pl-4 sm:pl-5 pr-1.5 py-1.5 bg-gradient-to-r from-brand to-[#c81e2c] text-white rounded-full hover:from-[#d11f2e] hover:to-[#b01724] transition-all shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 group cursor-pointer"
+              className="btn-pixel inline-flex cursor-pointer"
             >
-              <span className="font-bold text-xs sm:text-sm tracking-tight">Masuk</span>
-              <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-sm">
-                <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span className="btn-pixel-face inline-flex items-center gap-2.5 pl-4 sm:pl-5 pr-1.5 py-1.5 text-white">
+                <span className="font-bold text-xs sm:text-sm tracking-tight">Masuk</span>
+                <span className="btn-pixel-chip w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center">
+                  <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                </span>
               </span>
             </button>
           )}

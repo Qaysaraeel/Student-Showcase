@@ -7,9 +7,10 @@ import { HeroShowcase } from './components/HeroShowcase';
 import { PopularProjectsSection } from './components/PopularProjectsSection';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
 import { StudentTalentGrid } from './components/StudentTalentGrid';
-import { DigitalTalentProgram } from './components/DigitalTalentProgram';
+import { DigitalTalentProgram, MASTER_DTP_TRACKS } from './components/DigitalTalentProgram';
 import { StudentPrestasiSection, PrestasiItem } from './components/StudentPrestasiSection';
 import { Footer } from './components/Footer';
+import { SchoolBirds } from './components/SchoolBirds';
 import { StudentWorkspace } from './components/StudentWorkspace';
 import { TeacherPortal } from './components/TeacherPortal';
 import { AdminConsole } from './components/AdminConsole';
@@ -292,6 +293,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -319,6 +321,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -342,6 +345,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -370,6 +374,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -450,7 +455,8 @@ function MainApp() {
         />
       )}
 
-      {/* Floating AI Assistant Chatbot Widget */}
+      {/* Floating AI Assistant Chatbot Widget; signed-in students get their pixel agent in the dashboard instead */}
+      {!(userProfile?.role === 'siswa' && (currentTab === 'workspace' || currentTab === 'submit-project')) && (
       <AIChatbotWidget
         onSelectStudent={handleSelectStudent}
         onSelectProject={handleSelectProject}
@@ -462,7 +468,16 @@ function MainApp() {
         allStudents={students}
         allProjects={projects}
         allPrestasi={prestasiList}
+        page={(() => {
+          if (selectedProject) return { tab: currentTab, kind: 'project' as const, id: selectedProject.id, label: selectedProject.title };
+          if (selectedPrestasi) return { tab: currentTab, kind: 'prestasi' as const, id: selectedPrestasi.id, label: selectedPrestasi.title };
+          if (selectedStudent) return { tab: currentTab, kind: 'student' as const, id: selectedStudent.uid, label: selectedStudent.displayName };
+          const dtp = currentTab === 'talent-program' && MASTER_DTP_TRACKS.find((t) => t.code === selectedDtpCode);
+          if (dtp) return { tab: currentTab, kind: 'dtp' as const, id: dtp.code, label: `${dtp.titleFirst} ${dtp.titleSecond}` };
+          return { tab: currentTab };
+        })()}
       />
+      )}
 
     </div>
   );

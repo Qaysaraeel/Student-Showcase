@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Project } from '../types';
-import { PixelHeartIcon } from './PixelIcons';
 
 interface ProjectCardProps {
   project: Project;
@@ -18,16 +17,13 @@ const monthYear = (iso?: string) => {
 const initials = (s: string) => s.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onOpenAuthorProfile }) => {
-  // Like is local to this view (not persisted); starts from the real count.
-  const [liked, setLiked] = useState(false);
-  const likes = (project.likesCount ?? 0) + (liked ? 1 : 0);
   const score = project.status === 'approved' ? project.assessment?.finalScore : undefined;
   const tech = project.techStack || [];
 
   return (
     <article
       onClick={() => onSelect(project)}
-      className="group bg-white rounded-panel border border-zinc-200 p-2 flex flex-col cursor-pointer transition-[box-shadow,border-color,transform] duration-300 hover:border-zinc-300 hover:shadow-[0_16px_40px_-16px_rgba(16,24,40,0.18)] hover:-translate-y-0.5"
+      className="dtp-card group bg-white rounded-panel border border-zinc-200 p-2 flex flex-col cursor-pointer"
     >
       <div className="relative aspect-[16/10] rounded-card overflow-hidden bg-zinc-100">
         {project.thumbnailUrl ? (
@@ -47,21 +43,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onO
           {project.category}
         </span>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setLiked((v) => !v);
-          }}
-          aria-pressed={liked}
-          aria-label={liked ? 'Batal suka' : 'Sukai karya'}
-          className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium tabular-nums backdrop-blur transition-colors cursor-pointer ${
-            liked ? 'bg-brand text-white' : 'bg-white/90 text-zinc-900 hover:bg-white'
-          }`}
-        >
-          <PixelHeartIcon className={`w-3.5 h-3.5 ${liked ? 'text-white' : 'text-brand'}`} />
-          {likes > 0 && likes}
-        </button>
 
         {project.isIllustration && (
           <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur text-white text-[11px]">
@@ -108,7 +89,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onO
                 </span>
               </span>
             </button>
-            <span className="ml-auto w-9 h-9 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
+            <span className="dtp-card-arrow ml-auto w-9 h-9 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>

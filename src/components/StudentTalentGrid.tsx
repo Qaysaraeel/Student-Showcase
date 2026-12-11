@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { 
   ShieldCheck, 
   ArrowUpRight,
-  FolderOpen,
   Search,
   X
 } from 'lucide-react';
@@ -11,6 +10,7 @@ import { useStudents } from '../context/useStudents';
 import { PixelEdge } from './PixelEdge';
 import { ProjectCard } from './ProjectCard';
 import { ContributorPodium } from './ContributorPodium';
+import { PixelEmpty } from './PixelEmpty';
 
 interface StudentTalentGridProps {
   onOpenCVModal: (user: UserProfile) => void;
@@ -145,6 +145,23 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
     [studentsList]
   );
 
+  // A student's DTP: their profile field (case/typo tolerant, e.g. "Artificial Intellegence"),
+  // else the category of their approved karya, since many profiles leave specialization empty.
+  const studentDtp = useMemo(() => {
+    const norm = (v?: string) => (v || '').toLowerCase().replace('intellegence', 'intelligence').trim();
+    const byNorm = new Map(dtpFilterPills.slice(1).map((d) => [norm(d), d]));
+    const m = new Map<string, string[]>();
+    for (const st of studentsList) {
+      const own = byNorm.get(norm(st.specialization));
+      const fromKarya = projects
+        .filter((p) => p.status === 'approved' && (p.authorId === st.uid || p.teamMembers?.some((tm) => tm.id === st.uid)))
+        .map((p) => byNorm.get(norm(p.category)))
+        .filter((d): d is string => !!d);
+      m.set(st.uid, own ? [own] : [...new Set(fromKarya)]);
+    }
+    return m;
+  }, [studentsList, projects]);
+
   const filteredStudents = useMemo(() => {
     return studentsList.filter(s => {
       // 1. Major Filter (SIJA / TJAT)
@@ -155,7 +172,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
 
       // 2. Angkatan and 3. DTP: exact match on the profile fields set by admin
       const matchBatch = selectedBatch === 'Semua' || s.batch === selectedBatch;
-      const matchCategory = selectedDtpCategory === 'Semua' || s.specialization === selectedDtpCategory;
+      const matchCategory = selectedDtpCategory === 'Semua' || !!studentDtp.get(s.uid)?.includes(selectedDtpCategory);
 
       // 4. Text Search
       const q = searchQuery.toLowerCase().trim();
@@ -171,7 +188,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
 
       return matchMajor && matchBatch && matchCategory && matchSearch;
     });
-  }, [studentsList, selectedMajor, selectedBatch, selectedDtpCategory, searchQuery]);
+  }, [studentsList, studentDtp, selectedMajor, selectedBatch, selectedDtpCategory, searchQuery]);
 
   // Approved project count and average grade per student, for the directory cards.
   const studentStats = useMemo(() => {
@@ -256,11 +273,13 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
               {onNavigateToProjects && (
                 <button
                   onClick={onNavigateToProjects}
-                  className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-brand text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                  className="btn-pixel inline-flex cursor-pointer shrink-0"
                 >
-                  <span>Jelajah Proyek</span>
-                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                    <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                  <span className="btn-pixel-face inline-flex items-center gap-3 pl-5 pr-2 py-2 text-white text-xs sm:text-sm font-bold tracking-[-0.01em]">
+                    <span>Jelajah Proyek</span>
+                    <span className="btn-pixel-chip w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center">
+                      <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                    </span>
                   </span>
                 </button>
               )}
@@ -318,7 +337,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-6 sm:mb-8">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
-                  Direktori <span className="text-brand">Siswa</span>
+                  Direktori <span className="text-cling text-brand inline-block">Siswa</span>
                 </h2>
                 <p className="text-sm text-zinc-500 mt-1.5">Profil dan CV siswa SIJA &amp; TJAT, lengkap dengan karya yang sudah dinilai guru.</p>
               </div>
@@ -386,7 +405,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                   <article
                     key={student.uid}
                     onClick={() => (onSelectStudent ? onSelectStudent(student) : onOpenCVModal(student))}
-                    className="group bg-white rounded-panel border border-zinc-200 p-5 flex flex-col cursor-pointer transition-[box-shadow,border-color,transform] duration-300 hover:border-zinc-300 hover:shadow-[0_16px_40px_-16px_rgba(16,24,40,0.18)] hover:-translate-y-0.5"
+                    className="dtp-card group bg-white rounded-panel border border-zinc-200 p-5 flex flex-col cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
                       {student.avatarUrl ? (
@@ -400,7 +419,7 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
                         <h3 className="text-base font-semibold text-zinc-900 truncate">{student.displayName}</h3>
                         <p className="text-xs text-zinc-500 truncate">{[student.major, student.batch].filter(Boolean).join(' · ')}</p>
                       </div>
-                      <span className="w-9 h-9 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
+                      <span className="dtp-card-arrow w-9 h-9 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
                         <ArrowUpRight className="w-4 h-4" />
                       </span>
                     </div>
@@ -439,24 +458,27 @@ export const StudentTalentGrid: React.FC<StudentTalentGridProps> = ({
             )}
             </>
           ) : (
-            <div className="bg-white rounded-panel border border-zinc-200/80 p-12 text-center max-w-md mx-auto shadow-xs">
-              <FolderOpen className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-zinc-900">Tidak Ada Siswa yang Cocok</h3>
-              <p className="mt-1 text-xs text-zinc-500">
-                Tidak ada data siswa yang memenuhi kriteria pencarian atau filter yang dipilih.
-              </p>
+            <PixelEmpty
+              kind="project"
+              badge="Mencari talenta"
+              title={selectedDtpCategory !== 'Semua' && !searchQuery ? `Belum ada siswa ${selectedDtpCategory}` : 'Tidak ada siswa yang cocok'}
+              text={selectedDtpCategory !== 'Semua' && !searchQuery
+                ? 'Siswa di bidang ini akan tampil setelah profil atau karyanya tercatat.'
+                : 'Coba kata kunci lain, atau atur ulang filter jurusan, angkatan, dan DTP.'}
+            >
               <button
+                type="button"
                 onClick={() => {
                   setSelectedMajor('Semua');
                   setSelectedBatch('Semua');
                   setSelectedDtpCategory('Semua');
                   setSearchQuery?.('');
                 }}
-                className="mt-4 px-5 py-2 bg-brand text-white text-xs font-semibold rounded-full hover:bg-red-700 transition-colors cursor-pointer"
+                className="btn-pixel btn-pixel--dark inline-flex cursor-pointer"
               >
-                Reset Semua Filter
+                <span className="btn-pixel-face px-5 py-2.5 text-white text-sm font-bold">Reset semua filter</span>
               </button>
-            </div>
+            </PixelEmpty>
           )}
         </div>
       )}

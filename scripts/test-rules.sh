@@ -41,3 +41,28 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$SP?updateMask.fieldPath
 t "siswa set invalid skillProfile status (403)" skillProfiles/siswa_muhammad_rizky status "$S" hacked
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$SP?updateMask.fieldPaths=history&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d '{"fields":{"history":{"arrayValue":{"values":[{"mapValue":{"fields":{"completedAt":{"stringValue":"x"}}}}]}}}}'); echo "siswa append history (200) -> $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$SP?updateMask.fieldPaths=history&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d '{"fields":{"history":{"arrayValue":{}}}}'); echo "siswa wipe history (403) -> $code"
+# agentProposals: Kiki's project plans, private; the student may only tick progress / status and delete
+AP="agentProposals/ap_sample_rizky_plan"
+g "siswa read own plan (200)" "$FS/$AP" "$S"
+g "other siswa read plan (403)" "$FS/$AP" "$S2"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$FS/$AP?updateMask.fieldPaths=progress&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d '{"fields":{"progress":{"mapValue":{"fields":{"riset-1":{"booleanValue":true}}}}}}'); echo "siswa tick own plan task (200) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$FS/$AP?updateMask.fieldPaths=progress&currentDocument.exists=true" -H 'Content-Type: application/json' -H "Authorization: Bearer $S2" -d '{"fields":{"progress":{"mapValue":{}}}}'); echo "other siswa tick plan (403) -> $code"
+t "siswa set plan status done (200)" $AP status "$S" done
+t "siswa set plan status pending (403)" $AP status "$S" pending
+t "siswa change plan payload (403)" $AP payload "$S" x
+t "siswa change plan kind (403)" $AP kind "$S" x
+plan(){ python3 -c "
+import json,sys
+ms=[{'mapValue':{'fields':{'key':{'stringValue':k}}}} for k in ['riset','rancang','bangun','pamerkan'][:int(sys.argv[2])]]
+print(json.dumps({'fields':{'uid':{'stringValue':sys.argv[1]},'kind':{'stringValue':'projectPlan'},'status':{'stringValue':'active'},'steps':{'arrayValue':{}},'createdAt':{'stringValue':'2026-12-11'},'progress':{'mapValue':{}},'payload':{'mapValue':{'fields':{'milestones':{'arrayValue':{'values':ms}}}}}}}))" "$1" "$2"; }
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$FS/agentProposals" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d "$(plan siswa_muhammad_rizky 4)"); echo "siswa create own plan (200) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$FS/agentProposals" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d "$(plan siswa_muhammad_rizky 3)"); echo "siswa create plan with 3 milestones (403) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$FS/agentProposals" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d "$(plan siswa_ahmad_fauzi 4)"); echo "siswa create plan for another uid (403) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$FS/$AP" -H "Authorization: Bearer $S2"); echo "other siswa delete plan (403) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$FS/$AP" -H "Authorization: Bearer $S"); echo "siswa delete own plan (200) -> $code"
+t "siswa set own agentAvatar (200)" users/siswa_muhammad_rizky agentAvatar "$S" x
+BR="$FS/agentBriefs/siswa_muhammad_rizky"
+brief(){ python3 -c "import json,sys;print(json.dumps({'fields':{'uid':{'stringValue':'siswa_muhammad_rizky'},'text':{'stringValue':'x'*int(sys.argv[1])},'updatedAt':{'stringValue':'2026-12-11'}}}))" "$1"; }
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$BR" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d "$(brief 2000)"); echo "siswa write own brief (200) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$BR" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d "$(brief 2001)"); echo "siswa write brief 2001 chars (403) -> $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BR" -H "Authorization: Bearer $G"); echo "guru read siswa brief (403) -> $code"

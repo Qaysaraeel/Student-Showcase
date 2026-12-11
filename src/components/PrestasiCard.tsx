@@ -14,7 +14,7 @@ export const PrestasiCard: React.FC<PrestasiCardProps> = ({ item, onSelect, onOp
   return (
     <article
       onClick={() => onSelect(item)}
-      className="group bg-white rounded-panel border border-zinc-200 p-2 flex flex-col cursor-pointer transition-[box-shadow,border-color,transform] duration-300 hover:border-zinc-300 hover:shadow-[0_16px_40px_-16px_rgba(16,24,40,0.18)] hover:-translate-y-0.5"
+      className="dtp-card group bg-white rounded-panel border border-zinc-200 p-2 flex flex-col cursor-pointer"
     >
       <div className="relative aspect-[16/9] rounded-card overflow-hidden bg-zinc-100">
         {item.image && (
@@ -55,7 +55,7 @@ export const PrestasiCard: React.FC<PrestasiCardProps> = ({ item, onSelect, onOp
               <span className="text-xs text-zinc-500 whitespace-nowrap">+{item.teamMembers.length} tim</span>
             )}
           </button>
-          <span className="ml-auto w-9 h-9 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
+          <span className="dtp-card-arrow ml-auto w-9 h-9 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
             <ArrowUpRight className="w-4 h-4" />
           </span>
         </div>

@@ -9,6 +9,7 @@ export interface DockItem {
   icon: LucideIcon;
   active?: boolean;
   badge?: number;
+  anchor?: string; // data-agent-anchor, so the pixel companion can walk to this item
   onClick: () => void;
 }
 
@@ -95,8 +96,8 @@ const AccountMenu: React.FC<{
 };
 
 // Icon-only dock button; the name shows as a dark tooltip on hover or keyboard focus.
-const DockButton: React.FC<{ label: string; icon: LucideIcon; active?: boolean; badge?: number; onClick: () => void }> = ({ label, icon: Icon, active, badge, onClick }) => (
-  <div className="relative group">
+const DockButton: React.FC<{ label: string; icon: LucideIcon; active?: boolean; badge?: number; anchor?: string; onClick: () => void }> = ({ label, icon: Icon, active, badge, anchor, onClick }) => (
+  <div className="relative group" data-agent-anchor={anchor}>
     <button
       type="button"
       onClick={onClick}
@@ -130,7 +131,7 @@ export const DockNav: React.FC<DockNavProps> = ({ items, onLogo, onSite, user, m
 
         <nav className="mt-8 flex flex-col items-center gap-2">
           {items.map((it) => (
-            <DockButton key={it.id} label={it.label} icon={it.icon} active={it.active} badge={it.badge} onClick={it.onClick} />
+            <DockButton key={it.id} label={it.label} icon={it.icon} active={it.active} badge={it.badge} anchor={it.anchor} onClick={it.onClick} />
           ))}
           {onSite && (
             <>

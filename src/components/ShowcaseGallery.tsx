@@ -101,15 +101,9 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
       return matchesApproval && matchesTag && matchesSearch;
     });
 
-    // Helper to calculate project likes count
-    const getProjectLikes = (p: Project) => p.likesCount ?? 0;
-
     // Sort by 'terbaru' or 'terpopuler'
     return [...list].sort((a, b) => {
       if (sortBy === 'terpopuler') {
-        const likesB = getProjectLikes(b);
-        const likesA = getProjectLikes(a);
-        if (likesB !== likesA) return likesB - likesA;
         return (b.assessment?.finalScore || 0) - (a.assessment?.finalScore || 0);
       }
       // Default: 'terbaru'
@@ -174,7 +168,7 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-6 sm:mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
-            Jelajahi <span className="text-brand">Karya Siswa</span>
+            Jelajahi <span className="text-cling text-brand inline-block">Karya Siswa</span>
           </h1>
           <p className="text-sm text-zinc-500 mt-1.5">Karya PjBL siswa yang sudah dinilai guru DTP, dari aplikasi hingga IoT.</p>
         </div>
@@ -202,7 +196,7 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
           )}
         </div>
         <div className="h-10 p-1 bg-white border border-zinc-200 rounded-full flex items-center gap-1 shrink-0" role="group" aria-label="Urutkan">
-          {([['terbaru', 'Terbaru', Clock], ['terpopuler', 'Terpopuler', Flame]] as const).map(([key, label, Icon]) => (
+          {([['terbaru', 'Terbaru', Clock], ['terpopuler', 'Nilai tertinggi', Flame]] as const).map(([key, label, Icon]) => (
             <button
               key={key}
               type="button"
@@ -287,10 +281,12 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
         <div className="mt-12 text-center">
           <button
             onClick={onNavigateToFullPage}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-zinc-900 text-white text-sm font-semibold hover:bg-black transition-all shadow-sm hover:shadow-md cursor-pointer"
+            className="btn-pixel btn-pixel--dark inline-flex cursor-pointer"
           >
-            <span>Buka Halaman Lengkap Project Siswa ({projects.length} Proyek)</span>
-            <ArrowRight className="w-4 h-4 text-brand" />
+            <span className="btn-pixel-face inline-flex items-center gap-2 pl-6 pr-2 py-2 text-white text-sm font-semibold">
+              <span>Buka Halaman Lengkap Project Siswa ({projects.length} Proyek)</span>
+              <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center"><ArrowRight className="w-4 h-4" /></span>
+            </span>
           </button>
         </div>
       )}

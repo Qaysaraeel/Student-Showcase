@@ -26,14 +26,16 @@ import { SubmitPrestasiModal } from './SubmitPrestasiModal';
 import { UserProfile, TeamMember } from '../types';
 import { NavPageTab } from './Navbar';
 import { PixelEdge } from './PixelEdge';
+import { GridHover } from './GridHover';
+import { HeroArt, PRESTASI_CARDS } from './hero/HeroArt';
 
 type RankKey = 'j1' | 'j2' | 'j3' | 'other';
 // Medal hues checked with the dataviz palette validator (light surface); "other" is the neutral remainder.
 const RANKS: { key: RankKey; label: string; color: string }[] = [
-  { key: 'j1', label: 'Juara 1', color: '#D19A00' },
-  { key: 'j2', label: 'Juara 2', color: '#4A7AC2' },
-  { key: 'j3', label: 'Juara 3', color: '#B4561F' },
-  { key: 'other', label: 'Finalis & lainnya', color: '#D0D5DD' }
+  { key: 'j1', label: 'Juara 1', color: '#facc15' },
+  { key: 'j2', label: 'Juara 2', color: '#e4e7ec' },
+  { key: 'j3', label: 'Juara 3', color: '#d0814a' },
+  { key: 'other', label: 'Finalis & lainnya', color: '#a8141f' }
 ];
 
 export interface PrestasiItem {
@@ -473,11 +475,19 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
     const items = activeItems.filter((i) => i.level === st.level);
     const counts = { j1: 0, j2: 0, j3: 0, other: 0 } as Record<RankKey, number>;
     items.forEach((i) => counts[rankOf(i)]++);
-    return { level: st.level, total: items.length, counts };
+    const order = RANKS.map((r) => r.key);
+    const sorted = [...items].sort((a, b) => order.indexOf(rankOf(a)) - order.indexOf(rankOf(b)));
+    return { level: st.level, total: items.length, counts, sorted };
   });
   const uniqueAchievers = new Set(activeItems.map((i) => i.authorId || i.authorName)).size;
-  const yMax = Math.max(4, Math.ceil(Math.max(...levelRows.map((r) => r.total)) / 2) * 2);
-  const yTicks = [0, yMax / 2, yMax];
+  const stairsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stairsRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isFullPage]);
 
   const filteredItems = activeItems.filter(item => {
     const matchesCategory = selectedCategory === 'Semua' || item.level === selectedCategory;
@@ -561,7 +571,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
                 {/* Main Headline */}
                 <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[60px] font-extrabold tracking-[-0.03em] leading-[1.1] text-zinc-900 mb-4 sm:mb-5">
-                  <span className="text-brand block">Ukir Prestasi,</span>
+                  <span className="text-cling text-brand block w-fit">Ukir Prestasi,</span>
                   <span className="text-zinc-900">Harumkan Nama</span>
                   <span className="block text-zinc-900">di Kancah Dunia!</span>
                 </h1>
@@ -576,11 +586,13 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                   
                   <button 
                     onClick={scrollToPrestasiList}
-                    className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-brand text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
+                    className="btn-pixel inline-flex cursor-pointer"
                   >
-                    <span>Eksplorasi Prestasi</span>
-                    <span className="w-8 h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                      <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                    <span className="btn-pixel-face inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 text-white text-sm sm:text-base font-bold tracking-[-0.01em]">
+                      <span>Eksplorasi Prestasi</span>
+                      <span className="btn-pixel-chip w-8 h-8 flex items-center justify-center">
+                        <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                      </span>
                     </span>
                   </button>
 
@@ -607,13 +619,13 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
               {/* RIGHT COLUMN: FULL ILLUSTRATION IMAGE */}
               <div className="w-full lg:w-1/2 flex items-center justify-center lg:justify-end">
-                <div className="relative w-full max-w-xl lg:max-w-2xl flex items-center justify-center overflow-hidden rounded-panel shadow-sm">
-                  <img 
-                    src="/assets/aistudio/Group_1000010859_e991d510.png" 
-                    alt="Prestasi Siswa SMK Telkom Sidoarjo" 
-                    className="w-full h-auto object-cover select-none transition-transform hover:scale-101 duration-300"
-                  />
-                </div>
+                <HeroArt
+                  src="/assets/hero-prestasi.webp"
+                  alt="Dua siswa SMK Telkom Sidoarjo membawa medali, piala, dan piagam Juara 2 Internet of Things"
+                  ratio={[1731, 1308]}
+                  height={84}
+                  cards={PRESTASI_CARDS}
+                />
               </div>
 
             </div>
@@ -640,6 +652,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
               maskImage: 'linear-gradient(transparent, #000 40px, #000 calc(100% - 40px), transparent)'
             }}
           />
+          <GridHover />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
               <div>
@@ -653,75 +666,53 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
               </div>
             </div>
 
-            <div className="rounded-panel bg-white text-zinc-900 p-5 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-base font-semibold">Tingkat dan predikat</h3>
-                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
-                  {RANKS.map((r) => (
-                    <li key={r.key} className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-xs" style={{ background: r.color }} aria-hidden="true" />
-                      {r.label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="relative mt-6 h-64 pl-8">
-                {/* Gridlines + y ticks */}
-                {yTicks.map((t) => (
-                  <div key={t} className="absolute left-8 right-0 border-t border-zinc-100" style={{ bottom: `${(t / yMax) * 100}%` }}>
-                    <span className="absolute -left-8 -translate-y-1/2 w-6 text-right text-xs text-zinc-400 tabular-nums">{t}</span>
-                  </div>
-                ))}
-                <div className="relative h-full grid grid-cols-4 gap-3 sm:gap-6">
-                  {levelRows.map((row) => {
-                    const isCurrent = selectedCategory === row.level;
-                    const dimmed = selectedCategory !== 'Semua' && !isCurrent;
-                    return (
-                      <button
-                        key={row.level}
-                        type="button"
-                        onClick={() => {
-                          setSelectedCategory(isCurrent ? 'Semua' : row.level);
-                          if (!isCurrent) scrollToPrestasiList();
-                        }}
-                        aria-pressed={isCurrent}
-                        aria-label={`${row.level}: ${row.total} prestasi, ${RANKS.map((r) => `${r.label} ${row.counts[r.key]}`).join(', ')}. Saring daftar.`}
-                        className={`group relative h-full flex flex-col justify-end items-center rounded-card cursor-pointer transition-opacity hover:bg-zinc-50 ${dimmed ? 'opacity-40' : ''}`}
-                      >
-                        <span className="mb-1.5 text-sm font-semibold tabular-nums">{row.total}</span>
-                        <span className="w-full max-w-[72px] flex flex-col-reverse gap-[2px]" style={{ height: `${(row.total / yMax) * 100}%` }}>
-                          {RANKS.map((r) =>
-                            row.counts[r.key] > 0 ? (
-                              <span key={r.key} className="w-full last:rounded-t-[4px]" style={{ flexGrow: row.counts[r.key], flexBasis: 0, background: r.color }} />
-                            ) : null
-                          )}
-                        </span>
-                        {/* Hover tooltip */}
-                        <span className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 z-10 w-40 rounded-card bg-zinc-900 text-white text-xs p-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-                          <span className="block font-semibold mb-1.5">{row.level}</span>
-                          {RANKS.map((r) => (
-                            <span key={r.key} className="flex items-center gap-1.5 py-0.5">
-                              <span className="w-2 h-2 rounded-full" style={{ background: r.color }} />
-                              {r.label}
-                              <span className="ml-auto tabular-nums font-semibold">{row.counts[r.key]}</span>
-                            </span>
-                          ))}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {/* X labels */}
-              <div className="mt-3 pl-8 grid grid-cols-4 gap-3 sm:gap-6 text-center">
-                {levelRows.map((row) => (
-                  <div key={row.level} className="min-w-0">
-                    <p className={`text-sm truncate ${selectedCategory === row.level ? 'font-semibold text-brand' : 'text-zinc-700'}`}>{row.level}</p>
-                    <p className="text-xs text-zinc-500 tabular-nums">{activeItems.length ? Math.round((row.total / activeItems.length) * 100) : 0}%</p>
-                  </div>
-                ))}
-              </div>
+            {/* Level stairs: one pixel block per prestasi, coloured by medal; each step filters the list */}
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6 text-xs text-white/85">
+              {RANKS.map((r) => (
+                <li key={r.key} className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 border-2 border-zinc-900" style={{ background: r.color }} aria-hidden="true" />
+                  {r.label}
+                </li>
+              ))}
+            </ul>
+            <div ref={stairsRef} className="lvl-stairs grid grid-cols-4 gap-2 sm:gap-4 items-end">
+              {levelRows.map((row, li) => {
+                const isCurrent = selectedCategory === row.level;
+                const dimmed = selectedCategory !== 'Semua' && !isCurrent;
+                return (
+                  <button
+                    key={row.level}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(isCurrent ? 'Semua' : row.level);
+                      if (!isCurrent) scrollToPrestasiList();
+                    }}
+                    aria-pressed={isCurrent}
+                    aria-label={`${row.level}: ${row.total} prestasi, ${RANKS.map((r) => `${r.label} ${row.counts[r.key]}`).join(', ')}. Saring daftar.`}
+                    className={`lvl-step group flex flex-col items-stretch cursor-pointer transition-opacity ${dimmed ? 'opacity-45' : ''}`}
+                  >
+                    <span className="flex flex-wrap-reverse justify-center gap-[3px] sm:gap-1 px-1 mb-2 min-h-6" aria-hidden="true">
+                      {row.sorted.map((it, bi) => (
+                        <span
+                          key={it.id}
+                          title={it.title}
+                          className="lvl-block w-5 h-5 sm:w-8 sm:h-8 border-2 sm:border-[3px] border-zinc-900"
+                          style={{ background: RANKS.find((r) => r.key === rankOf(it))!.color, '--d': `${li * 0.15 + bi * 0.05}s` } as React.CSSProperties}
+                        />
+                      ))}
+                    </span>
+                    <span
+                      className={`relative flex flex-col justify-end text-left px-3 sm:px-4 pb-3 sm:pb-4 border-[3px] border-zinc-900 ${isCurrent ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-900'}`}
+                      style={{ height: `${76 + li * 34}px`, boxShadow: '5px 5px 0 #1b1d24' }}
+                    >
+                      <span className={`absolute top-0 inset-x-0 h-1.5 ${isCurrent ? 'bg-brand' : 'bg-zinc-200'}`} aria-hidden="true" />
+                      <span className="text-2xl sm:text-4xl font-extrabold tabular-nums leading-none">{row.total}</span>
+                      <span className={`mt-1 text-[11px] sm:text-sm font-semibold truncate ${isCurrent ? 'text-white/80' : 'text-zinc-600'}`}>{row.level}</span>
+                      <span className="hidden sm:block absolute top-3 right-3 font-mono text-[10px] font-bold text-zinc-400">LV{li + 1}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -750,11 +741,13 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
           {!isFullPage && onNavigateToFullPage && (
             <button
               onClick={onNavigateToFullPage}
-              className="self-start md:self-auto inline-flex items-center gap-2 h-11 pl-5 pr-2 rounded-full bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-700 transition-colors cursor-pointer shrink-0"
+              className="btn-pixel btn-pixel--dark self-start md:self-auto inline-flex cursor-pointer shrink-0"
             >
-              Lihat semua
-              <span className="w-7 h-7 rounded-full bg-white text-zinc-900 flex items-center justify-center">
-                <ArrowUpRight className="w-4 h-4" />
+              <span className="btn-pixel-face inline-flex items-center gap-2 h-11 pl-5 pr-2 text-white text-sm font-medium">
+                Lihat semua
+                <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center">
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
               </span>
             </button>
           )}

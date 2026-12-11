@@ -2,6 +2,8 @@ import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Project } from '../types';
 import { PixelEdge } from './PixelEdge';
+import { HeroArt } from './hero/HeroArt';
+import { HeroAgent } from './hero/HeroAgent';
 
 interface HeroShowcaseProps {
   onSelectProject?: (project: Project) => void;
@@ -41,11 +43,14 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
             
 
             {/* Main Headline */}
+<div className="relative">
+              <HeroAgent approvedCount={approvedCount} />
             <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[60px] font-extrabold tracking-[-0.03em] leading-[1.1] text-zinc-900 mb-4 sm:mb-5">
-              <span className="text-brand block">Wujudkan Inovasi,</span>
+              <span className="text-cling text-brand block w-fit">Wujudkan Inovasi,</span>
               <span className="text-zinc-900">Tunjukkan Karyamu</span>
               <span className="block text-zinc-900">pada Dunia!</span>
             </h1>
+            </div>
 
             {/* Subtitle Description */}
             <p className="text-base sm:text-[17px] text-zinc-500 font-normal leading-[1.65] max-w-md mb-8 sm:mb-10 tracking-[-0.01em]">
@@ -58,11 +63,13 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
               {/* Primary "Jelajah Proyek" Button */}
               <button 
                 onClick={() => onNavigateExplore('projects')}
-                className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-brand text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-brand-hover hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
+                className="btn-pixel inline-flex cursor-pointer"
               >
-                <span>Jelajah Proyek</span>
-                <span className="w-8 h-8 rounded-full bg-white text-brand flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                  <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                <span className="btn-pixel-face inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 text-white text-sm sm:text-base font-bold tracking-[-0.01em]">
+                  <span>Jelajah Proyek</span>
+                  <span className="btn-pixel-chip w-8 h-8 flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                  </span>
                 </span>
               </button>
 
@@ -79,13 +86,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
 
           {/* RIGHT COLUMN: FULL HERO ILLUSTRATION IMAGE */}
           <div className="w-full lg:w-1/2 flex items-center justify-center lg:justify-end">
-            <div className="relative w-full max-w-xl lg:max-w-2xl flex items-center justify-center overflow-hidden rounded-panel">
-              <img 
-                src="/assets/aistudio/Image__Siswa_SMK_Telkom_Sidoarjo_Berkarya__bd91c0a9.png" 
-                alt="Siswa SMK Telkom Sidoarjo Berkarya" 
-                className="w-full h-auto object-cover select-none transition-transform hover:scale-101 duration-300"
-              />
-            </div>
+            <HeroArt />
           </div>
 
         </div>

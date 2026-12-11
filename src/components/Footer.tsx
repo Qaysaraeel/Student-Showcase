@@ -1,19 +1,30 @@
 import React from 'react';
-import { MapPin, Mail, Phone } from 'lucide-react';
+import { MapPin, Mail, Phone, Instagram, Youtube, Linkedin, Facebook } from 'lucide-react';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
 import { DTPTickerMarquee } from './DTPTickerMarquee';
 import { NavPageTab } from './Navbar';
+
+// shortcut: sample social links, replace with the school's official accounts before launch.
+const SOCIALS = [
+  { label: 'Instagram', href: 'https://instagram.com/smktelkomsidoarjo', icon: Instagram },
+  { label: 'YouTube', href: 'https://youtube.com/@smktelkomsidoarjo', icon: Youtube },
+  { label: 'LinkedIn', href: 'https://linkedin.com/school/smktelkomsidoarjo', icon: Linkedin },
+  { label: 'Facebook', href: 'https://facebook.com/smktelkomsidoarjo', icon: Facebook }
+];
 
 export interface FooterProps {
   onNavigateTab?: (tab: NavPageTab) => void;
   onOpenAuth?: () => void;
   showMarquee?: boolean;
+  /** Rendered standing on top of the marquee strip (e.g. a student's pixel agent). */
+  stroller?: React.ReactNode;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onNavigateTab,
   onOpenAuth,
-  showMarquee = true
+  showMarquee = true,
+  stroller
 }) => {
   const handleNavClick = (tab: NavPageTab) => {
     if (onNavigateTab) {
@@ -29,11 +40,14 @@ export const Footer: React.FC<FooterProps> = ({
           DTP TICKER MARQUEE SECTION (HORIZONTAL RUNNING LOOP STRIP ABOVE FOOTER)
          ========================================================================= */}
       {showMarquee && (
-        <DTPTickerMarquee
-          onTrackClick={() => {
-            handleNavClick('talent-program');
-          }}
-        />
+        <div className="relative">
+          {stroller}
+          <DTPTickerMarquee
+            onTrackClick={() => {
+              handleNavClick('talent-program');
+            }}
+          />
+        </div>
       )}
 
       {/* Main Footer matching reference design */}
@@ -181,6 +195,23 @@ export const Footer: React.FC<FooterProps> = ({
                     Sigma
                   </a>
                 </li>
+              </ul>
+            </div>
+
+            {/* Column 4: Ikuti Kami */}
+            <div className="lg:col-span-2">
+              <h4 className="font-bold text-zinc-900 text-sm mb-4">Ikuti Kami</h4>
+              <ul className="space-y-2.5 text-xs text-zinc-600">
+                {SOCIALS.map(({ label, href, icon: Icon }) => (
+                  <li key={label}>
+                    <a href={href} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-2.5 hover:text-brand transition-colors">
+                      <span className="w-7 h-7 grid place-items-center bg-white border-2 border-zinc-900 text-zinc-900 group-hover:bg-brand group-hover:text-white transition-colors" style={{ boxShadow: '2px 2px 0 #1b1d24' }}>
+                        <Icon className="w-3.5 h-3.5" aria-hidden />
+                      </span>
+                      {label}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
 

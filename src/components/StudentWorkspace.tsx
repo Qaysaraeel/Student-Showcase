@@ -45,6 +45,14 @@ import {
 import { User as DockUser, Folder, Radar as RadarIcon } from 'lucide-react';
 import { SkillMapTab } from './skill/SkillMapTab';
 import { useSkillProfile } from '../context/useSkillProfile';
+import { useAsistenKarier } from './agent/useAsistenKarier';
+import { AgentInboxTab } from './agent/AgentInboxTab';
+import { firstName } from '../lib/agent/skillMd';
+import { AvatarPicker } from './agent/AvatarPicker';
+import { normalizeAvatar } from './agent/pixel/engine';
+import { CompanionProvider } from './agent/companion/CompanionContext';
+import { AgentCompanion } from './agent/companion/AgentCompanion';
+import { CompanionMoments } from './agent/companion/CompanionMoments';
 import { Project, ProjectStatus, UserProfile, TeamMember } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
@@ -61,6 +69,7 @@ import { ProjectSubmissionPage } from './ProjectSubmissionPage';
 import { StudentCVBuilder } from './StudentCVBuilder';
 import { SubmitPrestasiPage } from './SubmitPrestasiPage';
 import { PrestasiDetailPage } from './PrestasiDetailPage';
+import { PrestasiCard } from './PrestasiCard';
 import { PRESTASI_DATA, PrestasiItem } from './StudentPrestasiSection';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
 
@@ -73,7 +82,7 @@ interface StudentWorkspaceProps {
   initialSubView?: 'overview' | 'projects' | 'submit-project' | 'achievements';
 }
 
-export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'cv' | 'skill';
+export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'cv' | 'skill' | 'agent';
 
 // DTP Categories & Mentors Mapping
 export const DTP_CATEGORIES = [
@@ -263,7 +272,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   onNavigateTab,
   initialSubView
 }) => {
-  const { activePersona, signOut, saveProfile } = useAuth();
+  const { activePersona, currentUser, signOut, saveProfile } = useAuth();
   const { projects, updateProject, deleteProject } = useProjects();
 
   const [activeTab, setActiveTab] = useState<SidebarTab>(
@@ -317,6 +326,20 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   // Achievements State & Persistence (Synced with Firestore)
   const { achievements, addAchievement, updateAchievement, deleteAchievement } = useAchievements();
   const skillProfile = useSkillProfile(activePersona.uid).profile;
+  const agent = useAsistenKarier({ user: activePersona, skillProfile, projects, achievements });
+  // No saved avatar yet: the agent is named after the student (first real word, skipping initials like "M.").
+  const agentAvatar = normalizeAvatar(
+    activePersona.agentAvatar ?? { name: firstName(activePersona.displayName) }
+  );
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+
+  // Asisten Karier companion: only for the real signed-in student. "Ayo" on its nudge opens the plan form.
+  const companionEnabled = activePersona.role === 'siswa' && currentUser?.uid === activePersona.uid;
+  const [planFormRequested, setPlanFormRequested] = useState(false);
+  const openPlanForm = () => {
+    setPlanFormRequested(true);
+    setActiveTab('agent');
+  };
   const [achPipelineFilter, setAchPipelineFilter] = useState<'all' | 'approved' | 'in_review' | 'needs_revision'>('all');
   const [isAddAchModalOpen, setIsAddAchModalOpen] = useState(false);
   const [editingAch, setEditingAch] = useState<AchievementItem | null>(null);
@@ -594,7 +617,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   const studentProjects = [...baseStudentProjects].sort((a, b) => {
     if (sortFilter === 'terpopuler') {
-      return (b.likesCount || 0) - (a.likesCount || 0);
+      return (b.assessment?.finalScore ?? 0) - (a.assessment?.finalScore ?? 0);
     }
     return (b.createdAt || '').localeCompare(a.createdAt || '') || (b.id || '').localeCompare(a.id || '');
   });
@@ -619,7 +642,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   const studentPrestasi = [...baseStudentPrestasi].sort((a, b) => {
     if (sortFilter === 'terpopuler') {
-      return b.title.localeCompare(a.title);
+      const rank = ['Kab/Kota', 'Provinsi', 'Nasional', 'Internasional'];
+      return rank.indexOf(normalizeTingkatJuara(b.level || b.badge)) - rank.indexOf(normalizeTingkatJuara(a.level || a.badge));
     }
     return (b.year || '').localeCompare(a.year || '');
   });
@@ -777,7 +801,61 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   };
 
   return (
+    <CompanionProvider key={activePersona.uid} avatar={agentAvatar}>
     <div className="min-h-screen bg-zinc-100 text-zinc-900 font-sans flex flex-col select-none relative">
+      {companionEnabled && (
+        <>
+          <AgentCompanion
+            tips={(() => {
+              const tips = [
+                ...studentProjects.filter((p) => p.status === 'needs_revision').map((p) => ({ text: `Karya "${p.title}" perlu revisi dari guru.`, tab: 'projects', label: 'Lihat karya' })),
+                ...studentProjects.filter((p) => p.status === 'in_review').map((p) => ({ text: `Karya "${p.title}" sedang dinilai guru. Sabar ya!` })),
+                ...(studentProjects.length === 0 ? [{ text: 'Belum ada karya. Yuk unggah karya pertamamu!', tab: 'projects', label: 'Ke Proyek' }] : []),
+                ...(studentPrestasi.length === 0 ? [{ text: 'Punya sertifikat lomba? Tambahkan ke Prestasi.', tab: 'achievements', label: 'Ke Prestasi' }] : []),
+                ...(skillProfile?.status !== 'completed' ? [{ text: 'Isi Peta Kompetensi supaya saranku makin pas.', tab: 'skill', label: 'Isi sekarang' }] : [])
+              ];
+              return tips.length ? tips : [{ text: 'Semua beres! Coba cek CV-mu, siapa tahu perlu diperbarui.', tab: 'cv', label: 'Buka CV' }];
+            })()}
+            progress={`${studentProjects.filter((p) => p.status === 'approved').length} dari ${studentProjects.length} karya sudah dinilai, ${studentPrestasi.length} prestasi, Peta Kompetensi ${skillProfile?.status === 'completed' ? 'sudah' : 'belum'} diisi.`}
+            onEditAvatar={() => setAvatarModalOpen(true)}
+            onOpen={(tab) => {
+              setIsEditProfileModalOpen(false);
+              setIsSubmitProjectOpen(false);
+              setActiveTab(tab as SidebarTab);
+            }}
+          />
+          {avatarModalOpen && (
+            <div
+              className="fixed inset-0 z-50 bg-zinc-900/40 backdrop-blur-xs grid place-items-center p-4 animate-in fade-in duration-150"
+              onClick={(e) => e.target === e.currentTarget && setAvatarModalOpen(false)}
+              onKeyDown={(e) => e.key === 'Escape' && setAvatarModalOpen(false)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Ubah avatar agen"
+            >
+              <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-panel shadow-2xl">
+                <AvatarPicker
+                  initial={agentAvatar}
+                  title="Ubah avatar agen"
+                  onSave={async (a) => {
+                    await saveProfile(activePersona.uid, { agentAvatar: a });
+                    setAvatarModalOpen(false);
+                  }}
+                  onCancel={() => setAvatarModalOpen(false)}
+                />
+              </div>
+            </div>
+          )}
+          <CompanionMoments
+            name={agentAvatar.name}
+            enabled
+            ready={!agent.loading}
+            skillProfile={skillProfile}
+            plans={agent.plans}
+            onAcceptPlan={openPlanForm}
+          />
+        </>
+      )}
       
       <DockNav
         onLogo={() => onNavigateTab?.('beranda')}
@@ -787,7 +865,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           { id: 'projects' as SidebarTab, label: 'Proyek Saya', icon: Folder },
           { id: 'achievements' as SidebarTab, label: 'Prestasi & Sertifikasi', icon: Award },
           { id: 'cv' as SidebarTab, label: 'CV Saya', icon: FileText },
-          { id: 'skill' as SidebarTab, label: 'Peta Kompetensi', icon: RadarIcon }
+          { id: 'skill' as SidebarTab, label: 'Peta Kompetensi', icon: RadarIcon },
+          { id: 'agent' as SidebarTab, label: 'Asisten Karier', icon: Sparkles, anchor: 'dock-agent' }
         ].map((m) => ({
           ...m,
           active: activeTab === m.id && !isEditProfileModalOpen && !isSubmitProjectOpen,
@@ -1102,7 +1181,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 {/* Right Action & Filter Bar */}
                 <div className="flex items-center gap-3">
                   
-                  {/* Segmented Filter Pills: Terbaru & Terpopuler */}
+                  {/* Segmented Filter Pills: Terbaru & Terbaik */}
                   <div className="flex items-center p-1 bg-zinc-100 rounded-full border border-zinc-200/80">
                     <button
                       type="button"
@@ -1125,7 +1204,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           : 'text-zinc-600 hover:text-zinc-900'
                       }`}
                     >
-                      Terpopuler
+                      Terbaik
                     </button>
                   </div>
 
@@ -1165,84 +1244,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               )
             ) : (
               studentPrestasi.length > 0 ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
-                  {studentPrestasi.map((item) => {
-                    const tingkat = normalizeTingkatJuara(item.level || item.badge);
-                    const displayDate = item.date || (item.year ? `Tahun ${item.year}` : '2026');
-                    const imgUrl = item.certImageUrl || (item.certUrl?.startsWith('http') ? item.certUrl : null) || 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=80';
-
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => setSelectedPrestasiForDetail(convertToPrestasiItem(item))}
-                        className="bg-white rounded-panel sm:rounded-panel p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-lg transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 justify-between items-stretch overflow-hidden w-full max-w-full"
-                      >
-                        {/* Left Column: Text Info */}
-                        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                          <div className="min-w-0">
-                            {/* Top Row: Tingkat Juara Badge & Date */}
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                              <span className="bg-brand text-white text-xs font-bold px-2.5 py-0.5 rounded-control uppercase tracking-wide shadow-2xs truncate max-w-[65%]">
-                                {tingkat}
-                              </span>
-                              <span className="text-zinc-500 text-xs font-medium whitespace-nowrap shrink-0">
-                                {displayDate}
-                              </span>
-                            </div>
-
-                            {/* Middle Title */}
-                            <h3 className="text-zinc-900 font-bold text-sm sm:text-base leading-snug group-hover:text-brand transition-colors line-clamp-2 my-1">
-                              {item.title}
-                            </h3>
-
-                            {/* Description */}
-                            <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
-                              {item.description || `Pencapaian prestasi membanggakan dalam bidang ${item.category} persembahan siswa SMK Telkom Sidoarjo.`}
-                            </p>
-
-                            {/* Penyelenggara (Tanpa container, truncate jika panjang) */}
-                            {item.organizer && (
-                              <p className="text-xs text-zinc-400 truncate mt-1" title={item.organizer}>
-                                {item.organizer}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Bottom Row: Author Student & Red Arrow */}
-                          <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-zinc-100 min-w-0">
-                            <div className="flex items-center gap-1.5 text-zinc-600 hover:text-brand text-xs font-medium transition-colors cursor-pointer group/author min-w-0 pr-2">
-                              <User className="w-3.5 h-3.5 text-zinc-400 group-hover/author:text-brand shrink-0" />
-                              <span className="truncate group-hover/author:underline">
-                                {item.authorName || activePersona.displayName} - {activePersona.batch || 'XII'} {activePersona.major || 'SIJA'}
-                              </span>
-                            </div>
-                            <div className="w-7 h-7 rounded-full bg-zinc-100 group-hover:bg-brand flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
-                              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Right Column: Image with Corner Pixel Accent Markers */}
-                        <div className="relative w-full sm:w-[150px] md:w-[160px] lg:w-[170px] h-[130px] sm:h-auto min-h-[120px] max-h-[160px] rounded-panel sm:rounded-panel overflow-hidden shrink-0 bg-zinc-100 border border-zinc-100">
-                          <img
-                            src={imgUrl}
-                            alt={item.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            loading="lazy"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=80';
-                            }}
-                          />
-                          
-                          {/* Top-Right Red Accent Block */}
-                          <div className="w-3 h-3 bg-brand absolute top-2 right-2 rounded-xs shadow-xs z-10" />
-
-                          {/* Bottom-Left White Accent Block */}
-                          <div className="w-3 h-3 bg-white absolute bottom-2 left-2 rounded-xs shadow-xs z-10" />
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {studentPrestasi.map((item) => (
+                    <PrestasiCard key={item.id} item={convertToPrestasiItem(item)} onSelect={setSelectedPrestasiForDetail} />
+                  ))}
                 </div>
               ) : (
                 <div className="bg-white rounded-panel border border-zinc-200/90 p-12 text-center shadow-2xs">
@@ -1314,7 +1319,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
         {activeTab === 'cv' && <StudentCVBuilder user={activePersona} onPreview={(u) => onOpenCVModal(u)} />}
 
-        {activeTab === 'skill' && <SkillMapTab user={activePersona} projects={projects} achievements={achievements} />}
+        {activeTab === 'skill' && <SkillMapTab user={activePersona} projects={projects} achievements={achievements} agent={agent} onUpload={() => setIsSubmitProjectOpen(true)} />}
+
+        {activeTab === 'agent' && (
+          <AgentInboxTab
+            agent={agent}
+            avatar={agentAvatar}
+            hasAvatar={!!activePersona.agentAvatar}
+            onSaveAvatar={(a) => saveProfile(activePersona.uid, { agentAvatar: a })}
+            formRequested={planFormRequested}
+            onFormHandled={() => setPlanFormRequested(false)}
+            onUpload={() => setIsSubmitProjectOpen(true)}
+          />
+        )}
 
         {/* TAB 3: PRESTASI & SERTIFIKASI (MANAGE ACHIEVEMENTS - Table Dashboard View) */}
         {activeTab === 'achievements' && (
@@ -1935,5 +1952,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       )}
 
     </div>
+    </CompanionProvider>
   );
 };

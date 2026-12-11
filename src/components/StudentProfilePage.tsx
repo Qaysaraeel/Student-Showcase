@@ -16,7 +16,6 @@ import {
   Calendar, 
   GraduationCap, 
   Award, 
-  Trophy,
   Building2,
   FolderOpen, 
   Sparkles, 
@@ -45,6 +44,8 @@ import { SubmitPrestasiModal } from './SubmitPrestasiModal';
 import { EditProfilePage, ProfileData, profileFields, toProfileData } from './EditProfilePage';
 import { Footer } from './Footer';
 import { NavPageTab } from './Navbar';
+import { PixelEmpty } from './PixelEmpty';
+import { ProfileStroller } from './agent/ProfileStroller';
 import { useAuth } from '../context/AuthContext';
 
 interface StudentProfilePageProps {
@@ -82,8 +83,6 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
 
   // Like counters state per project
-  const [likesMap, setLikesMap] = useState<Record<string, number>>({});
-  const [likedMap, setLikedMap] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -114,16 +113,6 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
     }
   };
 
-  const handleToggleLike = (e: React.MouseEvent, projId: string, initialLikes = 25) => {
-    e.stopPropagation();
-    const isLiked = !!likedMap[projId];
-    setLikedMap(prev => ({ ...prev, [projId]: !isLiked }));
-    setLikesMap(prev => ({
-      ...prev,
-      [projId]: (prev[projId] ?? initialLikes) + (isLiked ? -1 : 1)
-    }));
-  };
-
   // Public profile: only this student's approved work, matched by uid (never by name or other students' projects).
   const studentProjects = allProjects.filter((p) =>
     p.status === 'approved' &&
@@ -137,7 +126,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   // Sort projects according to dropdown choice
   const sortedProjects = [...studentProjects].sort((a, b) => {
     if (sortBy === 'popular') {
-      return (b.likesCount || 30) - (a.likesCount || 30);
+      return (b.assessment?.finalScore ?? 0) - (a.assessment?.finalScore ?? 0);
     }
     if (sortBy === 'name') {
       return a.title.localeCompare(b.title);
@@ -462,7 +451,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
                   className="appearance-none bg-white border border-zinc-200 rounded-full px-4 py-2 pr-9 text-xs sm:text-sm font-semibold text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand/20 cursor-pointer shadow-2xs"
                 >
                   <option value="latest">Terbaru</option>
-                  <option value="popular">Terpopuler</option>
+                  <option value="popular">Nilai tertinggi</option>
                   <option value="name">A - Z</option>
                 </select>
                 <ChevronDown className="w-4 h-4 text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -490,13 +479,21 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-panel border border-zinc-200/90 p-12 text-center shadow-2xs">
-              <FolderOpen className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-zinc-900">Belum Ada Proyek Selesai</h3>
-              <p className="text-xs text-zinc-500 mt-1">
-                Siswa ini sedang dalam proses pengerjaan karya PjBL semester berjalan.
-              </p>
-            </div>
+            <PixelEmpty
+              kind="project"
+              title="Belum ada proyek selesai"
+              text={`${student.displayName.split(' ')[0]} sedang mengerjakan karya PjBL semester ini. Karyanya tampil di sini setelah dinilai guru DTP.`}
+            >
+              {isOwner ? (
+                <button type="button" onClick={() => onNavigateTab?.('submit-project')} className="btn-pixel inline-flex cursor-pointer">
+                  <span className="btn-pixel-face px-5 py-2.5 text-white text-sm font-bold">+ Unggah Karya</span>
+                </button>
+              ) : onNavigateTab && (
+                <button type="button" onClick={() => onNavigateTab('projects')} className="btn-pixel btn-pixel--dark inline-flex cursor-pointer">
+                  <span className="btn-pixel-face px-5 py-2.5 text-white text-sm font-bold">Lihat karya siswa lain</span>
+                </button>
+              )}
+            </PixelEmpty>
           )
         )}
 
@@ -509,19 +506,17 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-panel border border-zinc-200/90 p-12 text-center shadow-2xs">
-              <Trophy className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-zinc-900">Belum Ada Prestasi Terdaftar</h3>
-              <p className="text-xs text-zinc-500 mt-1 max-w-md mx-auto">
-                Siswa ini belum memasukkan rekam kejuaraan atau penghargaan. Klik tombol di bawah untuk menambahkan rekam prestasi baru.
-              </p>
-              <button
-                onClick={() => setIsSubmitModalOpen(true)}
-                className="mt-4 px-5 py-2.5 bg-brand text-white text-xs font-bold rounded-full hover:bg-brand-hover transition-colors cursor-pointer shadow-sm"
-              >
-                + Unggah Prestasi Pertama
-              </button>
-            </div>
+            <PixelEmpty
+              kind="prestasi"
+              title="Belum ada prestasi terdaftar"
+              text="Rekam kejuaraan dan penghargaan siswa ini akan tampil di sini setelah diverifikasi guru DTP."
+            >
+              {isOwner && (
+                <button type="button" onClick={() => setIsSubmitModalOpen(true)} className="btn-pixel inline-flex cursor-pointer">
+                  <span className="btn-pixel-face px-5 py-2.5 text-white text-sm font-bold">+ Unggah Prestasi Pertama</span>
+                </button>
+              )}
+            </PixelEmpty>
           )
         )}
 
@@ -634,9 +629,20 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       )}
 
       {/* FOOTER */}
-      <Footer 
-        onNavigateTab={onNavigateTab} 
-        onOpenAuth={onOpenAuth} 
+      <Footer
+        onNavigateTab={onNavigateTab}
+        onOpenAuth={onOpenAuth}
+        stroller={
+          <ProfileStroller
+            avatar={student.agentAvatar}
+            studentName={profileData.displayName}
+            specialization={profileData.specialization}
+            karyaCount={sortedProjects.length}
+            prestasiCount={studentPrestasi.length}
+            onOpenCV={() => onOpenCVModal({ ...student, displayName: profileData.displayName, avatarUrl: profileData.avatarUrl, bio: profileData.bio, skills: profileData.skills, major: profileData.major as any, specialization: profileData.specialization })}
+            onShowKarya={() => { setActiveTab('projects'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+          />
+        }
       />
 
     </div>

@@ -1,7 +1,7 @@
 // Seeds the LOCAL Firebase emulators with sample data. Never points at production:
 // it only talks to 127.0.0.1 and the demo- project id, which has no real backend.
 import firebaseConfig from '../firebase-applet-config.json';
-import { INITIAL_USERS, INITIAL_PROJECTS, INITIAL_ACHIEVEMENTS, INITIAL_SKILL_PROFILES, SAMPLE_PASSWORD } from '../src/data/mockSeed';
+import { INITIAL_USERS, INITIAL_PROJECTS, INITIAL_ACHIEVEMENTS, INITIAL_SKILL_PROFILES, INITIAL_AGENT_PROPOSALS, SAMPLE_PASSWORD } from '../src/data/mockSeed';
 
 const PROJECT = 'demo-showcase-skomda';
 const DB = firebaseConfig.firestoreDatabaseId;
@@ -50,6 +50,7 @@ async function main() {
   for (const p of INITIAL_PROJECTS) await putDoc('projects', p.id, p as unknown as Record<string, unknown>);
   for (const a of INITIAL_ACHIEVEMENTS) await putDoc('achievements', a.id, a);
   for (const sp of INITIAL_SKILL_PROFILES) await putDoc('skillProfiles', sp.uid, sp as unknown as Record<string, unknown>);
+  for (const { id, ...ap } of INITIAL_AGENT_PROPOSALS) await putDoc('agentProposals', id, ap as unknown as Record<string, unknown>);
 
   console.log(`Seeded emulator: ${INITIAL_USERS.length} accounts, ${INITIAL_PROJECTS.length} projects, ${INITIAL_ACHIEVEMENTS.length} achievements. Password: ${SAMPLE_PASSWORD}`);
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Project } from '../types';
-import { PixelHeartIcon } from './PixelIcons';
+import { GridHover } from './GridHover';
 import { PICK_SLOTS, pickedProjects } from './admin/AdminPublicTab';
 
 interface PopularProjectsSectionProps {
@@ -90,6 +90,7 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
           backgroundSize: '48px 48px'
         }}
       />
+      <GridHover />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
@@ -99,20 +100,13 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="font-mono text-sm tabular-nums text-white/80 mr-1" aria-hidden="true">
-              <span className="text-white">{String(active + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
-            </span>
-            <button type="button" onClick={() => go(active - 1)} aria-label="Karya sebelumnya" className="w-11 h-11 rounded-full bg-white/10 hover:bg-white hover:text-brand border border-white/30 flex items-center justify-center transition-colors cursor-pointer">
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button type="button" onClick={() => go(active + 1)} aria-label="Karya berikutnya" className="w-11 h-11 rounded-full bg-white text-brand hover:bg-zinc-100 flex items-center justify-center transition-colors cursor-pointer">
-              <ChevronRight className="w-5 h-5" />
-            </button>
             {onNavigateAllProjects && (
-              <button type="button" onClick={onNavigateAllProjects} className="group hidden sm:inline-flex items-center gap-2 ml-2 h-11 pl-5 pr-2 rounded-full bg-white text-zinc-900 text-sm font-medium hover:bg-zinc-100 transition-colors cursor-pointer">
-                Lihat semua
-                <span className="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                  <ArrowUpRight className="w-4 h-4" />
+              <button type="button" onClick={onNavigateAllProjects} className="btn-pixel btn-pixel--light hidden sm:inline-flex cursor-pointer">
+                <span className="btn-pixel-face inline-flex items-center gap-2 h-11 pl-5 pr-2 text-sm font-medium">
+                  Lihat semua
+                  <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
                 </span>
               </button>
             )}
@@ -122,12 +116,34 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
 
       {/* Coverflow stage, clipped to the same content width as the header */}
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Prev / next sit on the outer edges of the side cards, outside the clipped stage */}
+        <div className="absolute inset-y-0 left-4 right-4 sm:left-6 sm:right-6 lg:left-8 lg:right-8 z-30 pointer-events-none flex items-center justify-between">
+          <div className="contents">
+          <button
+            type="button"
+            onClick={() => go(active - 1)}
+            aria-label="Karya sebelumnya"
+            className="pointer-events-auto -translate-x-1/2 w-12 h-12 rounded-full bg-white text-zinc-900 shadow-lg shadow-black/20 flex items-center justify-center hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60"
+          >
+            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(active + 1)}
+            aria-label="Karya berikutnya"
+            className="pointer-events-auto translate-x-1/2 w-12 h-12 rounded-full bg-white text-zinc-900 shadow-lg shadow-black/20 flex items-center justify-center hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60"
+          >
+            <ChevronRight className="w-5 h-5" aria-hidden="true" />
+          </button>
+          </div>
+        </div>
+
       <div
         role="region"
         aria-roledescription="carousel"
         aria-label="Karya Pilihan"
         tabIndex={0}
-        className="relative overflow-hidden py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-panel touch-pan-y"
+        className="relative overflow-x-clip py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-panel touch-pan-y"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
@@ -155,7 +171,6 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
           const far = Math.abs(rel) > 1;
           const scale = isActive ? 1 : far ? pose.farScale : pose.sideScale;
           const score = p.assessment?.finalScore;
-          const likes = p.likesCount ?? 0;
           return (
             <div
               key={p.id}
@@ -179,12 +194,6 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                   </div>
                 )}
                 <span className="absolute top-3 left-3 max-w-[70%] truncate px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-zinc-900 text-xs font-medium">{p.category}</span>
-                {likes > 0 && (
-                  <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-white/90 text-zinc-900 text-xs font-medium tabular-nums backdrop-blur">
-                    <PixelHeartIcon className="w-3.5 h-3.5 text-brand" />
-                    {likes}
-                  </span>
-                )}
               </div>
 
               <div className={`${INFO_H} px-3 pt-3.5 pb-1.5 flex flex-col`}>
@@ -217,10 +226,12 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
                       e.stopPropagation();
                       onSelectProject?.(p);
                     }}
-                    className="ml-auto shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-700 transition-colors cursor-pointer"
+                    className="btn-pixel btn-pixel--dark ml-auto shrink-0 inline-flex cursor-pointer"
                   >
-                    Lihat karya
-                    <ArrowRight className="w-4 h-4" />
+                    <span className="btn-pixel-face inline-flex items-center gap-1.5 h-9 px-4 text-white text-sm font-medium">
+                      Lihat karya
+                      <ArrowRight className="w-4 h-4" />
+                    </span>
                   </button>
                 </div>
               </div>
@@ -259,9 +270,11 @@ export const PopularProjectsSection: React.FC<PopularProjectsSectionProps> = ({
 
       {onNavigateAllProjects && (
         <div className="sm:hidden mt-8 flex justify-center">
-          <button type="button" onClick={onNavigateAllProjects} className="inline-flex items-center gap-2 h-11 pl-5 pr-2 rounded-full bg-white text-zinc-900 text-sm font-medium cursor-pointer">
-            Lihat semua
-            <span className="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center"><ArrowUpRight className="w-4 h-4" /></span>
+          <button type="button" onClick={onNavigateAllProjects} className="btn-pixel btn-pixel--light inline-flex cursor-pointer">
+            <span className="btn-pixel-face inline-flex items-center gap-2 h-11 pl-5 pr-2 text-sm font-medium">
+              Lihat semua
+              <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center"><ArrowUpRight className="w-4 h-4" /></span>
+            </span>
           </button>
         </div>
       )}

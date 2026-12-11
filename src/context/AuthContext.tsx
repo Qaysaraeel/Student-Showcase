@@ -152,6 +152,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const saveProfile = async (uid: string, fields: Partial<UserProfile>) => {
+    // shortcut: the dev "masuk sebagai" mock session has no Firebase sign-in, so its edits stay in memory until reload.
+    if (!auth.currentUser) return patchProfile(fields);
     await updateDoc(doc(db, 'users', uid), fields);
     if (uid === (userProfile?.uid ?? activePersona.uid)) patchProfile(fields);
   };

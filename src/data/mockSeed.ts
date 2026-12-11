@@ -1,4 +1,4 @@
-import { KESISWAAN, Major, Project, ProjectCategory, RubricCriteria, SkillProfile, UserProfile } from '../types';
+import { AgentProposal, KESISWAAN, Major, Project, ProjectCategory, RubricCriteria, SkillProfile, UserProfile } from '../types';
 import { ABILITY_ITEMS, INTEREST_ITEMS, QUESTIONNAIRE_VERSION, SCENARIO_ITEMS } from './skillQuestionnaire';
 import { computeDtpFit, computeScores, type Answers } from '../lib/skillScoring';
 
@@ -151,7 +151,10 @@ const adminUser: UserProfile = {
   createdAt: ago(1000)
 };
 
-export const INITIAL_USERS: UserProfile[] = [...studentUsers, ...teacherUsers, adminUser];
+export const INITIAL_USERS: UserProfile[] = [...studentUsers, ...teacherUsers, adminUser].map((u) =>
+  // Sample student Rizky already picked an agent avatar, so the demo skips the setup step.
+  u.uid === 'siswa_muhammad_rizky' ? { ...u, agentAvatar: { gender: 'm', hair: 'neat', tone: 0, outfit: 'blazer', name: 'Kiki' } } : u
+);
 
 // ---------- Karya ----------
 type Idea = { title: string; tagline: string; tech: string[] };
@@ -492,4 +495,43 @@ export const INITIAL_SKILL_PROFILES: SkillProfile[] = [
   sampleSkillProfile('siswa_muhammad_rizky', { i4: 5, i5: 5, i11: 4, i1: 2 }, { technical: 4, problemSolving: 5, learning: 5, communication: 3, planning: 3 }, 100, ['Surabaya', 'Sidoarjo', 'Jakarta'], 'AI Engineer'),
   sampleSkillProfile('siswa_ahmad_fauzi', { i5: 5, i2: 4, i12: 4 }, { technical: 4, problemSolving: 4, teamwork: 5, planning: 4 }, 67, ['Sidoarjo', 'Surabaya', 'Malang'], 'Frontend Developer'),
   sampleSkillProfile('siswa_putri_maharani', { i6: 5, i12: 5, i8: 4 }, { technical: 4, planning: 5, learning: 4 }, 67, ['Jakarta', 'Surabaya', 'Bandung'], 'Cloud Engineer')
+];
+
+// Sample project plan from Kiki so the demo works without a Gemini key. Hand-written from Rizky's seed scores.
+const rizkySkill = INITIAL_SKILL_PROFILES[0];
+export const INITIAL_AGENT_PROPOSALS: AgentProposal[] = [
+  {
+    id: 'ap_sample_rizky_plan',
+    uid: rizkySkill.uid,
+    kind: 'projectPlan',
+    status: 'active',
+    createdAt: rizkySkill.completedAt!,
+    progress: { 'riset-0': true },
+    steps: [
+      { tool: 'getSkillProfile', summary: 'Membaca peta kompetensi' },
+      { tool: 'getMyProjects', summary: 'Membaca karya dan nilai rubrik' },
+      { tool: 'getDtpTrack', summary: 'Mempelajari program DTP AI' },
+      { tool: 'proposeProjectPlan', summary: 'Menyusun rencana proyek' }
+    ],
+    payload: {
+      title: 'Sortir Sampah AI Kantin',
+      problem: 'Sampah organik dan plastik di kantin sekolah masih tercampur, jadi sulit didaur ulang.',
+      summary: `Proyek ini melatih kreativitas (${rizkySkill.scores!.creativity}), ruang tumbuh terbesarmu, lewat model AI yang dekat dengan target kariermu.`,
+      careerTarget: 'AI Engineer',
+      hoursPerWeek: 4,
+      stack: ['Python', 'YOLO', 'Google Colab'],
+      skillsTrained: ['creativity', 'technical'],
+      milestones: [
+        { key: 'riset', title: 'Pahami masalahnya', goal: 'Tahu jenis sampah apa yang paling sering tercampur', tasks: [{ text: 'Amati tempat sampah kantin 2 hari dan catat isinya', hours: 1.5 }, { text: 'Wawancarai 2 petugas kebersihan', hours: 1 }, { text: 'Baca 1 contoh proyek deteksi sampah dengan AI', hours: 1.5 }] },
+        { key: 'rancang', title: 'Rancang solusinya', goal: 'Punya rancangan alur kamera, model, dan tampilan', tasks: [{ text: 'Kumpulkan 150 foto sampah dari 3 kategori', hours: 2 }, { text: 'Gambar alur: kamera, model, layar petunjuk', hours: 1 }, { text: 'Minta masukan guru DTP AI', hours: 0.5 }] },
+        { key: 'bangun', title: 'Bangun prototipe', goal: 'Model bisa membedakan 3 jenis sampah', tasks: [{ text: 'Latih model YOLO di Google Colab', hours: 2 }, { text: 'Uji ke 20 foto baru dan catat akurasinya', hours: 1 }, { text: 'Perbaiki 1 kategori yang paling sering salah', hours: 1 }] },
+        { key: 'pamerkan', title: 'Pamerkan hasilnya', goal: 'Proyek terdokumentasi dan diunggah sebagai karya', tasks: [{ text: 'Rekam demo 1 menit', hours: 1 }, { text: 'Tulis latar belakang, proses, dan hasil uji', hours: 1.5 }, { text: 'Unggah ke Showcase untuk dinilai guru', hours: 0.5 }] }
+      ],
+      reasons: [
+        `Kreativitas & inovasi skornya ${rizkySkill.scores!.creativity}, termasuk yang terendah dari 7 kompetensimu.`,
+        'Target kariermu AI Engineer, jadi proyeknya memakai data dan model AI.',
+        `Kemauan belajarmu tinggi (${rizkySkill.scores!.learning}), jadi proyek bertahap 4 milestone realistis untukmu.`
+      ]
+    }
+  }
 ];

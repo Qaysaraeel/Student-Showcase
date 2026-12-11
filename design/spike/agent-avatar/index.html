@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Spike: Agen Pixel Siswa</title>
+<!-- Throwaway spike: a code-drawn pixel student avatar (parts + palette swaps) and its moment-based animations. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f5; color: #18181b; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px; display: grid; gap: 24px; }
+  h1 { font-weight: 500; font-size: 28px; margin: 0; }
+  h2 { font-weight: 500; font-size: 16px; margin: 0 0 12px; }
+  .panel { background: #fff; border-radius: 24px; padding: 24px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip { height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: #f4f4f5; font: inherit; font-size: 14px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #18181b; color: #fff; }
+  .swatch { width: 28px; height: 28px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; }
+  .swatch[aria-pressed="true"] { border-color: #18181b; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  canvas { image-rendering: pixelated; display: block; }
+  .compare { display: flex; gap: 24px; align-items: flex-end; }
+  .compare img { width: 260px; border-radius: 16px; background: #fff; }
+  label.small { font-size: 12px; color: #71717a; display: block; margin: 12px 0 6px; }
+  .stage { position: relative; height: 330px; border-radius: 24px; background: #f4f4f5; overflow: hidden; }
+  .card { position: absolute; top: 24px; width: 220px; height: 120px; border-radius: 20px; background: #fff; padding: 16px; font-size: 14px; cursor: pointer; transition: box-shadow .2s; }
+  .card:hover { box-shadow: 0 0 0 2px #18181b; }
+  .card b { font-weight: 500; display: block; margin-bottom: 4px; }
+  .card span { color: #71717a; font-size: 13px; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: #e4e4e7; }
+  .agent { position: absolute; bottom: 26px; left: 40px; transition: none; }
+  .bubble { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; background: #18181b; color: #fff; font-size: 13px; padding: 8px 12px; border-radius: 14px; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .bubble.show { opacity: 1; }
+  .bubble::after { content: ''; position: absolute; top: 100%; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: #18181b; }
+  .dots i { display: inline-block; width: 5px; height: 5px; margin: 0 2px; border-radius: 50%; background: #fff; animation: d 1s infinite; }
+  .dots i:nth-child(2) { animation-delay: .15s } .dots i:nth-child(3) { animation-delay: .3s }
+  @keyframes d { 0%, 60%, 100% { opacity: .3 } 30% { opacity: 1 } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Agen pixel siswa — spike</h1>
+
+  <section class="panel grid2">
+    <div>
+      <h2>Pilih avatar agen</h2>
+      <label class="small">Gender</label>
+      <div class="row" data-group="gender">
+        <button class="chip" data-v="m" aria-pressed="true">Laki-laki</button>
+        <button class="chip" data-v="f">Perempuan</button>
+      </div>
+      <label class="small">Rambut</label>
+      <div class="row" data-group="hair" id="hairRow"></div>
+      <label class="small">Warna kulit</label>
+      <div class="row" data-group="tone">
+        <button class="swatch" data-v="0" style="background:#f7d3b2" aria-pressed="true" aria-label="Kulit terang"></button>
+        <button class="swatch" data-v="1" style="background:#e2b48a" aria-label="Kulit sawo"></button>
+        <button class="swatch" data-v="2" style="background:#b97d55" aria-label="Kulit gelap"></button>
+      </div>
+      <label class="small">Gerakan</label>
+      <div class="row" data-group="state">
+        <button class="chip" data-v="idle" aria-pressed="true">Diam</button>
+        <button class="chip" data-v="walk">Jalan</button>
+        <button class="chip" data-v="jump">Lompat</button>
+        <button class="chip" data-v="think">Berpikir</button>
+        <button class="chip" data-v="wave">Melambai</button>
+        <button class="chip" data-v="point">Menunjuk</button>
+      </div>
+    </div>
+    <div class="compare">
+      <canvas id="big"></canvas>
+      <img id="ref" src="ref/short.webp" alt="Referensi" />
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Pendamping berbasis momen — klik kartu</h2>
+    <div class="stage" id="stage">
+      <div class="card" style="left:40px" data-say="Ini peta kompetensimu"><b>Peta Kompetensi</b><span>Radar 7 kompetensi</span></div>
+      <div class="card" style="left:300px" data-say="Rencana minggu ini siap!"><b>Rencana pengembangan</b><span>Minggu 1 · 1 dari 10 tugas</span></div>
+      <div class="card" style="left:560px" data-say="Unggah sebagai bukti?"><b>Karya</b><span>2 karya terverifikasi</span></div>
+      <div class="row" style="position:absolute; right:24px; top:24px; flex-direction:column; align-items:stretch">
+        <button class="chip" id="done">Tugas selesai</button>
+        <button class="chip" id="work">Agen bekerja</button>
+        <button class="chip" id="hello">Sapa</button>
+      </div>
+      <div class="floor"></div>
+      <div class="agent" id="agent"><div class="bubble" id="bubble"></div><canvas id="small"></canvas></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---- pixel engine -------------------------------------------------------
+const GW = 44, GH = 82, OX = 3, OY = 16; // logical body is 38 wide, centred on x = 18.5
+const TONES = [
+  { S: '#f7d3b2', s: '#e8b28c' },
+  { S: '#e2b48a', s: '#c9966c' },
+  { S: '#b97d55', s: '#9a6442' }
+];
+const BASE = {
+  K: '#1c1517', B: '#f2a097', E: '#141414', M: '#7a3030',
+  H: '#25252b', h: '#3a3a44', l: '#62626e',
+  R: '#c3262d', r: '#8d171d', q: '#dd4a50',
+  W: '#f7f5f5', w: '#d7d2d9', T: '#1d1d22', G: '#e6a650', g: '#b9772f',
+  N: '#232327', n: '#4a4a52', C: '#efe4cd', A: '#c9c5cd', Z: '#d1323a', z: '#931b22'
+};
+
+let cur, cdx = 0, cdy = 0, flip = false;
+const blank = () => new Array(GW * GH).fill(null);
+function begin(dx = 0, dy = 0, mirror = false) { cur = blank(); cdx = dx; cdy = dy; flip = mirror; return cur; }
+// Body rows below the neck are stretched ~1.35x (rows repeated) for the reference's taller proportions.
+const stretch = (y) => (y <= 30 ? y : y + Math.floor((y - 30) * 0.35));
+function px(x, y, c) {
+  if (flip) x = 37 - x;
+  x = Math.round(x + cdx + OX); y = Math.round(y);
+  if (x < 0 || x >= GW) return;
+  for (let Y = stretch(y); Y < stretch(y + 1); Y++) {
+    const yy = Y + Math.round(cdy) + OY;
+    if (yy >= 0 && yy < GH) cur[yy * GW + x] = c;
+  }
+}
+function rect(x0, y0, x1, y1, c) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) px(x, y, c); }
+function ell(cx, cy, rx, ry, c, keep) {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++)
+      if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 && (!keep || keep(x, y))) px(x, y, c);
+}
+// A hair clump: tapers from width w at y0 to a point at y1, leaning by `slant` px per row.
+function strand(cx, y0, y1, w, slant, c) {
+  for (let y = y0; y <= y1; y++) {
+    const t = (y - y0) / Math.max(1, y1 - y0), half = w * Math.pow(1 - t, 0.8), mid = cx + slant * (y - y0);
+    rect(Math.round(mid - half), y, Math.round(mid + half), y, c);
+  }
+}
+const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+function outline(g) {
+  const o = g.slice();
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    if (g[y * GW + x]) continue;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const X = x + a, Y = y + b;
+      if (X >= 0 && Y >= 0 && X < GW && Y < GH && g[Y * GW + X]) { o[y * GW + x] = 'K'; break; }
+    }
+  }
+  return o;
+}
+
+// ---- body parts (logical coordinates, left side; mirror=true draws the right side) ----
+function legs(cfg, p) {
+  const parts = [];
+  if (cfg.bottom === 'pants') {
+    const g = begin(0, p.by);
+    rect(12, 38, 25, 40, 'W'); px(18, 40, 'w'); px(19, 40, 'w'); rect(12, 38, 25, 38, 'w');
+    for (const [x0, lift] of [[12, p.liftL], [20, p.liftR]]) {
+      rect(x0, 41 - lift, x0 + 5, 45 - lift, 'W');
+      rect(x0 === 12 ? 17 : 20, 41 - lift, x0 === 12 ? 17 : 20, 45 - lift, 'w');
+      rect(x0, 46 - lift, x0 + 5, 46 - lift, 'K');
+      rect(x0, 47 - lift, x0 + 5, 47 - lift, 'W');
+    }
+    parts.push(g);
+  } else {
+    const g = begin(0, p.by);
+    for (let y = 38; y <= 47; y++) {
+      const half = 7 + (y - 38) / 3, L = Math.ceil(18.5 - half), Rt = Math.floor(18.5 + half);
+      rect(L, y, Rt, y, 'W');
+      px(Rt, y, 'w');
+      if (y >= 40) for (const f of [0.25, 0.5, 0.75]) px(Math.round(L + f * (Rt - L)), y, 'w');
+    }
+    parts.push(g);
+  }
+  for (const [mirror, lift] of [[false, p.liftL], [true, p.liftR]]) {
+    const s = begin(0, p.by - lift, mirror);
+    rect(12, 48, 17, 48, 'N'); rect(11, 49, 17, 49, 'N'); rect(11, 50, 17, 50, 'C');
+    px(13, 48, 'n'); px(14, 48, 'n'); px(12, 49, 'n');
+    parts.push(s);
+  }
+  return parts;
+}
+
+function torso(p) {
+  const g = begin(0, p.by);
+  rect(11, 26, 26, 26, 'R'); rect(10, 27, 27, 37, 'R');
+  rect(26, 28, 27, 36, 'r'); rect(11, 28, 11, 34, 'q'); rect(12, 27, 13, 27, 'q');
+  rect(16, 26, 21, 29, 'W'); px(16, 28, 'w'); px(21, 28, 'w');
+  rect(18, 27, 19, 31, 'T'); rect(17, 32, 20, 32, 'T'); rect(18, 33, 19, 33, 'T'); px(18, 27, 'n');
+  // lapels: dark wedges from the collar down to the top button
+  for (const [y, a, b] of [[26, 14, 15], [27, 14, 15], [28, 15, 16], [29, 15, 16], [30, 16, 17], [31, 16, 17], [32, 17, 17]]) {
+    rect(a, y, b, y, 'r'); rect(37 - b, y, 37 - a, y, 'r');
+  }
+  for (const y of [33, 35]) { rect(20, y, 21, y, 'G'); px(21, y, 'g'); }
+  rect(22, 28, 24, 30, 'W'); px(23, 29, 'Z'); px(22, 30, 'w'); px(24, 30, 'w'); px(23, 31, 'W');
+  for (const x0 of [12, 22]) rect(x0, 34, x0 + 4, 34, 'r');
+  rect(10, 37, 27, 37, 'r');
+  return g;
+}
+
+function arm(mirror, pose, p, swing) {
+  const g = begin(0, p.by + (pose === 'down' ? swing : 0), mirror);
+  if (pose === 'down') {
+    // slight A-pose like the reference: sleeves angle outward
+    for (const [y, x0, x1] of [[27, 8, 10], [28, 7, 10], [29, 7, 10], [30, 6, 9], [31, 6, 9], [32, 5, 8], [33, 5, 8]]) {
+      rect(x0, y, x1, y, 'R'); px(x1, y, 'r'); if (y < 31) px(x0, y, 'q');
+    }
+    rect(4, 34, 7, 34, 'W'); rect(4, 35, 7, 35, 'w');
+    rect(4, 36, 7, 37, 'S'); rect(5, 38, 6, 38, 'S'); px(7, 37, 's');
+  } else if (pose === 'wave') {
+    const wx = p.waveX;
+    rect(8, 27, 10, 27, 'R'); rect(7, 25, 9, 26, 'R'); rect(5 + wx, 20, 8, 24, 'R'); rect(7, 21, 8, 24, 'r');
+    rect(5 + wx, 18, 8 + wx, 19, 'W'); rect(5 + wx, 19, 8 + wx, 19, 'w');
+    rect(5 + wx, 14, 8 + wx, 17, 'S'); px(4 + wx, 15, 'S'); px(8 + wx, 16, 's');
+  } else if (pose === 'point') {
+    rect(4, 28, 11, 31, 'R'); rect(4, 31, 11, 31, 'r'); rect(5, 28, 9, 28, 'q');
+    rect(2, 28, 3, 31, 'W'); rect(2, 31, 3, 31, 'w');
+    rect(-1, 29, 1, 31, 'S'); rect(-4, 29, -2, 29, 'S'); px(0, 31, 's');
+  }
+  return g;
+}
+
+function eyes(p) {
+  for (const x of [13, 22]) {
+    if (p.eyes === 'closed' || p.blink) { rect(x, 18, x + 1, 18, 'E'); continue; }
+    if (p.eyes === 'happy') { px(x - 1, 18, 'E'); rect(x, 17, x + 1, 17, 'E'); px(x + 2, 18, 'E'); continue; }
+    const y = p.eyes === 'up' ? 15 : 16;
+    rect(x, y, x + 1, y + 3, 'E');
+  }
+  rect(10, 20, 12, 21, 'B'); rect(25, 20, 27, 21, 'B');
+  px(18, 21, 'M'); if (p.eyes === 'happy') px(19, 21, 'M');
+}
+
+function neatHair() {
+  // dome + rounded tufts on top, then clumps swooping toward the viewer's left
+  ell(18.5, 10.5, 13, 9, 'H', (x, y) => y <= 11 || ((x <= 9 || x >= 28) && y <= 15));
+  ell(15, 5, 7, 2.6, 'H'); ell(23, 5.5, 6.5, 2.6, 'H'); ell(29, 9, 3, 3, 'H'); ell(8, 9, 2.5, 3, 'H');
+  // bangs stop above the eyes (eyes start at row 16)
+  for (const [cx, y1] of [[10, 16], [13, 14], [16, 13], [19, 14], [22, 12], [25, 13], [28, 15]]) strand(cx, 9, y1, 2.4, -0.35, 'H');
+  strand(8.5, 10, 17, 2, 0, 'H'); strand(29, 10, 17, 1.8, 0, 'H');
+  // mid tone under each tuft, light arcs on top
+  for (const [x, y] of [[11, 9], [12, 9], [15, 10], [16, 10], [20, 10], [21, 10], [24, 9], [25, 9], [9, 13], [27, 12]]) px(x, y, 'h');
+  for (const [x, y] of [[11, 5], [12, 4], [13, 4], [14, 3], [15, 3], [20, 3], [21, 3], [22, 3], [23, 4], [26, 6], [27, 6], [10, 8], [18, 7], [19, 7], [13, 11], [22, 11]]) px(x, y, 'l');
+}
+
+function head(cfg, p) {
+  const parts = [];
+  if (cfg.hair === 'ponytail') {
+    begin(0, p.hy);
+    ell(31, 8, 4, 5, 'H'); ell(32.5, 14, 3.5, 5, 'H'); ell(31.5, 19.5, 2.5, 3, 'H');
+    for (const [x, y] of [[31, 6], [32, 7], [33, 12], [33, 13], [32, 18]]) px(x, y, 'l');
+    for (const [x, y] of [[30, 9], [31, 15], [33, 16]]) px(x, y, 'h');
+    parts.push(cur);
+  }
+  const g = begin(0, p.hy);
+  if (cfg.hair === 'hijab') {
+    ell(18.5, 16, 12.5, 12, 'W');
+    for (let y = 24; y <= 31; y++) { const half = 9.5 + (y - 24) * 0.4; rect(Math.ceil(18.5 - half), y, Math.floor(18.5 + half), y, 'W'); }
+    ell(18.5, 16, 12.5, 12, 'w', (x, y) => x > 27 || y > 25);
+    for (const [x, y] of [[11, 26], [12, 27], [13, 28], [24, 28], [25, 27], [26, 26], [15, 29], [22, 29], [10, 29], [27, 29]]) px(x, y, 'w');
+    ell(18.5, 17, 9.5, 8.5, 'w', (x, y) => !inEll(x, y, 18.5, 17, 8.5, 7.5));
+    ell(18.5, 17, 8.5, 7.5, 'S');
+  } else {
+    ell(18.5, 16, 10.5, 9.5, 'S');
+    ell(18.5, 16, 10.5, 9.5, 's', (x, y) => !inEll(x, y, 18, 15.5, 10, 9.2));
+    rect(7, 16, 7, 18, 'S'); rect(30, 16, 30, 18, 'S'); px(7, 17, 's'); px(30, 17, 's');
+    if (cfg.hair === 'neat') {
+      neatHair();
+    } else if (cfg.hair === 'spiky') {
+      const jag = [3, 4, 3, 1, 0, 2, 3, 2, 0, 1, 3, 4, 2, 0, 1, 2, 3, 2];
+      ell(18.5, 11, 12.5, 10, 'H', (x, y) => {
+        if (x <= 8 || x >= 29) return y <= 15;
+        if (x === 9 || x === 28) return y <= 18;
+        return y < 11 + jag[x - 10];
+      });
+      // clumped shading: darker band low, light tips on top
+      ell(18.5, 11, 12.5, 10, 'h', (x, y) => y >= 9 && y <= 10 && (x % 4) !== 0 && x > 8 && x < 29);
+      for (const [x, y] of [[11, 3], [12, 3], [15, 2], [16, 2], [16, 3], [20, 3], [21, 2], [22, 3], [25, 4], [26, 4], [27, 5]]) px(x, y, 'H');
+      for (const [x, y] of [[13, 6], [14, 6], [14, 7], [19, 5], [20, 5], [20, 6], [24, 7], [25, 8], [11, 10], [16, 9]]) px(x, y, 'l');
+      for (const [x, y] of [[12, 8], [17, 7], [22, 6], [26, 10], [10, 12], [23, 10], [18, 11]]) px(x, y, 'h');
+    } else {
+      ell(18.5, 10.5, 12, 9.5, 'H', (x, y) => y <= 11 || x <= 9 || x >= 28);
+      for (const [cx, y1] of [[11, 18], [14, 16], [17, 14], [20, 13], [23, 13], [26, 15]]) strand(cx, 9, y1, 2.6, -0.45, 'H');
+      strand(8.5, 10, 23, 2.2, -0.1, 'H'); strand(28.5, 10, 21, 2, 0.1, 'H');
+      for (const [x, y] of [[12, 6], [13, 5], [14, 5], [15, 4], [20, 4], [21, 4], [22, 5], [10, 10], [11, 11], [16, 10], [22, 10], [8, 16], [8, 17]]) px(x, y, 'l');
+      for (const [x, y] of [[17, 6], [24, 7], [12, 13], [15, 12], [19, 11], [25, 11], [9, 20], [28, 16]]) px(x, y, 'h');
+      ell(27, 5, 1.8, 1.6, 'Z'); px(28, 5, 'z'); px(27, 6, 'z');
+    }
+  }
+  eyes(p);
+  parts.push(g);
+  return parts;
+}
+
+function compose(cfg, p) {
+  const comp = blank();
+  begin(0, 0); ell(18.5, 52, 12 * p.shadow, 1.5, 'A'); const sh = cur;
+  sh.forEach((c, i) => { if (c) comp[i] = c; });
+  const order = [...legs(cfg, p), torso(p)];
+  const hd = head(cfg, p);
+  order.push(...hd);
+  order.push(arm(false, p.armL, p, p.swingL), arm(true, p.armR, p, p.swingR));
+  for (const part of order) outline(part).forEach((c, i) => { if (c) comp[i] = c; });
+  return comp;
+}
+
+function paint(canvas, cfg, p, scale) {
+  canvas.width = GW * scale; canvas.height = GH * scale;
+  const ctx = canvas.getContext('2d');
+  const pal = { ...BASE, ...TONES[cfg.tone] };
+  const comp = compose(cfg, p);
+  for (let i = 0; i < comp.length; i++) {
+    if (!comp[i]) continue;
+    ctx.fillStyle = pal[comp[i]];
+    ctx.fillRect((i % GW) * scale, Math.floor(i / GW) * scale, scale, scale);
+  }
+}
+
+// ---- animation states -----------------------------------------------------
+const rest = () => ({ hy: 0, by: 0, liftL: 0, liftR: 0, armL: 'down', armR: 'down', swingL: 0, swingR: 0, eyes: 'open', blink: false, waveX: 0, shadow: 1, lift: 0 });
+function pose(state, t) {
+  const p = rest();
+  const f = Math.floor(t * 8);
+  p.blink = (t % 3.2) < 0.12;
+  if (state === 'idle') { p.by = Math.floor(t / 0.6) % 2; p.hy = Math.floor((t - 0.1) / 0.6) % 2; }
+  if (state === 'walk') {
+    const k = f % 4;
+    p.liftL = k === 0 ? 2 : 0; p.liftR = k === 2 ? 2 : 0;
+    p.by = p.hy = (k === 0 || k === 2) ? -1 : 0;
+    p.swingL = k === 0 ? -1 : k === 2 ? 1 : 0; p.swingR = -p.swingL;
+  }
+  if (state === 'jump') {
+    const c = t % 1.1;
+    if (c < 0.12 || (c > 0.62 && c < 0.78)) { p.by = 1; p.hy = 2; p.shadow = 1; }
+    else if (c < 0.62) { const u = (c - 0.12) / 0.5; p.lift = Math.round(Math.sin(u * Math.PI) * 14); p.eyes = 'happy'; p.armL = p.armR = 'wave'; p.liftL = p.liftR = 1; p.shadow = 1 - p.lift / 30; }
+  }
+  if (state === 'think') { p.eyes = 'up'; p.hy = Math.floor(t / 0.9) % 2; p.blink = false; }
+  if (state === 'wave') { p.armR = 'wave'; p.waveX = Math.floor(t * 4) % 2; p.eyes = 'happy'; p.by = Math.floor(t / 0.6) % 2; p.hy = p.by; }
+  if (state === 'point') { p.armR = 'point'; p.by = Math.floor(t / 0.6) % 2; p.hy = p.by; }
+  // airborne: shift the whole body up, shadow stays on the floor
+  if (p.lift) { p.by -= p.lift; p.hy -= p.lift; }
+  return p;
+}
+
+// ---- preview panel --------------------------------------------------------
+const HAIRS = { m: [['neat', 'Rapi'], ['spiky', 'Jabrik']], f: [['ponytail', 'Kuncir'], ['hijab', 'Hijab']] };
+const REF = { neat: 'short', spiky: 'short', ponytail: 'ponytail', hijab: 'hijab' };
+const cfg = { gender: 'm', hair: 'neat', bottom: 'pants', tone: 0 };
+let state = 'idle';
+function renderHair() {
+  document.getElementById('hairRow').innerHTML = HAIRS[cfg.gender]
+    .map(([v, l]) => `<button class="chip" data-v="${v}" aria-pressed="${v === cfg.hair}">${l}</button>`).join('');
+  document.getElementById('ref').src = `ref/${REF[cfg.hair]}.webp`;
+}
+document.querySelectorAll('[data-group]').forEach((grp) => {
+  grp.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    grp.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    const k = grp.dataset.group, v = b.dataset.v;
+    if (k === 'state') state = v;
+    else if (k === 'tone') cfg.tone = +v;
+    else if (k === 'gender') { cfg.gender = v; cfg.bottom = v === 'm' ? 'pants' : 'skirt'; cfg.hair = HAIRS[v][0][0]; }
+    else cfg[k] = v;
+    renderHair();
+  });
+});
+renderHair();
+
+// ---- moment-based companion on the stage -----------------------------------
+const agentEl = document.getElementById('agent'), bubble = document.getElementById('bubble'), stage = document.getElementById('stage');
+const SCALE_SMALL = 2;
+let ax = 40, target = null, dir = 1, stageState = 'idle', stageT0 = 0, after = null;
+function say(html, ms = 2200) { bubble.innerHTML = html; bubble.classList.add('show'); clearTimeout(say.t); if (ms) say.t = setTimeout(() => bubble.classList.remove('show'), ms); }
+function setStage(s, ms, then) { stageState = s; stageT0 = performance.now(); clearTimeout(setStage.t); if (ms) setStage.t = setTimeout(() => { stageState = 'idle'; then && then(); }, ms); }
+stage.querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => {
+  target = c.offsetLeft + c.offsetWidth / 2 - (GW * SCALE_SMALL) / 2;
+  after = () => { setStage('point', 2400); say(c.dataset.say); };
+  bubble.classList.remove('show');
+}));
+document.getElementById('done').onclick = () => { target = null; setStage('jump', 2200); say("Mantap! 1 tugas selesai"); };
+document.getElementById('work').onclick = () => { target = null; setStage('think', 3000, () => say('Usulan rencana siap, mau lihat?')); say('<span class="dots"><i></i><i></i><i></i></span>', 0); };
+document.getElementById('hello').onclick = () => { target = null; setStage('wave', 2000); say('Halo! Aku Asisten Kariermu'); };
+
+const big = document.getElementById('big'), small = document.getElementById('small');
+let last = performance.now();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now) {
+  const t = now / 1000, dt = (now - last) / 1000; last = now;
+  paint(big, cfg, pose(reduce ? 'idle' : state, reduce ? 0 : t), 6);
+  let s = stageState;
+  if (target !== null) {
+    const d = target - ax;
+    if (Math.abs(d) < 2) { ax = target; target = null; after && after(); }
+    else { dir = Math.sign(d); ax += dir * Math.min(Math.abs(d), 110 * dt); s = 'walk'; }
+  }
+  const p = pose(reduce ? 'idle' : s, reduce ? 0 : (now - stageT0) / 1000 + (s === 'idle' || s === 'walk' ? t : 0));
+  paint(small, cfg, p, SCALE_SMALL);
+  agentEl.style.left = ax + 'px';
+  small.style.transform = dir < 0 ? 'scaleX(-1)' : '';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

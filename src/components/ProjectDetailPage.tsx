@@ -16,7 +16,6 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { Project } from '../types';
-import { PixelHeartIcon } from './PixelIcons';
 import { ProjectCard } from './ProjectCard';
 import { Footer } from './Footer';
 import { NavPageTab } from './Navbar';
@@ -44,8 +43,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
   onOpenAuth
 }) => {
   const [isCopied, setIsCopied] = useState(false);
-  const [likes, setLikes] = useState<number>(project.likesCount ?? 0);
-  const [isLiked, setIsLiked] = useState<boolean>(false);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -54,8 +51,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     setActiveImageIndex(0);
-    setLikes(project.likesCount ?? 0);
-    setIsLiked(false);
 
     if (containerRef.current) {
       containerRef.current.scrollTop = 0;
@@ -79,17 +74,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
   const collaborators = [author, ...teamStudents].filter(
     (st, i, arr): st is NonNullable<typeof st> => !!st && arr.findIndex((x) => x?.uid === st.uid) === i
   );
-
-  const handleLikeToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (isLiked) {
-      setLikes(prev => prev - 1);
-      setIsLiked(false);
-    } else {
-      setLikes(prev => prev + 1);
-      setIsLiked(true);
-    }
-  };
 
   const handleCopyShareLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -209,20 +193,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               ) : (
                 <Share2 className="w-4 h-4 text-zinc-700" />
               )}
-            </button>
-
-            {/* Like Button with Pixel Heart Icon */}
-            <button
-              onClick={handleLikeToggle}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-2xs shrink-0 active:scale-95 ${
-                isLiked
-                  ? 'bg-brand text-white ring-2 ring-red-300'
-                  : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-200/80'
-              }`}
-              title={isLiked ? 'Batal Suka' : 'Sukai Proyek'}
-            >
-              <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${isLiked ? 'text-white scale-110' : 'text-brand'}`} />
-              <span className="font-mono text-xs tracking-tight">{likes}</span>
             </button>
 
             {/* Cetak Raport Proyek Button */}

@@ -158,6 +158,7 @@ export interface UserProfile {
   instagramUrl?: string;
   projectsCount?: number;
   verifiedBadgesCount?: number;
+  agentAvatar?: import('./components/agent/pixel/engine').AgentAvatar; // the student's pixel Asisten Karier
   mustChangePassword?: boolean; // set by admin import; cleared after the first-login password change
   createdAt?: string;
 }
@@ -182,4 +183,16 @@ export interface SkillProfile {
   completedAt?: string;
   updatedAt?: string;
   history: { completedAt: string; scores: Record<SkillAxis, number>; topDtp: string[]; regions?: string[] }[];
+}
+
+// A project plan Kiki designed with the student (agentProposals/{id}); private to the student.
+export interface AgentProposal {
+  id: string;
+  uid: string;
+  kind: 'projectPlan';
+  status: 'active' | 'done';
+  steps: { tool: string; summary: string }[];
+  payload: import('./lib/agent/tasks').ProjectPlan;
+  createdAt: string;
+  progress?: Record<string, boolean>; // "<milestoneKey>-<taskIndex>" -> done
 }
