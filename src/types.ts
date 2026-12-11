@@ -15,6 +15,10 @@ export type ProjectCategory =
   | 'System Administrator'
   | 'Network Infrastructure';
 
+// Teacher specialization for the guru kesiswaan, who validates prestasi and organisasi.
+// Every other teacher's specialization is the DTP field whose projects they grade.
+export const KESISWAAN = 'Kesiswaan';
+
 export interface TeamMember {
   id: string;
   name: string;
@@ -70,6 +74,7 @@ export interface Project {
   demoUrl?: string;
   githubUrl?: string;
   figmaUrl?: string;
+  extraLinks?: { label: string; url: string }[]; // student-defined links beyond GitHub/Figma/demo
   techStack: string[];
   status: ProjectStatus;
   isFeatured: boolean;
@@ -92,6 +97,42 @@ export interface Project {
   updatedAt: string;
 }
 
+// Self-reported CV entries. Not verified by the school, and the CV marks them that way.
+export interface CvExperience {
+  id: string;
+  title: string; // position, e.g. "Frontend Developer Intern"
+  org: string;
+  type: string; // Magang, Organisasi, Kepanitiaan, Freelance, Relawan
+  start: string; // "YYYY-MM"
+  end: string; // "YYYY-MM", or '' while ongoing
+  description: string;
+}
+
+export interface CvEducation {
+  id: string;
+  school: string;
+  program: string;
+  start: string; // year
+  end: string; // year, or '' while ongoing
+}
+
+// Student-curated CV. Absent fields fall back to "show everything verified".
+export interface CvConfig {
+  id?: string;
+  name?: string; // private label, e.g. "Magang Frontend"
+  role?: string; // role this CV targets; the main CV's role is mirrored to UserProfile.customRole
+  updatedAt?: string;
+  headline?: string; // replaces the profile bio on the CV
+  projectIds?: string[]; // chosen verified projects, in display order
+  prestasiIds?: string[]; // chosen verified achievements, in display order
+  skills?: string[];
+  experiences?: CvExperience[];
+  education?: CvEducation[]; // extra entries; the SMK row always comes from admin data
+  hideEducation?: boolean;
+  hideContact?: boolean;
+  hideExperience?: boolean;
+}
+
 export interface UserProfile {
   uid: string;
   email: string;
@@ -105,12 +146,53 @@ export interface UserProfile {
   bannerUrl?: string;
   bio?: string;
   skills: string[];
-  specialization?: string; // e.g. "Software Developer", "Cloud Engineer", "Artificial Intellegence"
+  cvConfig?: CvConfig; // legacy single CV; read once as the first entry of `cvs`
+  cvs?: CvConfig[]; // CV library, max 5
+  mainCvId?: string; // the CV guru/DUDI open from the profile
+  customRole?: string; // student's own title, e.g. "UI/UX Enthusiast"; separate from the admin-set DTP
+  specialization?: string; // DTP field (siswa, guru DTP) or KESISWAAN (guru kesiswaan); e.g. "Software Developer", "Cloud Engineer", "Artificial Intellegence"
   batch?: string; // e.g. "Angkatan 6", "Angkatan 8"
   githubUrl?: string;
   linkedinUrl?: string;
   portfolioUrl?: string;
+  instagramUrl?: string;
   projectsCount?: number;
   verifiedBadgesCount?: number;
+  agentAvatar?: import('./components/agent/pixel/engine').AgentAvatar; // the student's pixel Asisten Karier
+  mustChangePassword?: boolean; // set by admin import; cleared after the first-login password change
   createdAt?: string;
+}
+
+// Student Skill Mapping (Peta Kompetensi). Stored privately in skillProfiles/{uid}.
+export type SkillAxis = 'technical' | 'problemSolving' | 'creativity' | 'communication' | 'teamwork' | 'planning' | 'learning';
+
+export interface SkillProfile {
+  uid: string;
+  questionnaireVersion: number;
+  consentAt?: string;
+  status: 'draft' | 'completed';
+  answers: Record<string, number | string | string[]>; // raw, autosaved
+  draftAnswers?: Record<string, number | string | string[]>; // retake in progress; the completed result stays until submit
+  scores?: Record<SkillAxis, number>; // 0-100, from the questionnaire only
+  dtpFit?: { code: string; score: number; reason: string }[]; // all 9, sorted desc
+  regions?: string[]; // 3 PKL regions, priority order
+  placeTypes?: string[];
+  careerTarget?: string;
+  learnGoal?: string;
+  pklWorries?: string;
+  completedAt?: string;
+  updatedAt?: string;
+  history: { completedAt: string; scores: Record<SkillAxis, number>; topDtp: string[]; regions?: string[] }[];
+}
+
+// A project plan Kiki designed with the student (agentProposals/{id}); private to the student.
+export interface AgentProposal {
+  id: string;
+  uid: string;
+  kind: 'projectPlan';
+  status: 'active' | 'done';
+  steps: { tool: string; summary: string }[];
+  payload: import('./lib/agent/tasks').ProjectPlan;
+  createdAt: string;
+  progress?: Record<string, boolean>; // "<milestoneKey>-<taskIndex>" -> done
 }

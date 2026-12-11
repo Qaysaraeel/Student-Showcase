@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { PrestasiCard } from './PrestasiCard';
+import { SHOW_SEED } from '../data/mockSeed';
 import { 
-  User, 
-  ArrowRight, 
   ArrowUpRight, 
   ChevronLeft, 
   ChevronRight, 
@@ -25,6 +25,18 @@ import { PrestasiDetailPage } from './PrestasiDetailPage';
 import { SubmitPrestasiModal } from './SubmitPrestasiModal';
 import { UserProfile, TeamMember } from '../types';
 import { NavPageTab } from './Navbar';
+import { PixelEdge } from './PixelEdge';
+import { GridHover } from './GridHover';
+import { HeroArt, PRESTASI_CARDS } from './hero/HeroArt';
+
+type RankKey = 'j1' | 'j2' | 'j3' | 'other';
+// Medal hues checked with the dataviz palette validator (light surface); "other" is the neutral remainder.
+const RANKS: { key: RankKey; label: string; color: string }[] = [
+  { key: 'j1', label: 'Juara 1', color: '#facc15' },
+  { key: 'j2', label: 'Juara 2', color: '#e4e7ec' },
+  { key: 'j3', label: 'Juara 3', color: '#d0814a' },
+  { key: 'other', label: 'Finalis & lainnya', color: '#a8141f' }
+];
 
 export interface PrestasiItem {
   id: string;
@@ -449,8 +461,33 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const activeItems = prestasiList && prestasiList.length > 0 ? prestasiList : PRESTASI_DATA;
+  // Public list: approved items only (seed data only in local development).
+  const activeItems = (prestasiList && prestasiList.length > 0 ? prestasiList : (SHOW_SEED ? PRESTASI_DATA : []))
+    .filter(item => !item.status || item.status === 'approved');
+  const levelStats = PRESTASI_STATS.map(stat => ({ ...stat, count: activeItems.filter(i => i.level === stat.level).length }));
+  // shortcut: medal rank is inferred from the title text; add a rank field to achievements when the data model is revised.
   const categories = ['Semua', 'Kabupaten/Kota', 'Provinsi', 'Nasional', 'Internasional'];
+
+  // Rekap prestasi: rank per item crossed with level.
+  const rankOf = (i: PrestasiItem): RankKey =>
+    /juara\s*(1|i\b)|emas|gold/i.test(i.title) ? 'j1' : /juara\s*(2|ii\b)|perak|silver/i.test(i.title) ? 'j2' : /juara\s*(3|iii\b)|perunggu|bronze/i.test(i.title) ? 'j3' : 'other';
+  const levelRows = levelStats.map((st) => {
+    const items = activeItems.filter((i) => i.level === st.level);
+    const counts = { j1: 0, j2: 0, j3: 0, other: 0 } as Record<RankKey, number>;
+    items.forEach((i) => counts[rankOf(i)]++);
+    const order = RANKS.map((r) => r.key);
+    const sorted = [...items].sort((a, b) => order.indexOf(rankOf(a)) - order.indexOf(rankOf(b)));
+    return { level: st.level, total: items.length, counts, sorted };
+  });
+  const uniqueAchievers = new Set(activeItems.map((i) => i.authorId || i.authorName)).size;
+  const stairsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stairsRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isFullPage]);
 
   const filteredItems = activeItems.filter(item => {
     const matchesCategory = selectedCategory === 'Semua' || item.level === selectedCategory;
@@ -466,7 +503,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
     return matchesCategory && matchesSearch;
   });
 
-  const ITEMS_PER_PAGE = 4;
+  const ITEMS_PER_PAGE = 6;
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE));
 
   // Reset to page 1 whenever category filter or search query changes
@@ -512,11 +549,11 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
           />
 
           {/* SUBTLE FLOATING SQUARE PIXELS */}
-          <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-[#E52535]/[0.05] rounded-xs pointer-events-none" />
-          <div className="absolute top-48 left-1/4 w-5 h-5 bg-[#101828]/[0.04] rounded-xs pointer-events-none" />
-          <div className="absolute top-36 right-1/4 w-7 h-7 bg-[#E52535]/[0.06] rounded-xs pointer-events-none" />
-          <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-[#E52535]/[0.04] rounded-xs pointer-events-none" />
-          <div className="absolute bottom-48 left-12 w-6 h-6 bg-[#101828]/[0.03] rounded-xs pointer-events-none" />
+          <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-brand/[0.05] rounded-xs pointer-events-none" />
+          <div className="absolute top-48 left-1/4 w-5 h-5 bg-zinc-900/[0.04] rounded-xs pointer-events-none" />
+          <div className="absolute top-36 right-1/4 w-7 h-7 bg-brand/[0.06] rounded-xs pointer-events-none" />
+          <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-brand/[0.04] rounded-xs pointer-events-none" />
+          <div className="absolute bottom-48 left-12 w-6 h-6 bg-zinc-900/[0.03] rounded-xs pointer-events-none" />
 
           {/* MAIN HERO CONTAINER */}
           <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-28 sm:pt-36 lg:pt-40 pb-6 lg:pb-10">
@@ -529,12 +566,12 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                 <div className="flex items-center gap-1.5 text-sm sm:text-[15px] mb-3 sm:mb-4 tracking-[-0.01em]">
                   <span className="font-semibold text-zinc-800">SMK Telkom Sidoarjo</span>
                   <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span className="font-semibold text-[#E52535]">Prestasi Siswa</span>
+                  <span className="font-semibold text-brand">Prestasi Siswa</span>
                 </div>
 
                 {/* Main Headline */}
                 <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[60px] font-extrabold tracking-[-0.03em] leading-[1.1] text-zinc-900 mb-4 sm:mb-5">
-                  <span className="text-[#E52535] block">Ukir Prestasi,</span>
+                  <span className="text-cling text-brand block w-fit">Ukir Prestasi,</span>
                   <span className="text-zinc-900">Harumkan Nama</span>
                   <span className="block text-zinc-900">di Kancah Dunia!</span>
                 </h1>
@@ -549,28 +586,30 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                   
                   <button 
                     onClick={scrollToPrestasiList}
-                    className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-[#E52535] text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
+                    className="btn-pixel inline-flex cursor-pointer"
                   >
-                    <span>Eksplorasi Prestasi</span>
-                    <span className="w-8 h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                      <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                    <span className="btn-pixel-face inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 text-white text-sm sm:text-base font-bold tracking-[-0.01em]">
+                      <span>Eksplorasi Prestasi</span>
+                      <span className="btn-pixel-chip w-8 h-8 flex items-center justify-center">
+                        <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                      </span>
                     </span>
                   </button>
 
                   <div className="flex items-center gap-3">
                     <div className="flex -space-x-2">
-                      <div className="w-8 h-8 rounded-full bg-[#E52535] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                      <div className="w-8 h-8 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                         <Trophy className="w-4 h-4" />
                       </div>
-                      <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                      <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                         <Award className="w-4 h-4" />
                       </div>
-                      <div className="w-8 h-8 rounded-full bg-[#1D2939] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                      <div className="w-8 h-8 rounded-full bg-zinc-800 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                         <Sparkles className="w-4 h-4" />
                       </div>
                     </div>
                     <span className="text-xs sm:text-sm font-medium text-zinc-600 whitespace-nowrap tracking-tight">
-                      <strong className="font-bold text-zinc-900">50+</strong> Gelar Juara & Award
+                      <strong className="font-bold text-zinc-900">{activeItems.length}</strong> Gelar Juara & Award
                     </span>
                   </div>
 
@@ -580,13 +619,13 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
               {/* RIGHT COLUMN: FULL ILLUSTRATION IMAGE */}
               <div className="w-full lg:w-1/2 flex items-center justify-center lg:justify-end">
-                <div className="relative w-full max-w-xl lg:max-w-2xl flex items-center justify-center overflow-hidden rounded-2xl shadow-sm">
-                  <img 
-                    src="/assets/aistudio/Group_1000010859_e991d510.png" 
-                    alt="Prestasi Siswa SMK Telkom Sidoarjo" 
-                    className="w-full h-auto object-cover select-none transition-transform hover:scale-101 duration-300"
-                  />
-                </div>
+                <HeroArt
+                  src="/assets/hero-prestasi.webp"
+                  alt="Dua siswa SMK Telkom Sidoarjo membawa medali, piala, dan piagam Juara 2 Internet of Things"
+                  ratio={[1731, 1308]}
+                  height={84}
+                  cards={PRESTASI_CARDS}
+                />
               </div>
 
             </div>
@@ -594,11 +633,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
 
           {/* RED STEPPED PIXEL GRAPHIC DIVIDER AT BOTTOM OF HERO */}
           <div className="w-full overflow-hidden leading-none select-none pointer-events-none relative z-10 pt-2 pb-0">
-            <img 
-              src="/assets/aistudio/Image__Telkom_Stepped_Pixel_Graphic_Divider__transform_debcbd65.png" 
-              alt="Telkom Stepped Pixel Graphic Divider" 
-              className="w-full h-6 sm:h-10 md:h-12 object-cover object-bottom"
-            />
+            <PixelEdge className="h-9 sm:h-12 md:h-[60px]" />
           </div>
         </section>
       )}
@@ -607,236 +642,79 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
           SECTION BARU: GRAFIK CHART BATANG PRESTASI SISWA (BACKGROUND MERAH CLEAN TELKOM UI)
          ========================================================================= */}
       {isFullPage && (
-        <section className="relative w-full bg-[#E52535] text-white overflow-hidden py-14 sm:py-18 select-none font-sans" id="prestasi-chart">
-          
-          {/* ARCHITECTURAL DRAFTING BLUEPRINT GRID & CROSSHAIRS */}
-          <div 
-            className="absolute inset-0 pointer-events-none opacity-20"
+        <section className="relative w-full bg-brand overflow-hidden py-12 sm:py-14 select-none font-sans" id="prestasi-chart">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none opacity-[0.12]"
             style={{
-              backgroundImage: `
-                radial-gradient(circle at center, rgba(255,255,255,0.4) 1px, transparent 1px),
-                linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px)
-              `,
-              backgroundSize: '48px 48px, 48px 48px, 48px 48px',
-              backgroundPosition: '0 0, 0 0, 0 0'
+              backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px)',
+              backgroundSize: '48px 48px',
+              maskImage: 'linear-gradient(transparent, #000 40px, #000 calc(100% - 40px), transparent)'
             }}
           />
-
-          {/* FLOATING PIXEL BLOCKS TELKOM MODULAR ACCENTS */}
-          <div className="absolute left-6 sm:left-12 top-10 w-10 h-10 bg-white/20 rounded-xs pointer-events-none hidden md:block" />
-          <div className="absolute left-16 sm:left-24 top-20 w-6 h-6 bg-[#1A1F2B] rounded-xs pointer-events-none hidden md:block" />
-          <div className="absolute right-8 sm:right-16 top-12 w-8 h-8 bg-white/30 rounded-xs pointer-events-none hidden md:block" />
-          <div className="absolute right-20 sm:right-32 bottom-16 w-12 h-12 bg-white/15 rounded-xs pointer-events-none hidden md:block" />
-          <div className="absolute left-10 sm:left-20 bottom-12 w-8 h-8 bg-white/25 rounded-xs pointer-events-none hidden md:block" />
-
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            {/* Header Section */}
-            <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 border border-white/25 text-white text-xs font-mono font-bold tracking-widest uppercase mb-3 backdrop-blur-xs">
-                <BarChart3 className="w-3.5 h-3.5" />
-                STATISTIK & REKAPITULASI PRESTASI
-              </span>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-3">
-                Grafik Pencapaian Prestasi Siswa
-              </h2>
-              <p className="text-xs sm:text-sm lg:text-base text-white/90 font-medium leading-relaxed">
-                Persebaran data perolehan juara siswa SMK Telkom Sidoarjo pada 4 kategori tingkatan kompetisi dari tingkat Kabupaten hingga Internasional.
-              </p>
+          <GridHover />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Prestasi dalam angka</h2>
+                <p className="mt-1.5 text-sm text-white/80">Sebaran prestasi per tingkat kejuaraan. Pilih tingkat untuk menyaring daftar.</p>
+              </div>
+              <div className="flex items-center gap-6 tabular-nums">
+                <p><span className="text-2xl font-extrabold">{activeItems.length}</span> <span className="text-sm text-white/80">prestasi</span></p>
+                <span className="w-px h-6 bg-white/30" aria-hidden="true" />
+                <p><span className="text-2xl font-extrabold">{uniqueAchievers}</span> <span className="text-sm text-white/80">siswa berprestasi</span></p>
+              </div>
             </div>
 
-            {/* 2-COLUMN SPLIT LAYOUT: 4 CARDS DI KIRI DARI ATAS KE BAWAH + CHART DI SEBELAH KANAN */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-              
-              {/* KOLOM KIRI: 4 CARDS STACKED DARI ATAS KE BAWAH */}
-              <div className="lg:col-span-4 flex flex-col justify-between gap-3 sm:gap-3.5">
-                
-                {/* Card 1: Total Penghargaan */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
-                  <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Total Penghargaan</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">126+</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Akumulasi Seluruh Kategori</span>
-                  </div>
-                  <div className="w-11 h-11 rounded-xl bg-white text-[#E52535] flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
-                    <Trophy className="w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* Card 2: Medali Emas / Juara 1 */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
-                  <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Emas / Juara 1</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">71</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Juara Pertama & Gold Medal</span>
-                  </div>
-                  <div className="w-11 h-11 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
-                    <Medal className="w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* Card 3: Medali Perak / Juara 2 */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
-                  <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Perak / Juara 2</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">34</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Runner Up & Silver Medal</span>
-                  </div>
-                  <div className="w-11 h-11 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
-                    <Award className="w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* Card 4: Medali Perunggu / Juara 3 */}
-                <div className="flex-1 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/30 rounded-2xl p-4 sm:p-5 backdrop-blur-xs flex items-center justify-between transition-all group shadow-sm">
-                  <div>
-                    <span className="text-[11px] sm:text-xs text-white/80 font-medium block">Medali Perunggu / Juara 3</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">21</span>
-                    <span className="text-[10px] text-white/70 block mt-0.5">Juara Ketiga & Bronze Medal</span>
-                  </div>
-                  <div className="w-11 h-11 rounded-xl bg-amber-700 text-amber-100 flex items-center justify-center font-bold shadow-md shrink-0 transition-transform group-hover:scale-105">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                </div>
-
-              </div>
-
-              {/* KOLOM KANAN: MAIN BAR CHART DISPLAY CARD */}
-              <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 text-zinc-900 shadow-2xl border border-white/30 flex flex-col justify-between">
-                
-                {/* Chart Top Header & Legend */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-zinc-100">
-                  <div>
-                    <h3 className="text-base sm:text-lg lg:text-xl font-extrabold text-zinc-900">
-                      Distribusi Perolehan Juara Berdasarkan Tingkat Kejuaraan
-                    </h3>
-                    <p className="text-xs text-zinc-500 font-medium mt-1">
-                      Klik salah satu batang untuk langsung menyaring daftar prestasi siswa di bawah.
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500 shrink-0">
-                    <span className="w-2.5 h-2.5 rounded-xs bg-[#E52535] inline-block" />
-                    <span>SMK Telkom Sidoarjo</span>
-                  </div>
-                </div>
-
-                {/* VERTICAL BAR CHART CANVAS */}
-                <div className="pt-4 pb-2">
-                  
-                  {/* MAIN CHART ROW (Y-AXIS + PLOT AREA) */}
-                  <div className="flex items-stretch gap-2 sm:gap-3">
-                    
-                    {/* Y-Axis Scale Markers (50 down to 0) */}
-                    <div className="w-6 sm:w-7 flex flex-col justify-between items-end pb-[1px] select-none pointer-events-none shrink-0 h-60 sm:h-68">
-                      {[50, 40, 30, 20, 10, 0].map((val) => (
-                        <span key={val} className="text-[11px] font-mono font-bold text-zinc-400 leading-none">
-                          {val}
-                        </span>
+            {/* Level stairs: one pixel block per prestasi, coloured by medal; each step filters the list */}
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-6 text-xs text-white/85">
+              {RANKS.map((r) => (
+                <li key={r.key} className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 border-2 border-zinc-900" style={{ background: r.color }} aria-hidden="true" />
+                  {r.label}
+                </li>
+              ))}
+            </ul>
+            <div ref={stairsRef} className="lvl-stairs grid grid-cols-4 gap-2 sm:gap-4 items-end">
+              {levelRows.map((row, li) => {
+                const isCurrent = selectedCategory === row.level;
+                const dimmed = selectedCategory !== 'Semua' && !isCurrent;
+                return (
+                  <button
+                    key={row.level}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(isCurrent ? 'Semua' : row.level);
+                      if (!isCurrent) scrollToPrestasiList();
+                    }}
+                    aria-pressed={isCurrent}
+                    aria-label={`${row.level}: ${row.total} prestasi, ${RANKS.map((r) => `${r.label} ${row.counts[r.key]}`).join(', ')}. Saring daftar.`}
+                    className={`lvl-step group flex flex-col items-stretch cursor-pointer transition-opacity ${dimmed ? 'opacity-45' : ''}`}
+                  >
+                    <span className="flex flex-wrap-reverse justify-center gap-[3px] sm:gap-1 px-1 mb-2 min-h-6" aria-hidden="true">
+                      {row.sorted.map((it, bi) => (
+                        <span
+                          key={it.id}
+                          title={it.title}
+                          className="lvl-block w-5 h-5 sm:w-8 sm:h-8 border-2 sm:border-[3px] border-zinc-900"
+                          style={{ background: RANKS.find((r) => r.key === rankOf(it))!.color, '--d': `${li * 0.15 + bi * 0.05}s` } as React.CSSProperties}
+                        />
                       ))}
-                    </div>
-
-                    {/* CHART PLOT BOX (WITH BORDER-B-2 BASELINE 0) */}
-                    <div className="flex-1 relative h-60 sm:h-68 border-b-2 border-zinc-300">
-                      
-                      {/* Grid Lines (50, 40, 30, 20, 10) */}
-                      <div className="absolute inset-0 pointer-events-none">
-                        <div className="absolute inset-x-0 top-0 border-b border-zinc-100" />
-                        <div className="absolute inset-x-0 top-[20%] border-b border-zinc-100" />
-                        <div className="absolute inset-x-0 top-[40%] border-b border-zinc-100" />
-                        <div className="absolute inset-x-0 top-[60%] border-b border-zinc-100" />
-                        <div className="absolute inset-x-0 top-[80%] border-b border-zinc-100" />
-                      </div>
-
-                      {/* THE 4 VERTICAL BARS (RESTING EXACTLY ON THE BASELINE) */}
-                      <div className="absolute inset-0 px-2 sm:px-6 flex items-end justify-around gap-2 sm:gap-6">
-                        {PRESTASI_STATS.map((stat) => {
-                          const isCurrent = selectedCategory === stat.level;
-                          // 50 = 100% of plot area height
-                          const heightPercent = Math.min(Math.round((stat.count / 50) * 100), 100);
-
-                          return (
-                            <div
-                              key={stat.level}
-                              onClick={() => {
-                                setSelectedCategory(stat.level);
-                                scrollToPrestasiList();
-                              }}
-                              style={{ height: `${heightPercent}%` }}
-                              className="flex-1 max-w-[120px] flex flex-col items-center justify-end group cursor-pointer transition-all duration-300"
-                              title={`Klik untuk filter: ${stat.level}`}
-                            >
-                              {/* Top Value Pill */}
-                              <div className={`mb-1.5 px-2.5 py-0.5 rounded-full text-xs font-black shadow-md transition-all transform shrink-0 ${
-                                isCurrent 
-                                  ? 'bg-[#E52535] text-white scale-110 -translate-y-1' 
-                                  : 'bg-zinc-900 text-white group-hover:bg-[#E52535] group-hover:-translate-y-1 group-hover:scale-105'
-                              }`}>
-                                {stat.count}
-                              </div>
-
-                              {/* The Solid Vertical Bar directly sitting on baseline */}
-                              <div className={`w-full max-w-[48px] sm:max-w-[60px] flex-1 rounded-t-xl sm:rounded-t-2xl rounded-b-none transition-all duration-500 relative flex flex-col justify-start items-center pt-2 ${
-                                isCurrent
-                                  ? 'bg-gradient-to-t from-[#B71C1C] via-[#E52535] to-[#FF4D5E] shadow-lg shadow-red-500/20'
-                                  : 'bg-gradient-to-t from-red-600 to-[#E52535] group-hover:from-[#D31F2E] group-hover:to-[#FF4D5E]'
-                              }`}>
-                                {/* Inner Subtle Pixel Accent Block at top of bar */}
-                                <span className="w-2 h-2 bg-white/70 rounded-xs mb-1" />
-                                <span className="text-[10px] sm:text-xs font-bold text-white font-mono opacity-90">
-                                  {heightPercent}%
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  {/* BOTTOM X-AXIS LABELS ROW (ALIGNED DIRECTLY BENEATH EACH BAR) */}
-                  <div className="flex items-center gap-2.5 sm:gap-3 pt-3.5">
-                    {/* Spacer matching Y-axis width */}
-                    <div className="w-6 sm:w-7 shrink-0" aria-hidden="true" />
-
-                    {/* 4 Category Labels */}
-                    <div className="flex-1 px-2 sm:px-6 flex justify-around gap-2 sm:gap-6">
-                      {PRESTASI_STATS.map((stat) => {
-                        const isCurrent = selectedCategory === stat.level;
-                        return (
-                          <div
-                            key={stat.level}
-                            onClick={() => {
-                              setSelectedCategory(stat.level);
-                              scrollToPrestasiList();
-                            }}
-                            className="flex-1 max-w-[120px] text-center cursor-pointer group"
-                          >
-                            <div className={`text-xs sm:text-sm font-extrabold transition-colors leading-snug truncate ${
-                              isCurrent ? 'text-[#E52535]' : 'text-zinc-800 group-hover:text-[#E52535]'
-                            }`}>
-                              {stat.level}
-                            </div>
-                            <div className="text-[11px] font-semibold text-zinc-500 truncate mt-0.5">
-                              {stat.count} Prestasi
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                </div>
-
-              </div>
-
+                    </span>
+                    <span
+                      className={`relative flex flex-col justify-end text-left px-3 sm:px-4 pb-3 sm:pb-4 border-[3px] border-zinc-900 ${isCurrent ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-900'}`}
+                      style={{ height: `${76 + li * 34}px`, boxShadow: '5px 5px 0 #1b1d24' }}
+                    >
+                      <span className={`absolute top-0 inset-x-0 h-1.5 ${isCurrent ? 'bg-brand' : 'bg-zinc-200'}`} aria-hidden="true" />
+                      <span className="text-2xl sm:text-4xl font-extrabold tabular-nums leading-none">{row.total}</span>
+                      <span className={`mt-1 text-[11px] sm:text-sm font-semibold truncate ${isCurrent ? 'text-white/80' : 'text-zinc-600'}`}>{row.level}</span>
+                      <span className="hidden sm:block absolute top-3 right-3 font-mono text-[10px] font-bold text-zinc-400">LV{li + 1}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-
           </div>
-
         </section>
       )}
 
@@ -846,89 +724,72 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
         {/* STEPPED PIXEL DIVIDER TRANSITION FROM RED CHART SECTION INTO WHITE PRESTASI LIST */}
         {isFullPage && (
           <div className="w-full overflow-hidden leading-none select-none pointer-events-none -mt-1 mb-8 sm:mb-12 relative z-10">
-            <img 
-              src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-              alt="Telkom Stepped Pixel Graphic Divider" 
-              className="w-full h-10 sm:h-14 lg:h-16 object-cover object-top"
-              style={{ transform: 'scaleY(-1)' }}
-            />
+            <PixelEdge className="h-12 sm:h-[60px] lg:h-[72px]" flip />
           </div>
         )}
 
         <div id="prestasi-list-container" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight">
-              Prestasi Siswa SMK Telkom
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
+              Prestasi <span className="text-brand">Siswa</span>
             </h2>
-            <p className="text-zinc-600 text-sm sm:text-base mt-1.5 max-w-2xl line-clamp-1 truncate">
-              Raihan juara dan karya kebanggaan siswa SMK Telkom Sidoarjo.
-            </p>
+            <p className="text-zinc-500 text-sm mt-1.5">Raihan juara siswa SMK Telkom Sidoarjo, diverifikasi guru DTP.</p>
           </div>
-
-          {/* Action Button / Navigation Slider */}
-          <div className="flex items-center gap-3">
-            {!isFullPage && onNavigateToFullPage && (
-              <button
-                onClick={onNavigateToFullPage}
-                className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
-              >
-                <span>Lihat Selengkapnya</span>
-                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Search Bar Tepat Di Atas Filter Kategori Prestasi */}
-        <div className="relative mb-5 sm:mb-6">
-          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari prestasi, kejuaraan, atau nama siswa..."
-            className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-[#E52535]/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
-          />
-          {searchQuery && (
+          {!isFullPage && onNavigateToFullPage && (
             <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-1 rounded-full cursor-pointer transition-colors"
-              title="Hapus pencarian"
+              onClick={onNavigateToFullPage}
+              className="btn-pixel btn-pixel--dark self-start md:self-auto inline-flex cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4" />
+              <span className="btn-pixel-face inline-flex items-center gap-2 h-11 pl-5 pr-2 text-white text-sm font-medium">
+                Lihat semua
+                <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center">
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
+              </span>
             </button>
           )}
         </div>
 
-        {/* Category Filter Pills (Matching exact Project Category pill design) */}
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-2 mb-8 scrollbar-none no-scrollbar">
-          {categories.map((cat) => {
-            const isActive = selectedCategory === cat;
-            return (
+        {/* Search + level filter in one toolbar */}
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-6 sm:mb-8">
+          <div className="relative lg:w-80 shrink-0">
+            <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari prestasi atau nama siswa"
+              aria-label="Cari prestasi"
+              className="w-full h-10 text-sm pl-10 pr-9 bg-white border border-zinc-200 rounded-full focus:outline-none focus:border-zinc-400 text-zinc-900 placeholder-zinc-400"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian" className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 p-0.5 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar lg:ml-auto">
+            {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-5 py-2 text-sm font-medium rounded-full transition-all cursor-pointer whitespace-nowrap shadow-2xs ${
-                  isActive
-                    ? 'bg-[#22252A] text-white border border-transparent shadow-xs'
-                    : 'bg-white text-zinc-700 border border-zinc-200/90 hover:border-zinc-300 hover:bg-zinc-50'
+                aria-pressed={selectedCategory === cat}
+                className={`h-10 px-4 text-sm font-medium rounded-full whitespace-nowrap transition-colors cursor-pointer ${
+                  selectedCategory === cat ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-300'
                 }`}
               >
                 {cat}
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
 
         {/* Prestasi Cards Grid / Slider or Empty State */}
         {paginatedItems.length === 0 ? (
-          <div className="w-full py-16 text-center bg-zinc-50/70 rounded-3xl border border-dashed border-zinc-200 my-4">
+          <div className="w-full py-16 text-center bg-zinc-50/70 rounded-panel border border-dashed border-zinc-200 my-4">
             <Trophy className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
             <h3 className="text-base font-bold text-zinc-700 mb-1">
               Tidak ada prestasi yang ditemukan
@@ -951,85 +812,12 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
             )}
           </div>
         ) : (
-          <div 
-            ref={scrollContainerRef}
-            className="grid grid-cols-1 md:grid-cols-2 gap-6 overflow-x-auto pb-2 scrollbar-none snap-x"
-          >
-            {paginatedItems.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => setSelectedPrestasi(item)}
-                className="bg-white rounded-[24px] sm:rounded-[28px] p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 sm:gap-5 justify-between items-stretch snap-start"
-              >
-                {/* Left Column: Text Info */}
-                <div className="flex-1 flex flex-col justify-between py-0.5">
-                  <div>
-                    {/* Top Row: Red Tag Badge & Date */}
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="bg-[#E52535] text-white text-[11px] sm:text-xs font-bold px-3 py-1 rounded-xl uppercase tracking-wide shadow-2xs">
-                        {item.badge}
-                      </span>
-                      <span className="text-zinc-500 text-xs font-medium">
-                        {item.date}
-                      </span>
-                    </div>
-
-                    {/* Middle Title */}
-                    <h3 className="text-zinc-900 font-bold text-base sm:text-lg leading-snug group-hover:text-[#E52535] transition-colors line-clamp-2 my-1.5">
-                      {item.title}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
-                      {item.description}
-                    </p>
-
-                    {/* Penyelenggara */}
-                    {item.organizer && (
-                      <p className="text-xs text-zinc-400 truncate mt-1.5" title={item.organizer}>
-                        {item.organizer}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Bottom Row: Author Student & Red Arrow */}
-                  <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-100">
-                    <div 
-                      onClick={(e) => {
-                        if (item.authorId && onOpenAuthorProfile) {
-                          e.stopPropagation();
-                          onOpenAuthorProfile(item.authorId);
-                        }
-                      }}
-                      className="flex items-center gap-1.5 text-zinc-600 hover:text-[#E52535] text-xs sm:text-sm font-medium transition-colors cursor-pointer group/author max-w-[80%]"
-                      title="Lihat Profil Siswa"
-                    >
-                      <User className="w-4 h-4 text-zinc-400 group-hover/author:text-[#E52535] shrink-0" />
-                      <span className="truncate group-hover/author:underline">{item.authorName} - {item.authorClass}</span>
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-[#E52535] flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Column: Image with Corner Pixel Accent Markers */}
-                <div className="relative w-full sm:w-[180px] md:w-[200px] lg:w-[220px] h-[160px] sm:h-auto min-h-[150px] rounded-[18px] sm:rounded-[20px] overflow-hidden shrink-0 bg-zinc-200">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
-                  />
-                  
-                  {/* Top-Right Red Accent Block */}
-                  <div className="w-3.5 h-3.5 bg-[#E52535] absolute top-2.5 right-2.5 rounded-xs shadow-xs z-10" />
-
-                  {/* Bottom-Left White Accent Block */}
-                  <div className="w-4 h-4 bg-white absolute bottom-3 left-3 rounded-xs shadow-xs z-10" />
-                </div>
-              </div>
-            ))}
+          <div ref={scrollContainerRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {paginatedItems.map((item) => {
+              return (
+                <PrestasiCard key={item.id} item={item} onSelect={setSelectedPrestasi} onOpenAuthorProfile={onOpenAuthorProfile} />
+              );
+            })}
           </div>
         )}
 
@@ -1056,9 +844,9 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
                   <button
                     key={pageNumber}
                     onClick={() => handlePageChange(pageNumber)}
-                    className={`w-9 h-9 rounded-lg text-sm font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                    className={`w-9 h-9 rounded-control text-sm font-semibold flex items-center justify-center transition-all cursor-pointer ${
                       isPageActive
-                        ? 'bg-[#E52535] text-white shadow-xs'
+                        ? 'bg-brand text-white shadow-xs'
                         : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
                     }`}
                     aria-label={`Halaman ${pageNumber}`}
@@ -1074,7 +862,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="w-11 h-11 rounded-full bg-[#E52535] text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="w-11 h-11 rounded-full bg-brand text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               aria-label="Halaman Berikutnya"
               title="Berikutnya"
             >
@@ -1089,7 +877,7 @@ export const StudentPrestasiSection: React.FC<StudentPrestasiSectionProps> = ({
       {selectedPrestasi && (
         <PrestasiDetailPage
           prestasi={selectedPrestasi}
-          allPrestasi={PRESTASI_DATA}
+          allPrestasi={activeItems}
           onBack={() => setSelectedPrestasi(null)}
           onSelectPrestasi={(item) => {
             setSelectedPrestasi(item);

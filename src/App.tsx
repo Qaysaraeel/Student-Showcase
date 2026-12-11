@@ -7,9 +7,10 @@ import { HeroShowcase } from './components/HeroShowcase';
 import { PopularProjectsSection } from './components/PopularProjectsSection';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
 import { StudentTalentGrid } from './components/StudentTalentGrid';
-import { DigitalTalentProgram } from './components/DigitalTalentProgram';
+import { DigitalTalentProgram, MASTER_DTP_TRACKS } from './components/DigitalTalentProgram';
 import { StudentPrestasiSection, PrestasiItem } from './components/StudentPrestasiSection';
 import { Footer } from './components/Footer';
+import { SchoolBirds } from './components/SchoolBirds';
 import { StudentWorkspace } from './components/StudentWorkspace';
 import { TeacherPortal } from './components/TeacherPortal';
 import { AdminConsole } from './components/AdminConsole';
@@ -21,11 +22,13 @@ import { StudentProfileCVModal } from './components/StudentProfileCVModal';
 import { ReportCardModal } from './components/ReportCardModal';
 import { AIChatbotWidget } from './components/AIChatbotWidget';
 import { Project, UserProfile } from './types';
-import { INITIAL_USERS } from './data/mockSeed';
+import { ChangePasswordPage } from './components/ChangePasswordPage';
+import { useStudents } from './context/useStudents';
 
 function MainApp() {
   const { userProfile, activePersona } = useAuth();
   const { projects } = useProjects();
+  const students = useStudents();
   const { achievements, addAchievement, updateAchievement } = useAchievements();
 
   // Navigation pages: 'beranda' (default) | 'projects' | 'students' | 'talent-program' | internal workspaces
@@ -88,13 +91,10 @@ function MainApp() {
   };
 
   // Determine current hero showcase project
-  const heroProject = projects.find(p => p.isHeroShowcase) || projects.find(p => p.isFeatured) || projects[0];
 
   const handleOpenAuthorProfile = (authorId: string) => {
-    const foundUser = INITIAL_USERS.find(
-      u => u.uid === authorId || 
-      (u.displayName && u.displayName.toLowerCase().includes(authorId.toLowerCase()))
-    ) || activePersona;
+    const foundUser = students.find(u => u.uid === authorId);
+    if (!foundUser) return; // never open someone else's profile as a fallback
     setSelectedStudent(foundUser);
     setSelectedProject(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -125,19 +125,8 @@ function MainApp() {
     setSelectedProject(null);
     setSelectedStudent(null);
 
-    if (currentTab !== 'beranda' && currentTab !== 'talent-program') {
-      setCurrentTab('talent-program');
-    }
-
-    setTimeout(() => {
-      const cardEl = document.getElementById(`dtp-card-${code.toLowerCase()}`);
-      const sectionEl = document.getElementById('digital-talent');
-      if (cardEl) {
-        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } else if (sectionEl) {
-        sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 120);
+    setCurrentTab('talent-program');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateExplore = (type: 'projects' | 'students') => {
@@ -147,8 +136,11 @@ function MainApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Admin-issued initial password must be replaced before using the app.
+  if (userProfile?.mustChangePassword) return <ChangePasswordPage />;
+
   return (
-    <div className="min-h-screen bg-white text-[#101828] flex flex-col font-sans selection:bg-[#D92D20] selection:text-white">
+    <div className="min-h-screen bg-white text-zinc-900 flex flex-col font-sans selection:bg-brand selection:text-white">
       
       {/* Floating Top Navigation Bar with Dedicated Page Links */}
       {currentTab !== 'login' && currentTab !== 'workspace' && currentTab !== 'submit-project' && currentTab !== 'assessment' && currentTab !== 'admin' && currentTab !== 'ai-chat' && (
@@ -158,7 +150,7 @@ function MainApp() {
           onOpenSubmitModal={() => handleTabChange('submit-project')}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
-          onOpenCVModal={() => setCvUser(activePersona)}
+          onOpenCVModal={(u?: UserProfile) => setCvUser(u || activePersona)}
           onSelectDtpCategory={handleSelectDtpCategory}
         />
       )}
@@ -173,7 +165,7 @@ function MainApp() {
             onOpenSubmitModal={() => handleTabChange('submit-project')}
             onSelectProject={(proj) => setSelectedProject(proj)}
             onOpenReportCard={(proj) => setReportCardProject(proj)}
-            onOpenCVModal={() => setCvUser(activePersona)}
+            onOpenCVModal={(u?: UserProfile) => setCvUser(u || activePersona)}
             onNavigateTab={handleTabChange}
           />
         ) : currentTab === 'login' ? (
@@ -217,10 +209,10 @@ function MainApp() {
         {currentTab === 'beranda' && (
           <>
             <HeroShowcase
-              heroProject={heroProject}
               onSelectProject={(proj) => setSelectedProject(proj)}
               onOpenReportCard={(proj) => setReportCardProject(proj)}
               onNavigateExplore={handleNavigateExplore}
+              approvedCount={projects.filter((p) => p.status === 'approved').length}
             />
             
             {/* 3 PROYEK TERPOPULER (Matching exact Figma design) */}
@@ -269,6 +261,7 @@ function MainApp() {
 
             <DigitalTalentProgram
               selectedCategoryCode={selectedDtpCode}
+              onSelectTrack={handleSelectDtpCategory}
               onExploreProjects={() => {
                 setCurrentTab('projects');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -300,6 +293,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -327,6 +321,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -350,6 +345,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -378,6 +374,7 @@ function MainApp() {
                 alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
                 className="w-full h-auto block object-cover select-none"
               />
+              <SchoolBirds />
             </div>
           </div>
         )}
@@ -390,7 +387,7 @@ function MainApp() {
             onOpenSubmitModal={() => handleTabChange('submit-project')}
             onSelectProject={(proj) => setSelectedProject(proj)}
             onOpenReportCard={(proj) => setReportCardProject(proj)}
-            onOpenCVModal={() => setCvUser(activePersona)}
+            onOpenCVModal={(u?: UserProfile) => setCvUser(u || activePersona)}
             onNavigateTab={handleTabChange}
           />
         )}
@@ -409,14 +406,7 @@ function MainApp() {
             onOpenReportCard={(proj) => setReportCardProject(proj)}
             onNavigateTab={handleTabChange}
             prestasiList={prestasiList}
-            onAddPrestasi={handleAddPrestasi}
             onSelectPrestasi={(item) => setSelectedPrestasi(item)}
-            onUpdatePrestasiList={(newList) => {
-              try {
-                localStorage.setItem('telkom_skada_prestasi_list', JSON.stringify(newList));
-                localStorage.setItem('global_skada_achievements', JSON.stringify(newList));
-              } catch {}
-            }}
           />
         )}
           </>
@@ -444,10 +434,6 @@ function MainApp() {
           setCvUser(null);
           setSelectedProject(proj);
         }}
-        onSelectPrestasi={(prestasi) => {
-          setCvUser(null);
-          setSelectedPrestasi(prestasi);
-        }}
       />
 
       {/* Global Prestasi Detail Modal / Page */}
@@ -469,7 +455,8 @@ function MainApp() {
         />
       )}
 
-      {/* Floating AI Assistant Chatbot Widget */}
+      {/* Floating AI Assistant Chatbot Widget; signed-in students get their pixel agent in the dashboard instead */}
+      {!(userProfile?.role === 'siswa' && (currentTab === 'workspace' || currentTab === 'submit-project')) && (
       <AIChatbotWidget
         onSelectStudent={handleSelectStudent}
         onSelectProject={handleSelectProject}
@@ -478,10 +465,19 @@ function MainApp() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onNavigateTab={handleTabChange}
-        allStudents={INITIAL_USERS.filter((u) => u.role === 'siswa')}
+        allStudents={students}
         allProjects={projects}
         allPrestasi={prestasiList}
+        page={(() => {
+          if (selectedProject) return { tab: currentTab, kind: 'project' as const, id: selectedProject.id, label: selectedProject.title };
+          if (selectedPrestasi) return { tab: currentTab, kind: 'prestasi' as const, id: selectedPrestasi.id, label: selectedPrestasi.title };
+          if (selectedStudent) return { tab: currentTab, kind: 'student' as const, id: selectedStudent.uid, label: selectedStudent.displayName };
+          const dtp = currentTab === 'talent-program' && MASTER_DTP_TRACKS.find((t) => t.code === selectedDtpCode);
+          if (dtp) return { tab: currentTab, kind: 'dtp' as const, id: dtp.code, label: `${dtp.titleFirst} ${dtp.titleSecond}` };
+          return { tab: currentTab };
+        })()}
       />
+      )}
 
     </div>
   );

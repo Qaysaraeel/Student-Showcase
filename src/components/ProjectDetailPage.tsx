@@ -16,10 +16,10 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { Project } from '../types';
-import { PixelHeartIcon } from './PixelIcons';
 import { ProjectCard } from './ProjectCard';
 import { Footer } from './Footer';
 import { NavPageTab } from './Navbar';
+import { useStudents } from '../context/useStudents';
 
 interface ProjectDetailPageProps {
   project: Project;
@@ -43,8 +43,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
   onOpenAuth
 }) => {
   const [isCopied, setIsCopied] = useState(false);
-  const [likes, setLikes] = useState<number>(project.likesCount ?? 48);
-  const [isLiked, setIsLiked] = useState<boolean>(false);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -53,8 +51,6 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     setActiveImageIndex(0);
-    setLikes(project.likesCount ?? 48);
-    setIsLiked(false);
 
     if (containerRef.current) {
       containerRef.current.scrollTop = 0;
@@ -67,29 +63,17 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
 
   const isApproved = project.status === 'approved';
 
-  // Format author & grade display
-  const formatGrade = (grade?: string) => {
-    if (!grade) return 'Angkatan 6';
-    if (grade.includes('XII') || grade.includes('XI') || grade.includes('X') || grade.includes('SIJA') || grade.includes('TJAT')) {
-      if (grade.includes('6') || grade.includes('SIJA 1')) return 'Angkatan 6';
-      if (grade.includes('7') || grade.includes('SIJA 2')) return 'Angkatan 7';
-      if (grade.includes('8') || grade.includes('TJAT 2')) return 'Angkatan 8';
-      if (grade.includes('9') || grade.includes('TJAT 1')) return 'Angkatan 9';
-      return 'Angkatan 6';
-    }
-    return grade;
-  };
+  // Team = registered students only (matched by account uid); unknown names are not shown.
+  const students = useStudents();
+  const teamStudents = (project.teamMembers || [])
+    .map((tm) => students.find((st) => st.uid === tm.id))
+    .filter((st): st is NonNullable<typeof st> => !!st);
 
-  const handleLikeToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (isLiked) {
-      setLikes(prev => prev - 1);
-      setIsLiked(false);
-    } else {
-      setLikes(prev => prev + 1);
-      setIsLiked(true);
-    }
-  };
+  const author = students.find((st) => st.uid === project.authorId);
+  // Author first, then the other registered team members (no duplicates).
+  const collaborators = [author, ...teamStudents].filter(
+    (st, i, arr): st is NonNullable<typeof st> => !!st && arr.findIndex((x) => x?.uid === st.uid) === i
+  );
 
   const handleCopyShareLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -97,19 +81,14 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
     setTimeout(() => setIsCopied(false), 2500);
   };
 
-  // Curated 5 media images for the photo gallery strip
-  const galleryImages = [
-    project.thumbnailUrl,
-    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=1000&auto=format&fit=crop&q=80',
-  ];
+  const galleryImages = [project.thumbnailUrl, ...(project.galleryUrls || [])].filter(Boolean).slice(0, 5);
 
   // Find related projects for "Proyek Serupa" bottom grid (displaying 3 consistent project cards)
-  const relatedProjects = allProjects
-    .filter(p => p.id !== project.id)
-    .slice(0, 3);
+  const others = allProjects.filter(p => p.id !== project.id && p.status === 'approved');
+  const relatedProjects = [
+    ...others.filter(p => p.category === project.category),
+    ...others.filter(p => p.category !== project.category)
+  ].slice(0, 3);
 
   return (
     <div 
@@ -138,27 +117,68 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
           {/* 1. TOP AUTHOR HEADER BAR */}
           <div className="pb-5 border-b border-zinc-100 flex flex-wrap items-center justify-between gap-4 bg-white">
           
-          {/* Author Info Lockup (Clickable to view student profile) */}
+          {/* Author lockup: one student, or a collaboration of every registered team member */}
+          {collaborators.length > 1 ? (
+            <div className="flex items-center gap-3.5">
+              <div className="flex -space-x-2.5 shrink-0">
+                {collaborators.map((st) => (
+                  <button
+                    type="button"
+                    key={st.uid}
+                    onClick={() => onOpenAuthorProfile?.(st.uid)}
+                    title={`Lihat profil ${st.displayName}`}
+                    className="w-11 h-11 rounded-full ring-2 ring-white overflow-hidden bg-brand text-white font-bold flex items-center justify-center cursor-pointer hover:z-10 hover:ring-brand transition-all"
+                  >
+                    {st.avatarUrl ? (
+                      <img src={st.avatarUrl} alt={st.displayName} className="w-full h-full object-cover" />
+                    ) : (
+                      st.displayName.charAt(0).toUpperCase()
+                    )}
+                  </button>
+                ))}
+              </div>
+              <div className="min-w-0">
+                {/* One line: "A & B" for two, "A dan N lainnya" for more; long names are cut with an ellipsis. */}
+                <h3 className="font-bold text-base text-zinc-900 leading-snug truncate max-w-[16rem] sm:max-w-sm" title={collaborators.map((st) => st.displayName).join(', ')}>
+                  <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[0].uid)} className="hover:text-brand transition-colors cursor-pointer">
+                    {collaborators[0].displayName}
+                  </button>
+                  {collaborators.length === 2 ? (
+                    <>
+                      {' & '}
+                      <button type="button" onClick={() => onOpenAuthorProfile?.(collaborators[1].uid)} className="hover:text-brand transition-colors cursor-pointer">
+                        {collaborators[1].displayName}
+                      </button>
+                    </>
+                  ) : (
+                    ` dan ${collaborators.length - 1} lainnya`
+                  )}
+                </h3>
+                <div className="text-xs text-zinc-500 font-medium mt-1">
+                  Kolaborasi {collaborators.length} siswa
+                </div>
+              </div>
+            </div>
+          ) : (
           <div 
             onClick={() => onOpenAuthorProfile && onOpenAuthorProfile(project.authorId)}
             className={`flex items-center gap-3.5 ${onOpenAuthorProfile ? 'cursor-pointer group' : ''}`}
             title={onOpenAuthorProfile ? 'Lihat Profile Siswa' : undefined}
           >
-            <div className="w-11 h-11 rounded-full bg-[#E52535]/10 text-[#E52535] group-hover:bg-[#E52535] group-hover:text-white transition-colors font-bold text-lg flex items-center justify-center shrink-0 border border-red-200">
+            <div className="w-11 h-11 rounded-full bg-brand/10 text-brand group-hover:bg-brand group-hover:text-white transition-colors font-bold text-lg flex items-center justify-center shrink-0 border border-red-200">
               {project.authorName.charAt(0)}
             </div>
 
             <div>
-              <h3 className="font-bold text-base text-zinc-900 group-hover:text-[#E52535] transition-colors leading-none">
+              <h3 className="font-bold text-base text-zinc-900 group-hover:text-brand transition-colors leading-none">
                 {project.authorName}
               </h3>
               <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium mt-1">
-                <span>{formatGrade(project.classGrade)}</span>
-                <span>•</span>
-                <span className="text-zinc-700 font-semibold">{project.major}</span>
+                <span>{[author?.batch, project.major].filter(Boolean).join(' • ')}</span>
               </div>
             </div>
           </div>
+          )}
 
           {/* Action Buttons Row */}
           <div className="flex items-center gap-2.5">
@@ -175,25 +195,11 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               )}
             </button>
 
-            {/* Like Button with Pixel Heart Icon */}
-            <button
-              onClick={handleLikeToggle}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer shadow-2xs shrink-0 active:scale-95 ${
-                isLiked
-                  ? 'bg-[#E52535] text-white ring-2 ring-red-300'
-                  : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-200/80'
-              }`}
-              title={isLiked ? 'Batal Suka' : 'Sukai Proyek'}
-            >
-              <PixelHeartIcon className={`w-3.5 h-3.5 transition-transform ${isLiked ? 'text-white scale-110' : 'text-[#E52535]'}`} />
-              <span className="font-mono text-xs tracking-tight">{likes}</span>
-            </button>
-
             {/* Cetak Raport Proyek Button */}
             {project.assessment && (
               <button
                 onClick={() => onOpenReportCard(project)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-md shadow-red-500/20 transition-all cursor-pointer transform active:scale-95 shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold shadow-md shadow-red-500/20 transition-all cursor-pointer transform active:scale-95 shrink-0"
               >
                 <FileText className="w-4 h-4" />
                 <span>Cetak Raport Proyek</span>
@@ -208,7 +214,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
           {/* MEDIA SHOWCASE AREA (MAIN FEATURED IMAGE + THUMBNAIL STRIP GRID) */}
           <div>
             {/* Big Featured Main Preview Box */}
-            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-zinc-950 border border-zinc-200/80 shadow-md group">
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-panel sm:rounded-panel overflow-hidden bg-zinc-950 border border-zinc-200/80 shadow-md group">
               <img
                 src={galleryImages[activeImageIndex]}
                 alt={project.title}
@@ -216,19 +222,21 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               />
               
               {/* Photo Counter Badge Overlay (Exact match to reference top-right "1 / 6 Foto") */}
-              <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-[11px] font-mono font-medium px-3 py-1 rounded-full shadow-xs border border-white/10 select-none">
+{galleryImages.length > 1 && (
+              <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-xs font-mono font-medium px-3 py-1 rounded-full shadow-xs border border-white/10 select-none">
                 {activeImageIndex + 1} / {galleryImages.length} Foto
               </div>
+              )}
 
               {/* Bottom Scrim overlay with category pill & upload date */}
               <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 sm:p-6 flex items-end justify-between gap-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="bg-[#E52535] text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
+                  <span className="bg-brand text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
                     {project.category}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs text-white/90 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 font-mono select-none">
                     <Calendar className="w-3.5 h-3.5 text-white/80" />
-                    <span>{project.createdAt ? new Date(project.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '20 Okt 2026'}</span>
+                    <span>{new Date(project.createdAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</span>
                   </span>
                 </div>
                 <span className="text-white/80 text-xs font-mono shrink-0">
@@ -238,17 +246,17 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
             </div>
 
             {/* Thumbnail Strip Grid (Exact match to 5 thumbnail items below main image) */}
+            {galleryImages.length > 1 && (
             <div className="grid grid-cols-5 gap-2.5 sm:gap-4 mt-3 sm:mt-4">
               {galleryImages.map((imgUrl, idx) => {
                 const isActive = activeImageIndex === idx;
-                const isLast = idx === galleryImages.length - 1;
                 return (
                   <button
                     key={idx}
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`relative aspect-[16/10] sm:aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-100 transition-all cursor-pointer border ${
+                    className={`relative aspect-[16/10] sm:aspect-[16/9] rounded-card sm:rounded-panel overflow-hidden bg-zinc-100 transition-all cursor-pointer border ${
                       isActive 
-                        ? 'ring-3 ring-[#E52535] ring-offset-2 border-transparent shadow-md scale-[1.02]' 
+                        ? 'ring-3 ring-brand ring-offset-2 border-transparent shadow-md scale-[1.02]' 
                         : 'border-zinc-200/80 hover:opacity-90 hover:border-zinc-300'
                     }`}
                   >
@@ -257,15 +265,11 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
                       alt={`Thumbnail ${idx + 1}`}
                       className="w-full h-full object-cover"
                     />
-                    {isLast && (
-                      <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center text-white font-bold text-xs sm:text-sm">
-                        +1
-                      </div>
-                    )}
                   </button>
                 );
               })}
             </div>
+            )}
           </div>
 
           {/* HEADLINE TITLE & DESCRIPTION (Matching reference layout) */}
@@ -281,12 +285,18 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               {project.tagline}
             </p>
 
+            {project.description && project.description !== project.tagline && (
+              <p className="text-sm sm:text-base text-zinc-700 leading-relaxed max-w-3xl whitespace-pre-line">
+                {project.description}
+              </p>
+            )}
+
             {/* Tagar / Tech Stack Tags placed directly below project description */}
             <div className="flex flex-wrap gap-2 pt-1">
               {project.techStack.map((tech, i) => (
                 <span
                   key={i}
-                  className="font-mono text-xs px-3 py-1 rounded-lg bg-zinc-100 text-zinc-700 font-semibold border border-zinc-200/80 hover:bg-zinc-200 transition-colors"
+                  className="font-mono text-xs px-3 py-1 rounded-control bg-zinc-100 text-zinc-700 font-semibold border border-zinc-200/80 hover:bg-zinc-200 transition-colors"
                 >
                   #{tech}
                 </span>
@@ -295,56 +305,30 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
           </div>
 
           {/* TAUTAN EKSTERNAL */}
-          {(project.demoUrl || project.githubUrl || project.figmaUrl) && (
-            <div className="pt-1 flex items-center">
-              <a
-                href={project.demoUrl || project.githubUrl || project.figmaUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all group"
-              >
-                <span>Kunjungi Tautan Eksternal</span>
-                <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
-            </div>
-          )}
-
-          {/* ANGGOTA TIM SISWA */}
-          {project.teamMembers && project.teamMembers.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-                  <span>Anggota Tim Siswa</span>
-                  <span className="font-mono text-[10px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-full font-semibold">
-                    {project.teamMembers.length}
-                  </span>
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {project.teamMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    className="p-3.5 rounded-2xl border border-zinc-200/90 bg-white flex items-center gap-3.5 shadow-2xs hover:border-zinc-300 transition-colors"
+          {(() => {
+            const links = [
+              { label: 'Website / demo', url: project.demoUrl },
+              { label: 'GitHub', url: project.githubUrl },
+              { label: 'Figma', url: project.figmaUrl },
+              ...(project.extraLinks || []).map((l) => ({ label: l.label || 'Tautan', url: l.url }))
+            ].filter((l) => l.url);
+            return links.length > 0 && (
+              <div className="pt-1 flex flex-wrap items-center gap-2">
+                {links.map((l, i) => (
+                  <a
+                    key={i}
+                    href={l.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-2 h-10 px-4 rounded-full text-sm font-medium transition-colors group ${i === 0 ? 'bg-zinc-900 hover:bg-zinc-700 text-white' : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900'}`}
                   >
-                    <img
-                      src={member.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
-                      alt={member.name}
-                      className="w-11 h-11 rounded-full object-cover border border-zinc-200 shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm text-zinc-900 truncate leading-snug">{member.name}</p>
-                      <div className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium mt-0.5">
-                        <span>{formatGrade(project.classGrade)}</span>
-                        <span className="text-zinc-300">•</span>
-                        <span className="text-zinc-700 font-medium">{project.major}</span>
-                      </div>
-                    </div>
-                  </div>
+                    <span>{l.label}</span>
+                    <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                  </a>
                 ))}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* 3. "PROYEK SERUPA" GRID SECTION (Matching exact bottom grid layout from reference image) */}
           <div className="pt-8 border-t border-zinc-200">
@@ -357,7 +341,7 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
 
               <button
                 onClick={onBack}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#E52535] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
               >
                 <span>Lihat Proyek Lainnya</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />

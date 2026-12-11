@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Project } from '../types';
 import { ProjectCard } from './ProjectCard';
+import { PixelFolderIcon } from './PixelIcons';
 
 interface ShowcaseGalleryProps {
   projects: Project[];
@@ -59,7 +60,7 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
   // Filter projects based on major/category/skill tags
   const filteredProjects = useMemo(() => {
     const list = projects.filter((p) => {
-      const matchesApproval = p.status === 'approved' || p.isFeatured;
+      const matchesApproval = p.status === 'approved';
       
       let matchesTag = true;
       if (selectedFilter !== 'Semua') {
@@ -100,20 +101,9 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
       return matchesApproval && matchesTag && matchesSearch;
     });
 
-    // Helper to calculate project likes count
-    const getProjectLikes = (p: Project) => {
-      if (p.likesCount !== undefined) return p.likesCount;
-      return Math.abs(
-        (p.id || 'proj').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
-      ) % 42 + 18;
-    };
-
     // Sort by 'terbaru' or 'terpopuler'
     return [...list].sort((a, b) => {
       if (sortBy === 'terpopuler') {
-        const likesB = getProjectLikes(b);
-        const likesA = getProjectLikes(a);
-        if (likesB !== likesA) return likesB - likesA;
         return (b.assessment?.finalScore || 0) - (a.assessment?.finalScore || 0);
       }
       // Default: 'terbaru'
@@ -165,119 +155,79 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
       />
 
       {/* 3. SUBTLE FLOATING GEOMETRIC SQUARES */}
-      <div className="absolute top-44 left-8 sm:left-14 w-8 h-8 bg-[#E52535]/[0.035] rounded-xs pointer-events-none" />
-      <div className="absolute top-80 right-10 sm:right-24 w-12 h-12 bg-[#101828]/[0.025] rounded-xs pointer-events-none" />
-      <div className="absolute top-[52%] left-1/4 w-7 h-7 bg-[#E52535]/[0.03] rounded-xs pointer-events-none" />
-      <div className="absolute bottom-72 right-1/3 w-10 h-10 bg-[#101828]/[0.025] rounded-xs pointer-events-none" />
-      <div className="absolute bottom-28 left-10 sm:left-20 w-14 h-14 bg-[#E52535]/[0.035] rounded-xs pointer-events-none" />
+      <div className="absolute top-44 left-8 sm:left-14 w-8 h-8 bg-brand/[0.035] rounded-xs pointer-events-none" />
+      <div className="absolute top-80 right-10 sm:right-24 w-12 h-12 bg-zinc-900/[0.025] rounded-xs pointer-events-none" />
+      <div className="absolute top-[52%] left-1/4 w-7 h-7 bg-brand/[0.03] rounded-xs pointer-events-none" />
+      <div className="absolute bottom-72 right-1/3 w-10 h-10 bg-zinc-900/[0.025] rounded-xs pointer-events-none" />
+      <div className="absolute bottom-28 left-10 sm:left-20 w-14 h-14 bg-brand/[0.035] rounded-xs pointer-events-none" />
 
       {/* 4. MAIN CONTENT CONTAINER WITH MATCHING PADDING */}
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-12 sm:pb-16 pt-28 sm:pt-36">
       
-      {/* Section Header: Centered Headline and Description (Matching Student Page) */}
-      <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-        <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-[#111827] tracking-tight leading-tight">
-          Jelajahi <span className="text-[#E52535]">Karya Siswa</span>
-        </h1>
-        <p className="text-sm sm:text-base text-zinc-500 mt-2 sm:mt-2.5 leading-normal">
-          Eksplorasi ragam inovasi, produk perangkat lunak, IoT, dan solusi kreatif siswa.
+      {/* Header (same layout as Direktori Siswa) */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-6 sm:mb-8">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
+            Jelajahi <span className="text-cling text-brand inline-block">Karya Siswa</span>
+          </h1>
+          <p className="text-sm text-zinc-500 mt-1.5">Karya PjBL siswa yang sudah dinilai guru DTP, dari aplikasi hingga IoT.</p>
+        </div>
+        <p className="text-sm text-zinc-500 tabular-nums">
+          <span className="font-medium text-zinc-900">{filteredProjects.length}</span> karya
         </p>
       </div>
 
-      {/* Search Bar & Filter Terbaru / Terpopuler di Sampingnya (Tepat Di Atas Kategori Button) */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 mb-5 sm:mb-6">
-        {/* Input Pencarian */}
+      {/* Search + sort */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari karya, teknologi, atau siswa..."
-            className="w-full h-11 sm:h-12 text-sm pl-11 pr-10 bg-white border border-zinc-200/90 rounded-full focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-[#E52535]/10 shadow-xs transition-all text-zinc-800 placeholder-zinc-400"
+            placeholder="Cari karya, teknologi, atau siswa"
+            aria-label="Cari karya"
+            className="w-full h-10 text-sm pl-10 pr-9 bg-white border border-zinc-200 rounded-full focus:outline-none focus:border-zinc-400 text-zinc-900 placeholder-zinc-400"
           />
           {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-1 rounded-full cursor-pointer transition-colors"
-              title="Hapus pencarian"
-            >
+            <button type="button" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian" className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 p-0.5 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
-
-        {/* Tombol Sort: Langsung Button Active Terbaru dan Terpopuler */}
-        <div className="flex items-center shrink-0 w-full sm:w-auto">
-          <div className="w-full sm:w-auto h-11 sm:h-12 p-1 bg-white border border-zinc-200/90 rounded-full shadow-2xs flex items-center gap-1">
+        <div className="h-10 p-1 bg-white border border-zinc-200 rounded-full flex items-center gap-1 shrink-0" role="group" aria-label="Urutkan">
+          {([['terbaru', 'Terbaru', Clock], ['terpopuler', 'Nilai tertinggi', Flame]] as const).map(([key, label, Icon]) => (
             <button
+              key={key}
               type="button"
-              onClick={() => setSortBy('terbaru')}
-              className={`flex-1 sm:flex-initial h-9 sm:h-10 flex items-center justify-center gap-1.5 px-4 sm:px-5 text-xs sm:text-sm font-semibold rounded-full transition-all cursor-pointer ${
-                sortBy === 'terbaru'
-                  ? 'bg-[#E52535] text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80'
+              onClick={() => setSortBy(key)}
+              aria-pressed={sortBy === key}
+              className={`flex-1 sm:flex-initial h-8 px-4 inline-flex items-center justify-center gap-1.5 text-sm font-medium rounded-full transition-colors cursor-pointer ${
+                sortBy === key ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
-              <Clock className="w-3.5 h-3.5" />
-              <span>Terbaru</span>
+              <Icon className="w-3.5 h-3.5" />
+              {label}
             </button>
-            <button
-              type="button"
-              onClick={() => setSortBy('terpopuler')}
-              className={`flex-1 sm:flex-initial h-9 sm:h-10 flex items-center justify-center gap-1.5 px-4 sm:px-5 text-xs sm:text-sm font-semibold rounded-full transition-all cursor-pointer ${
-                sortBy === 'terpopuler'
-                  ? 'bg-[#E52535] text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80'
-              }`}
-            >
-              <Flame className="w-3.5 h-3.5" />
-              <span>Terpopuler</span>
-            </button>
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* Filter Pills Bar: "Semua" button fixed on the left, other 9 categories horizontally scrollable */}
-      <div className="flex items-center gap-2.5 sm:gap-3 mb-10">
-        {/* Fixed 'Semua' button */}
-        <div className="shrink-0 flex items-center pr-2 sm:pr-3 border-r border-zinc-200">
+      {/* DTP filter */}
+      <div className="flex items-center gap-2 mb-6 sm:mb-8 overflow-x-auto no-scrollbar">
+        {filterPills.map((pill) => (
           <button
+            key={pill}
             type="button"
-            onClick={() => setSelectedFilter('Semua')}
-            className={`px-5 py-2 text-sm font-medium rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-              selectedFilter === 'Semua'
-                ? 'bg-[#22252A] text-white border border-transparent shadow-xs'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:border-zinc-400 hover:bg-zinc-50'
+            onClick={() => setSelectedFilter(pill)}
+            aria-pressed={selectedFilter === pill}
+            className={`h-9 px-4 text-sm font-medium rounded-full whitespace-nowrap transition-colors cursor-pointer ${
+              selectedFilter === pill ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-300'
             }`}
           >
-            Semua
+            {pill}
           </button>
-        </div>
-
-        {/* 9 Scrollable Category Pills */}
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none min-w-0 flex-1">
-          {filterPills
-            .filter((pill) => pill !== 'Semua')
-            .map((pill) => {
-              const isActive = selectedFilter === pill;
-              return (
-                <button
-                  key={pill}
-                  type="button"
-                  onClick={() => setSelectedFilter(pill)}
-                  className={`px-5 py-2 text-sm font-medium rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'bg-[#22252A] text-white border border-transparent shadow-xs'
-                      : 'bg-white text-zinc-700 border border-zinc-300 hover:border-zinc-400 hover:bg-zinc-50'
-                  }`}
-                >
-                  {pill}
-                </button>
-              );
-            })}
-        </div>
+        ))}
       </div>
 
       {/* 3-Column Card Grid */}
@@ -294,18 +244,35 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-zinc-200/80 p-12 text-center max-w-md mx-auto shadow-xs">
-          <FolderOpen className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-zinc-900">Tidak Ada Karya yang Cocok</h3>
-          <p className="mt-1 text-xs text-zinc-500">
-            Belum ada karya yang sesuai dengan kriteria pencarian atau kategori "{selectedFilter}".
+        // Empty state: open layout (no boxed card), message depends on what filtered the list.
+        <div className="py-16 sm:py-20 flex flex-col items-center text-center">
+          <div className="relative mb-6">
+            <div className="w-20 h-20 rounded-panel bg-red-50 flex items-center justify-center rotate-3">
+              <PixelFolderIcon className="w-9 h-9 text-brand -rotate-3" />
+            </div>
+            <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-brand" />
+            <span aria-hidden="true" className="absolute -bottom-1 -left-2 w-2 h-2 bg-red-200" />
+          </div>
+          <h3 className="text-lg sm:text-xl font-bold text-zinc-900 tracking-tight">
+            {searchQuery.trim()
+              ? `Tidak ada hasil untuk "${searchQuery.trim()}"`
+              : selectedFilter !== 'Semua'
+                ? `Belum ada karya ${selectedFilter}`
+                : 'Belum ada karya'}
+          </h3>
+          <p className="mt-2 text-sm text-zinc-500 max-w-sm leading-relaxed">
+            {searchQuery.trim()
+              ? 'Coba kata kunci lain, misalnya judul karya, teknologi, atau nama siswa.'
+              : 'Karya siswa akan tampil di sini setelah divalidasi oleh guru.'}
           </p>
-          <button
-            onClick={resetFilters}
-            className="mt-4 px-5 py-2 bg-[#E52535] text-white text-xs font-semibold rounded-full hover:bg-red-700 transition-colors cursor-pointer"
-          >
-            Reset Filter
-          </button>
+          {(searchQuery.trim() || selectedFilter !== 'Semua') && (
+            <button
+              onClick={resetFilters}
+              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-200 bg-white text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand transition-colors cursor-pointer"
+            >
+              Lihat semua karya
+            </button>
+          )}
         </div>
       )}
 
@@ -314,10 +281,12 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
         <div className="mt-12 text-center">
           <button
             onClick={onNavigateToFullPage}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-zinc-900 text-white text-sm font-semibold hover:bg-black transition-all shadow-sm hover:shadow-md cursor-pointer"
+            className="btn-pixel btn-pixel--dark inline-flex cursor-pointer"
           >
-            <span>Buka Halaman Lengkap Project Siswa ({projects.length} Proyek)</span>
-            <ArrowRight className="w-4 h-4 text-[#E52535]" />
+            <span className="btn-pixel-face inline-flex items-center gap-2 pl-6 pr-2 py-2 text-white text-sm font-semibold">
+              <span>Buka Halaman Lengkap Project Siswa ({projects.length} Proyek)</span>
+              <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center"><ArrowRight className="w-4 h-4" /></span>
+            </span>
           </button>
         </div>
       )}
@@ -352,9 +321,9 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
                     setCurrentPage(pageNumber);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`w-9 h-9 rounded-lg text-sm font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                  className={`w-9 h-9 rounded-control text-sm font-semibold flex items-center justify-center transition-all cursor-pointer ${
                     isPageActive
-                      ? 'bg-[#E52535] text-white shadow-xs'
+                      ? 'bg-brand text-white shadow-xs'
                       : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
                   }`}
                 >
@@ -373,7 +342,7 @@ export const ShowcaseGallery: React.FC<ShowcaseGalleryProps> = ({
               }
             }}
             disabled={currentPage === totalPages}
-            className="w-11 h-11 rounded-full bg-[#E52535] text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="w-11 h-11 rounded-full bg-brand text-white flex items-center justify-center hover:bg-red-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             aria-label="Halaman Berikutnya"
           >
             <ChevronRight className="w-5 h-5" />

@@ -1,33 +1,74 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // shortcut: bootstrap admin by email until roles are imported by admin (MVP P0 auth step)
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.email == 'qaysaraqeel71@gmail.com' ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+        (request.auth.token.email == 'qaysaraqeel71@gmail.com' && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && userRole() == 'admin')
       );
     }
 
-    function isTeacher() {
-      return isSignedIn() && (
-        isAdmin() ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'guru')
-      );
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
-    
-    function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+
+    // Guru DTP: grades only projects in their own DTP field (specialization == project category).
+    function isDtpTeacherFor(category) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'guru'
+        && me().get('specialization', '') == category;
+    }
+
+    // Guru kesiswaan: validates prestasi and organisasi.
+    function isKesiswaan() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'guru'
+        && me().get('specialization', '') == 'Kesiswaan';
+    }
+
+    // Fields only a teacher/admin may set on projects.
+    function projectReviewFields() {
+      return ['status', 'assessment', 'isFeatured', 'isHeroShowcase', 'verifiedAt',
+              'verificationBadgeNumber', 'revisionNotes', 'authorId'];
+    }
+
+    // Fields only a teacher/admin may set on achievements.
+    function achievementReviewFields() {
+      return ['status', 'verifiedBy', 'mentorNotes', 'revisionNotes', 'authorId'];
+    }
+
+    // Author may leave status as-is or (re)submit it for review, never approve it.
+    function authorStatusOk() {
+      return request.resource.data.status == resource.data.status
+        || request.resource.data.status == 'in_review';
+    }
+
+    // Only the questionnaire's own fields, a known status, and bounded answer sets.
+    function skillProfileOk(uid) {
+      let d = request.resource.data;
+      return d.uid == uid
+        && d.keys().hasOnly(['uid', 'questionnaireVersion', 'consentAt', 'status', 'answers', 'draftAnswers', 'scores',
+             'dtpFit', 'regions', 'placeTypes', 'careerTarget', 'learnGoal', 'pklWorries', 'completedAt', 'updatedAt', 'history'])
+        && d.status in ['draft', 'completed']
+        && d.get('answers', {}).size() <= 80
+        && d.get('draftAnswers', {}).size() <= 80
+        && d.get('history', []).size() <= 50;
     }
 
     // Default deny catch-all
@@ -37,35 +78,105 @@ service cloud.firestore {
 
     // Connection testing doc
     match /test/connection {
-      allow read, write: if true;
+      allow read: if true;
     }
 
     // Users Collection (Public student & teacher profiles)
     match /users/{userId} {
       allow read: if true;
-      allow create, update: if isOwner(userId) || isAdmin();
+      // Accounts come only from the admin roster import; no self-registration.
+      allow create: if isAdmin();
+      // Owners edit their own profile, but not admin-managed fields; they may only
+      // clear (never set) the first-login password-change flag.
+      allow update: if isAdmin() || (isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['role', 'uid', 'email', 'major', 'batch', 'specialization'])
+        && (request.resource.data.get('mustChangePassword', false) == false));
       allow delete: if isAdmin();
+    }
+
+    // Skill mapping questionnaire: private to the student (minors' self-assessment); admin reads.
+    // Hubin/guru read access comes in a later phase.
+    // "Profil belajarku": the student's private brief for their agent. Owner only, not even admins read it.
+    match /agentBriefs/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'text', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000;
+    }
+
+    match /skillProfiles/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && skillProfileOk(uid);
+      // History only grows, so a student cannot erase earlier results.
+      allow update: if isOwner(uid) && skillProfileOk(uid)
+        && request.resource.data.get('history', []).size() >= resource.data.get('history', []).size();
+      allow delete: if isAdmin();
+    }
+
+    // Asisten Karier project plans (Kiki): private to the student and admins.
+    match /agentProposals/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      // Kiki's project plans: the browser writes them after the agent run; the student owns them.
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind == 'projectPlan'
+        && request.resource.data.status == 'active'
+        && request.resource.data.keys().hasOnly(['uid', 'kind', 'status', 'steps', 'payload', 'createdAt', 'progress'])
+        && request.resource.data.payload.milestones is list
+        && request.resource.data.payload.milestones.size() == 4;
+      allow update: if isSignedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress', 'status'])
+        && request.resource.data.status in ['active', 'done'];
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Projects Collection (Public showcase portfolio)
     match /projects/{projectId} {
       allow read: if true;
-      allow create: if isSignedIn() || true;
-      allow update: if isSignedIn() || true;
-      allow delete: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() || (isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.status == 'in_review'
+        && request.resource.data.isFeatured == false
+        && request.resource.data.isHeroShowcase == false
+        && !request.resource.data.keys().hasAny(['assessment', 'verifiedAt', 'verificationBadgeNumber']));
+      // Guru DTP: only review fields (plus updatedAt) on projects of their own DTP field.
+      allow update: if isAdmin() || (isDtpTeacherFor(resource.data.category)
+        && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(projectReviewFields().removeAll(['authorId']).concat(['updatedAt']))) || (isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(projectReviewFields().removeAll(['status']))
+        && authorStatusOk());
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid);
     }
 
     // Assessments Collection (PjBL Rubrics & Raport Proyek)
     match /assessments/{assessmentId} {
       allow read: if true;
-      allow create, update: if isTeacher() || isAdmin() || true;
+      allow create, update: if isAdmin() || isDtpTeacherFor(
+        get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.category);
       allow delete: if isAdmin();
     }
 
     // Achievements Collection (Prestasi Siswa & Validasi Guru)
     match /achievements/{achievementId} {
       allow read: if true;
-      allow create, update, delete: if true;
+      allow create: if isAdmin() || (isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.status == 'in_review'
+        && !request.resource.data.keys().hasAny(['verifiedBy', 'mentorNotes']));
+      // Guru kesiswaan: only review fields (plus updatedAt), never authorship.
+      allow update: if isAdmin() || (isKesiswaan()
+        && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(achievementReviewFields().removeAll(['authorId']).concat(['updatedAt']))) || (isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(achievementReviewFields().removeAll(['status']))
+        && authorStatusOk());
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid);
     }
   }
 }

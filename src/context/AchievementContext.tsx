@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { TeamMember } from '../types';
+import { INITIAL_ACHIEVEMENTS, SHOW_SEED } from '../data/mockSeed';
 import { INITIAL_STUDENT_ACHIEVEMENTS, AchievementItem } from '../components/StudentWorkspace';
 
 export type AchievementStatus = 'approved' | 'in_review' | 'needs_revision';
@@ -43,135 +44,27 @@ export interface UnifiedAchievement extends AchievementItem {
   createdAt?: string;
 }
 
-// Initial combined seed data
-export const ALL_SEED_ACHIEVEMENTS: UnifiedAchievement[] = [
-  ...INITIAL_STUDENT_ACHIEVEMENTS.map(item => ({
-    ...item,
-    status: item.status || ('approved' as AchievementStatus),
-    date: item.date || `${item.year || '2024'}`,
-    certImageUrl: item.certImageUrl || 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=600',
-    createdAt: new Date().toISOString()
-  })),
-  {
-    id: 'prestasi-cbpr-uiux',
-    title: 'Festival CBPR: Saat Generasi Muda Makin Cinta Rupiah',
-    organizer: 'Bank Indonesia (Festival CBPR Wilayah Jatim)',
-    year: '2026',
-    date: '21 Agustus 2026',
-    category: 'Desain Antarmuka & Gamifikasi',
-    level: 'Provinsi',
-    badge: 'UIUX',
-    description: 'Karya desain antarmuka aplikasi literasi keuangan siswa berbasis gamifikasi meraih penghargaan utama dalam Festival CBPR 2026 Bank Indonesia.',
-    fullContent: 'Dalam ajang Festival Cinta Bangga Paham Rupiah (CBPR) 2026 yang diselenggarakan oleh Bank Indonesia, tim desainer muda SMK Telkom Sidoarjo menghadirkan inovasi prototype aplikasi edukasi keuangan interaktif berbasis gamifikasi UI/UX.',
-    highlights: [
-      'Juara 1 Kategori Best UI/UX Student Innovation 2026',
-      'Penghargaan Khusus Kurasi Bank Indonesia',
-      'Prototype Terpilih untuk Program Inkubasi Fintech'
-    ],
-    mentor: 'Pak Dimas Wahyu, S.Kom',
-    status: 'approved',
-    verifiedBy: 'Bank Indonesia & Skada Hub',
-    tags: ['#UIUXDesign', '#BankIndonesia', '#GamifikasiKeuangan', '#SMKTelkomSidoarjo', '#Juara1'],
-    certImageUrl: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800&auto=format&fit=crop&q=80',
-    authorName: 'Bella Dhani',
-    authorClass: 'XI SIJA 1',
-    authorId: 'siswa_bella_dhani',
-    likesCount: 64,
-    teamMembers: [
-      {
-        id: 'tm_prestasi_1',
-        name: 'Bella Dhani',
-        studentId: '541221012',
-        role: 'SIJA',
-        contribution: 'Angkatan 7',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'tm_prestasi_2',
-        name: 'M. Rizky Syahputra',
-        studentId: '541221045',
-        role: 'SIJA',
-        contribution: 'Angkatan 6',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'prestasi-lks-webtech',
-    title: 'Juara 1 LKS Nasional Web Technologies 2026',
-    organizer: 'Kemendikbudristek & Balai Pengembangan Talenta Indonesia',
-    year: '2026',
-    date: '15 September 2026',
-    category: 'Rekayasa Perangkat Lunak',
-    level: 'Nasional',
-    badge: 'LKS NASIONAL',
-    description: 'Siswa SMK Telkom sukses mengukir prestasi emas dalam Lomba Kompetensi Siswa (LKS) tingkat Nasional bidang Web Technologies dengan skor tertinggi.',
-    fullContent: 'Siswa SMK Telkom Sidoarjo, Ahmad Fauzi, mendominasi kompetisi Lomba Kompetensi Siswa (LKS) SMK Tingkat Nasional 2026 pada bidang Web Technologies.',
-    highlights: [
-      'Medali Emas LKS SMK Tingkat Nasional 2026',
-      'Skor Tertinggi Modul Full-Stack Architecture (98.5/100)',
-      'Representatif Indonesia di AseanSkills & WorldSkills Asia'
-    ],
-    mentor: 'Pak Eko Prasetyo, M.Kom',
-    status: 'approved',
-    verifiedBy: 'Bambang Sutrisno, S.T., M.Kom',
-    tags: ['#LKSNasional', '#WebTechnologies', '#EmasNasional', '#WorldSkills', '#FullStackDev'],
-    certImageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=80',
-    authorName: 'Ahmad Fauzi',
-    authorClass: 'XII SIJA 2',
-    authorId: 'siswa_ahmad_fauzi',
-    likesCount: 92,
-    teamMembers: [
-      {
-        id: 'tm_prestasi_3',
-        name: 'Ahmad Fauzi',
-        studentId: '541221004',
-        role: 'SIJA',
-        contribution: 'Angkatan 6',
-        avatarUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    createdAt: new Date().toISOString()
-  }
-];
+// Sample prestasi shown when running without the emulator (SHOW_SEED).
+export const ALL_SEED_ACHIEVEMENTS = INITIAL_ACHIEVEMENTS as UnifiedAchievement[];
 
 interface AchievementContextType {
   achievements: UnifiedAchievement[];
   isLoading: boolean;
   addAchievement: (achievementData: Partial<UnifiedAchievement>) => Promise<string>;
   updateAchievement: (id: string, updates: Partial<UnifiedAchievement>) => Promise<void>;
-  approveAchievement: (id: string, verifiedBy?: string, mentorNotes?: string) => Promise<void>;
+  approveAchievement: (id: string, verifiedBy: string, mentorNotes?: string) => Promise<void>;
   requestRevisionAchievement: (id: string, revisionNotes: string) => Promise<void>;
   deleteAchievement: (id: string) => Promise<void>;
 }
 
+const SEED_ACHIEVEMENTS: UnifiedAchievement[] = SHOW_SEED ? ALL_SEED_ACHIEVEMENTS : [];
+
 const AchievementContext = createContext<AchievementContextType | undefined>(undefined);
 
 export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [achievements, setAchievements] = useState<UnifiedAchievement[]>(() => {
-    try {
-      const saved = localStorage.getItem('global_skada_achievements');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return ALL_SEED_ACHIEVEMENTS;
-  });
+  const [achievements, setAchievements] = useState<UnifiedAchievement[]>(SEED_ACHIEVEMENTS);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  // Sync to localStorage as backup
-  const saveToLocalBackup = (list: UnifiedAchievement[]) => {
-    try {
-      localStorage.setItem('global_skada_achievements', JSON.stringify(list));
-      localStorage.setItem('student_achievements_global', JSON.stringify(list));
-      localStorage.setItem('telkom_skada_prestasi_list', JSON.stringify(list));
-    } catch (e) {
-      console.warn('Local storage backup error:', e);
-    }
-  };
 
   useEffect(() => {
     const achCol = collection(db, 'achievements');
@@ -186,19 +79,9 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
             fetched.push({ id: docSnap.id, ...(docSnap.data() as any) } as UnifiedAchievement);
           });
 
-          // Merge fetched items with seed items (preferring fetched for duplicates)
-          const fetchedIds = new Set(fetched.map(f => f.id));
-          const merged = [
-            ...fetched,
-            ...ALL_SEED_ACHIEVEMENTS.filter(seed => !fetchedIds.has(seed.id))
-          ];
-
-          setAchievements(merged);
-          saveToLocalBackup(merged);
+          setAchievements(SHOW_SEED ? [...fetched, ...SEED_ACHIEVEMENTS.filter(seed => !fetched.some(f => f.id === seed.id))] : fetched);
         } else {
-          // If firestore is empty, seed it
-          setAchievements(ALL_SEED_ACHIEVEMENTS);
-          saveToLocalBackup(ALL_SEED_ACHIEVEMENTS);
+          setAchievements(SEED_ACHIEVEMENTS);
         }
         setIsLoading(false);
       },
@@ -234,14 +117,13 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
       authorClass: data.authorClass || 'XII SIJA 1',
       teamMembers: data.teamMembers || [],
       tags: data.tags || ['#PrestasiSiswa', '#SMKTelkomSidoarjo'],
-      mentor: data.mentor || 'Bambang Sutrisno, S.T., M.Kom',
+      mentor: data.mentor || '',
       createdAt: new Date().toISOString()
     };
 
     // 1. Immediately update local state
     setAchievements(prev => {
       const updated = [newAchievement, ...prev.filter(item => item.id !== newId)];
-      saveToLocalBackup(updated);
       return updated;
     });
 
@@ -258,7 +140,6 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
   const updateAchievement = async (id: string, updates: Partial<UnifiedAchievement>): Promise<void> => {
     setAchievements(prev => {
       const updated = prev.map(item => item.id === id ? { ...item, ...updates } : item);
-      saveToLocalBackup(updated);
       return updated;
     });
 
@@ -269,7 +150,7 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
     }
   };
 
-  const approveAchievement = async (id: string, verifiedBy = 'Bambang Sutrisno, S.T., M.Kom', mentorNotes = 'Disetujui dan terverifikasi sesuai bukti sertifikat kejuaraan resmi.'): Promise<void> => {
+  const approveAchievement = async (id: string, verifiedBy: string, mentorNotes = 'Disetujui dan terverifikasi sesuai bukti sertifikat kejuaraan resmi.'): Promise<void> => {
     const updates: Partial<UnifiedAchievement> = {
       status: 'approved',
       verifiedBy,
@@ -290,7 +171,6 @@ export const AchievementProvider: React.FC<{ children: ReactNode }> = ({ childre
   const deleteAchievement = async (id: string): Promise<void> => {
     setAchievements(prev => {
       const updated = prev.filter(item => item.id !== id);
-      saveToLocalBackup(updated);
       return updated;
     });
 

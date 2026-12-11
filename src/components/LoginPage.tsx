@@ -1,15 +1,13 @@
-import React, { useState } from 'react';
-import { 
-  Eye, 
-  EyeOff, 
-  AlertCircle,
-  HelpCircle,
-  X,
-  CheckCircle2
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { NavPageTab } from './Navbar';
+import { INITIAL_USERS, SAMPLE_PASSWORD, ADMIN_SAMPLE_EMAIL } from '../data/mockSeed';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth, USE_EMULATOR } from '../firebase';
+import { UserProfile } from '../types';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
+import { SchoolBirds } from './SchoolBirds';
 
 interface LoginPageProps {
   onNavigateTab: (tab: NavPageTab) => void;
@@ -20,50 +18,71 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onNavigateTab,
   onBack
 }) => {
-  const { loginWithCredentials } = useAuth();
+  const { signInWithEmail, resetPassword, authError, loginAsUser, userProfile } = useAuth();
 
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  // Profile arrives via onAuthStateChanged after sign-in; route by the role stored in Firestore.
+  useEffect(() => {
+    if (!userProfile) return;
+    if (userProfile.role === 'admin') onNavigateTab('admin');
+    else if (userProfile.role === 'guru') onNavigateTab('assessment');
+    else onNavigateTab('workspace');
+  }, [userProfile]);
+
+  // Emulator: real sign-in to a seeded account (writes go through firestore.rules). Otherwise UI-only mock session.
+  const devSignIn = async (persona: UserProfile) => {
+    if (!USE_EMULATOR) return loginAsUser(persona);
+    const email = persona.role === 'admin' ? ADMIN_SAMPLE_EMAIL : persona.email;
+    try {
+      await signInWithEmailAndPassword(auth, email, SAMPLE_PASSWORD);
+    } catch {
+      setErrorMessage('Akun sample tidak ditemukan. Jalankan ulang npm run dev:local.');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-
-    if (!identifier.trim()) {
-      setErrorMessage('Harap masukkan Email, NISN, atau NIP Anda.');
+    setNotice(null);
+    if (!email.trim() || !password) {
+      setErrorMessage('Masukkan email sekolah dan password.');
       return;
     }
-
-    if (!password) {
-      setErrorMessage('Harap masukkan kata sandi akun Anda.');
-      return;
-    }
-
     setIsLoading(true);
-    const result = await loginWithCredentials(identifier, password);
-    setIsLoading(false);
-
-    if (result.success) {
-      const lower = identifier.toLowerCase();
-      if (lower.includes('guru') || lower.includes('bambang')) {
-        onNavigateTab('assessment');
-      } else if (lower.includes('admin') || lower.includes('qaysar')) {
-        onNavigateTab('admin');
-      } else {
-        onNavigateTab('workspace');
-      }
-    } else {
-      setErrorMessage(result.error || 'Identitas atau kata sandi tidak cocok.');
+    try {
+      await signInWithEmail(email, password);
+    } catch (err: any) {
+      setErrorMessage(
+        err?.code === 'auth/too-many-requests'
+          ? 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'
+          : 'Email atau password salah.'
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
+  const handleForgotPassword = async () => {
+    setErrorMessage(null);
+    if (!email.trim()) {
+      setErrorMessage('Isi email sekolah dulu, lalu klik "Lupa password?".');
+      return;
+    }
+    try {
+      await resetPassword(email);
+    } catch {
+      // Same message either way so the form does not reveal which emails are registered.
+    }
+    setNotice('Jika email terdaftar, link untuk mengatur ulang password sudah dikirim ke email sekolah Anda.');
+  };
+
   return (
-    <div className="min-h-screen w-full bg-white text-[#101828] font-sans flex flex-col lg:flex-row select-none">
+    <div className="min-h-screen w-full bg-white text-zinc-900 font-sans flex flex-col lg:flex-row select-none">
       
       {/* =========================================================================
           LEFT SIDE: CLEAN WHITE LOGIN FORM CONTAINER (EXACT MATCH TO IMG1)
@@ -88,7 +107,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           {/* Header Title & Subtitle */}
           <div className="mb-8">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#111827] tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-zinc-900 tracking-tight leading-tight">
               Selamat datang kembali.
             </h1>
             <p className="text-sm sm:text-base text-zinc-500 mt-2 font-normal leading-relaxed">
@@ -97,137 +116,88 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
 
           {/* Error Notice */}
-          {errorMessage && (
-            <div className="mb-6 p-3.5 bg-red-50 border border-red-200/90 rounded-2xl flex items-start gap-3 text-xs text-red-700 animate-in fade-in duration-200">
+          {(errorMessage || authError) && (
+            <div className="mb-6 p-3.5 bg-red-50 border border-red-200/90 rounded-panel flex items-start gap-3 text-xs text-red-700 animate-in fade-in duration-200">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <span className="font-bold block">Gagal Masuk</span>
-                <span>{errorMessage}</span>
+                <span>{errorMessage || authError}</span>
               </div>
             </div>
           )}
+          {notice && (
+            <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 rounded-panel text-xs text-emerald-800">{notice}</div>
+          )}
 
-          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
-            
-            {/* Field 1: Email Address */}
             <div>
-              <label className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">
-                Email Address
-              </label>
+              <label htmlFor="login-email" className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">Email sekolah</label>
               <input
-                type="text"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="you@company.com"
-                required
-                className="w-full h-12 px-4 bg-[#F3F4F6] hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-[#E52535] rounded-xl text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all font-sans"
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@smktelkom-sda.sch.id"
+                className="w-full h-12 px-4 bg-zinc-100 hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-brand rounded-card text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
               />
             </div>
-
-            {/* Field 2: Password */}
             <div>
-              <label className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full h-12 pl-4 pr-11 bg-[#F3F4F6] hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-[#E52535] rounded-xl text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all font-sans"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer"
-                  title={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+              <label htmlFor="login-password" className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">Password</label>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full h-12 px-4 bg-zinc-100 hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-brand rounded-card text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
+              />
             </div>
-
-            {/* Row: Ingat saya checkbox & Lupa kata sandi? link */}
-            <div className="flex items-center justify-between pt-1 text-xs sm:text-sm">
-              <label className="inline-flex items-center gap-2.5 cursor-pointer text-zinc-700 select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 text-[#E52535] rounded-xs border-zinc-300 focus:ring-[#E52535] accent-[#E52535] cursor-pointer"
-                />
-                <span className="font-medium">Ingat saya</span>
-              </label>
-
-              <button
-                type="button"
-                onClick={() => setIsForgotPasswordOpen(true)}
-                className="font-semibold text-[#E52535] hover:underline cursor-pointer"
-              >
-                Lupa kata sandi?
+            <div className="flex justify-end text-xs sm:text-sm">
+              <button type="button" onClick={handleForgotPassword} className="font-semibold text-brand hover:underline cursor-pointer">
+                Lupa password?
               </button>
             </div>
-
-            {/* Primary Submit Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-12 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-red-500/25 flex items-center justify-center transition-all cursor-pointer disabled:opacity-70 mt-3"
+              className="btn-pixel flex w-full cursor-pointer"
             >
-              {isLoading ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <span>Masuk Akun</span>
-              )}
+              <span className="btn-pixel-face flex w-full h-12 items-center justify-center text-white font-bold text-sm">
+                {isLoading ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <span>Masuk</span>
+                )}
+              </span>
             </button>
+          </form>
 
-            {/* Quick Demo Accounts Selection */}
-            <div className="pt-4 mt-4 border-t border-zinc-100">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-2.5">
-                Uji Coba Akun Demo (Klik untuk Isi Otomatis):
+          {/* Dev-only role switcher: stripped from production builds. Mock sessions are not Firebase-authenticated, so writes are rejected by firestore.rules. */}
+          {import.meta.env.DEV && (
+            <div className="pt-4 mt-6 border-t border-zinc-100">
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block mb-2.5">
+                Mode development: masuk sebagai
               </span>
               <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIdentifier('rizky.syahputra@smktelkom-sda.sch.id');
-                    setPassword('123456');
-                  }}
-                  className="p-2.5 bg-zinc-50 hover:bg-red-50/60 border border-zinc-200 hover:border-[#E52535]/30 rounded-xl text-left transition-all cursor-pointer group"
-                >
-                  <span className="block text-xs font-bold text-zinc-900 group-hover:text-[#E52535]">Siswa</span>
-                  <span className="block text-[10px] text-zinc-500 truncate mt-0.5">Rizky (SIJA)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIdentifier('bambang.s@smktelkom-sda.sch.id');
-                    setPassword('123456');
-                  }}
-                  className="p-2.5 bg-zinc-50 hover:bg-red-50/60 border border-zinc-200 hover:border-[#E52535]/30 rounded-xl text-left transition-all cursor-pointer group"
-                >
-                  <span className="block text-xs font-bold text-zinc-900 group-hover:text-[#E52535]">Guru</span>
-                  <span className="block text-[10px] text-zinc-500 truncate mt-0.5">Bambang, S.T.</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIdentifier('qaysaraqeel71@gmail.com');
-                    setPassword('123456');
-                  }}
-                  className="p-2.5 bg-zinc-50 hover:bg-red-50/60 border border-zinc-200 hover:border-[#E52535]/30 rounded-xl text-left transition-all cursor-pointer group"
-                >
-                  <span className="block text-xs font-bold text-zinc-900 group-hover:text-[#E52535]">Admin</span>
-                  <span className="block text-[10px] text-zinc-500 truncate mt-0.5">Skada Hub</span>
-                </button>
+                {(['siswa', 'guru', 'admin'] as const).map((role) => {
+                  const persona = INITIAL_USERS.find((u) => u.role === role);
+                  if (!persona) return null;
+                  return (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => devSignIn(persona)}
+                      className="p-2.5 bg-zinc-50 hover:bg-red-50/60 border border-zinc-200 hover:border-brand/30 rounded-card text-left transition-all cursor-pointer"
+                    >
+                      <span className="block text-xs font-bold text-zinc-900 capitalize">{role}</span>
+                      <span className="block text-xs text-zinc-500 truncate mt-0.5">{persona.displayName}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </form>
+          )}
 
         </div>
 
@@ -236,7 +206,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <span>© 2026 SMK Telkom Sidoarjo. Hak Cipta Dilindungi Undang-Undang.</span>
           <button 
             onClick={onBack}
-            className="hover:text-[#E52535] transition-colors cursor-pointer font-medium"
+            className="hover:text-brand transition-colors cursor-pointer font-medium"
           >
             Kembali ke Beranda
           </button>
@@ -250,7 +220,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         
         {/* Large Rounded Red Floating Card Container */}
         <div 
-          className="w-full h-full min-h-[500px] lg:min-h-0 flex-1 rounded-[28px] sm:rounded-[36px] lg:rounded-[40px] relative overflow-hidden flex flex-col justify-between pt-10 sm:pt-14 px-8 sm:px-12 lg:px-14 text-white shadow-2xl"
+          className="w-full h-full min-h-[500px] lg:min-h-0 flex-1 rounded-panel sm:rounded-panel lg:rounded-panel relative overflow-hidden flex flex-col justify-between pt-10 sm:pt-14 px-8 sm:px-12 lg:px-14 text-white shadow-2xl"
           style={{
             background: 'linear-gradient(150deg, #E52535 0%, #D31F2E 45%, #991B1B 100%)'
           }}
@@ -297,54 +267,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               alt="Gedung Sekolah SMK Telkom Sidoarjo" 
               className="w-full h-auto block object-cover object-bottom max-h-[380px] sm:max-h-[440px] lg:max-h-[480px]"
             />
+            <SchoolBirds />
           </div>
 
         </div>
 
       </div>
 
-      {/* Forgot Password Help Modal */}
-      {isForgotPasswordOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-zinc-200 relative animate-in zoom-in-95 duration-200">
-            <button
-              onClick={() => setIsForgotPasswordOpen(false)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-500 transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="w-12 h-12 rounded-2xl bg-red-100 text-[#E52535] flex items-center justify-center mb-4 font-bold">
-              <HelpCircle className="w-6 h-6" />
-            </div>
-
-            <h3 className="text-lg font-bold text-zinc-900 mb-2">
-              Bantuan Kata Sandi Akun
-            </h3>
-            <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-4">
-              Untuk menjaga integritas data portofolio dan raport kejuruan, reset kata sandi dilakukan melalui verifikasi oleh pihak sekolah:
-            </p>
-
-            <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-2 mb-5 text-xs text-zinc-700">
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#E52535] shrink-0 mt-0.5" />
-                <span><strong>Siswa:</strong> Hubungi Wali Kelas atau Unit ICT Siakad SMK Telkom Sidoarjo.</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#E52535] shrink-0 mt-0.5" />
-                <span><strong>Pendidik / Mentor:</strong> Hubungi Koordinator Kurikulum & PjBL Sekolah.</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setIsForgotPasswordOpen(false)}
-              className="w-full py-2.5 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
-            >
-              Saya Mengerti
-            </button>
-          </div>
-        </div>
-      )}
 
     </div>
   );

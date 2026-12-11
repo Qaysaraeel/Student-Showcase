@@ -24,11 +24,15 @@ import {
   Zap,
   Layout
 } from 'lucide-react';
-import heroStudentImg from '../assets/images/assets/aistudio/hero_student_illustration.png';
-import { DTPTickerMarquee } from './DTPTickerMarquee';
 import { ProjectCard } from './ProjectCard';
-import { INITIAL_PROJECTS, INITIAL_USERS } from '../data/mockSeed';
-import { Project } from '../types';
+import { INITIAL_PROJECTS, SHOW_SEED } from '../data/mockSeed';
+import { useStudents } from '../context/useStudents';
+import { DtpPixelArt } from './dtp/DtpPixelArt';
+import { HeroArt, DTP_CARDS } from './hero/HeroArt';
+import { SchoolBirds } from './SchoolBirds';
+import { PixelEmpty } from './PixelEmpty';
+import { QuoteBanner } from './QuoteBanner';
+import { Project, ProjectCategory } from '../types';
 import {
   PixelVisualDesignIcon,
   PixelDigitalMarketingIcon,
@@ -48,7 +52,21 @@ interface DigitalTalentProgramProps {
   projects?: Project[];
   onSelectProject?: (project: Project) => void;
   selectedCategoryCode?: string;
+  onSelectTrack?: (code: string) => void;
 }
+
+// Track code -> DTP category as stored on projects (category) and students (specialization).
+const DTP_CODE_TO_CATEGORY: Record<string, ProjectCategory> = {
+  VCD: 'Visual Communication Designer',
+  DM: 'Digital Marketing',
+  AI: 'Artificial Intelligence',
+  SD: 'Software Developer',
+  CE: 'Cloud Engineer',
+  CS: 'Cyber Security',
+  SA: 'System Administrator',
+  IoT: 'Internet of Things',
+  NI: 'Network Infrastructure'
+};
 
 export interface DTPTrackFullData {
   id: string;
@@ -66,131 +84,12 @@ export interface DTPTrackFullData {
 }
 
 // Pixel Artwork Graphic Component for Track Overview Left Column
-const PixelTrackArt: React.FC<{ code: string }> = ({ code }) => {
-  return (
-    <div className="relative w-full max-w-[320px] sm:max-w-[360px] aspect-square mx-auto flex items-center justify-center p-4">
-      {code === 'VCD' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          {/* Lightbulb (Idea) */}
-          <rect x="75" y="25" width="50" height="50" fill="#E52535" />
-          <rect x="70" y="30" width="60" height="40" fill="#E52535" />
-          <rect x="80" y="20" width="40" height="60" fill="#E52535" />
-          {/* Bulb Filament Inner Lines */}
-          <path d="M90 40 L90 55 M110 40 L110 55 M90 55 Q100 65 110 55" stroke="black" strokeWidth="4" strokeLinecap="square" />
-          <rect x="85" y="75" width="30" height="10" fill="#111827" />
-          <rect x="90" y="85" width="20" height="8" fill="#111827" />
-          {/* Outer Pixel Black Outlines */}
-          <path d="M70 25 H130 V75 H70 Z" stroke="black" strokeWidth="4" strokeDasharray="8 8" fill="none" />
-          
-          {/* Left Cursor Arrow (Pixel Cursor) */}
-          <g transform="translate(20, 60)">
-            <path d="M10 10 L10 70 L28 52 L42 80 L52 75 L38 48 L60 48 Z" fill="white" stroke="black" strokeWidth="5" strokeLinejoin="miter" />
-          </g>
-          
-          {/* Right Pencil (Pixel Pencil) */}
-          <g transform="translate(110, 65) rotate(25)">
-            <rect x="10" y="10" width="22" height="65" fill="#E52535" stroke="black" strokeWidth="4" />
-            <polygon points="10,75 21,95 32,75" fill="#111827" stroke="black" strokeWidth="4" />
-            <rect x="10" y="0" width="22" height="10" fill="#FDA29B" stroke="black" strokeWidth="4" />
-          </g>
-        </svg>
-      )}
-
-      {code === 'DM' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <polygon points="40,70 120,40 120,120 40,90" fill="#E52535" stroke="black" strokeWidth="5" />
-          <rect x="20" y="70" width="20" height="20" fill="#111827" stroke="black" strokeWidth="4" />
-          <rect x="60" y="85" width="20" height="40" fill="#111827" stroke="black" strokeWidth="4" transform="rotate(-15 60 85)" />
-          <path d="M140 50 Q160 80 140 110" stroke="#E52535" strokeWidth="8" strokeLinecap="square" />
-          <path d="M160 35 Q190 80 160 125" stroke="black" strokeWidth="8" strokeLinecap="square" />
-        </svg>
-      )}
-
-      {code === 'AI' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <rect x="45" y="45" width="110" height="110" fill="#E52535" stroke="black" strokeWidth="6" />
-          <rect x="65" y="65" width="70" height="70" fill="#111827" />
-          <circle cx="85" cy="85" r="8" fill="white" />
-          <circle cx="115" cy="85" r="8" fill="white" />
-          <circle cx="100" cy="115" r="8" fill="white" />
-          <line x1="85" y1="85" x2="115" y2="85" stroke="white" strokeWidth="4" />
-          <line x1="85" y1="85" x2="100" y2="115" stroke="white" strokeWidth="4" />
-          <line x1="115" y1="85" x2="100" y2="115" stroke="white" strokeWidth="4" />
-          <rect x="25" y="60" width="20" height="10" fill="black" />
-          <rect x="25" y="95" width="20" height="10" fill="black" />
-          <rect x="25" y="130" width="20" height="10" fill="black" />
-          <rect x="155" y="60" width="20" height="10" fill="black" />
-          <rect x="155" y="95" width="20" height="10" fill="black" />
-          <rect x="155" y="130" width="20" height="10" fill="black" />
-        </svg>
-      )}
-
-      {code === 'SD' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <rect x="25" y="35" width="150" height="100" rx="8" fill="#111827" stroke="black" strokeWidth="6" />
-          <rect x="35" y="45" width="130" height="80" rx="4" fill="#E52535" />
-          <path d="M60 70 L45 85 L60 100" stroke="white" strokeWidth="7" strokeLinecap="square" strokeLinejoin="miter" />
-          <path d="M140 70 L155 85 L140 100" stroke="white" strokeWidth="7" strokeLinecap="square" strokeLinejoin="miter" />
-          <line x1="110" y1="65" x2="90" y2="105" stroke="white" strokeWidth="7" strokeLinecap="square" />
-          <rect x="85" y="135" width="30" height="25" fill="#111827" stroke="black" strokeWidth="4" />
-          <rect x="60" y="160" width="80" height="12" fill="#111827" stroke="black" strokeWidth="4" />
-        </svg>
-      )}
-
-      {code === 'CE' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <path d="M50 120 A 30 30 0 0 1 70 65 A 40 40 0 0 1 140 65 A 30 30 0 0 1 160 120 Z" fill="#E52535" stroke="black" strokeWidth="6" />
-          <rect x="65" y="85" width="70" height="16" fill="#111827" stroke="white" strokeWidth="2" />
-          <rect x="65" y="105" width="70" height="16" fill="#111827" stroke="white" strokeWidth="2" />
-          <circle cx="75" cy="93" r="3" fill="#E52535" />
-          <circle cx="75" cy="113" r="3" fill="#E52535" />
-        </svg>
-      )}
-
-      {code === 'CS' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <path d="M100 25 L160 50 V110 C160 150 100 175 100 175 C100 175 40 150 40 110 V50 Z" fill="#E52535" stroke="black" strokeWidth="6" />
-          <rect x="75" y="90" width="50" height="40" rx="4" fill="#111827" stroke="white" strokeWidth="3" />
-          <path d="M85 90 V75 A15 15 0 0 1 115 75 V90" stroke="#111827" strokeWidth="6" fill="none" />
-          <circle cx="100" cy="105" r="5" fill="white" />
-        </svg>
-      )}
-
-      {code === 'SA' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <rect x="40" y="30" width="120" height="140" rx="6" fill="#111827" stroke="black" strokeWidth="6" />
-          <rect x="52" y="45" width="96" height="30" fill="#E52535" />
-          <rect x="52" y="85" width="96" height="30" fill="#E52535" />
-          <rect x="52" y="125" width="96" height="30" fill="#E52535" />
-          <circle cx="68" cy="60" r="4" fill="white" />
-          <circle cx="68" cy="100" r="4" fill="white" />
-          <circle cx="68" cy="140" r="4" fill="white" />
-        </svg>
-      )}
-
-      {code === 'IoT' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <rect x="50" y="50" width="100" height="100" rx="8" fill="#111827" stroke="black" strokeWidth="6" />
-          <rect x="70" y="70" width="60" height="60" fill="#E52535" />
-          <path d="M100 25 A 40 40 0 0 1 140 45" stroke="#E52535" strokeWidth="6" strokeLinecap="square" />
-          <path d="M100 15 A 50 50 0 0 1 155 40" stroke="black" strokeWidth="6" strokeLinecap="square" />
-        </svg>
-      )}
-
-      {code === 'NI' && (
-        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-md select-none" fill="none">
-          <rect x="30" y="80" width="140" height="60" rx="8" fill="#111827" stroke="black" strokeWidth="6" />
-          <rect x="45" y="95" width="110" height="30" fill="#E52535" />
-          <rect x="55" y="30" width="10" height="50" fill="black" />
-          <rect x="135" y="30" width="10" height="50" fill="black" />
-          <circle cx="60" cy="110" r="4" fill="white" />
-          <circle cx="80" cy="110" r="4" fill="white" />
-          <circle cx="100" cy="110" r="4" fill="white" />
-        </svg>
-      )}
-    </div>
-  );
-};
+const PixelTrackArt: React.FC<{ code: string }> = ({ code }) => (
+  <div className="relative w-full max-w-[320px] sm:max-w-[360px] aspect-square mx-auto flex items-center justify-center">
+    <DtpPixelArt code={code} />
+  </div>
+);
+const STEP_TOP = 'polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% 100%, 0 100%)';
 
 // 9 Comprehensive Master DTP Tracks Data
 export const MASTER_DTP_TRACKS: DTPTrackFullData[] = [
@@ -544,7 +443,8 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
   isFullPage = false,
   projects,
   onSelectProject,
-  selectedCategoryCode
+  selectedCategoryCode,
+  onSelectTrack
 }) => {
   // Active Category Code State (Default 'VCD' matching reference design or selectedCategoryCode)
   const [activeCode, setActiveCode] = useState<string>(selectedCategoryCode || 'VCD');
@@ -555,50 +455,47 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
     }
   }, [selectedCategoryCode]);
   
-  // Sub Tab State for Skill vs Career Prospects ('skill' | 'career')
-  const [subTab, setSubTab] = useState<'skill' | 'career'>('skill');
+  // Cards pop in one by one the first time the grid scrolls into view.
+  const cardsRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = cardsRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect(); } }, { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Hero cycles through the 9 track characters, starting from (and jumping to) the active track.
+  const [heroCode, setHeroCode] = useState(activeCode);
+  React.useEffect(() => setHeroCode(activeCode), [activeCode]);
+  React.useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setTimeout(() => {
+      const i = MASTER_DTP_TRACKS.findIndex(t => t.code === heroCode);
+      setHeroCode(MASTER_DTP_TRACKS[(i + 1) % MASTER_DTP_TRACKS.length].code);
+    }, 6000);
+    return () => clearTimeout(id);
+  }, [heroCode]);
+  const heroTrack = MASTER_DTP_TRACKS.find(t => t.code === heroCode) || MASTER_DTP_TRACKS[0];
 
   // Active track full data object
   const activeTrack = MASTER_DTP_TRACKS.find(t => t.code === activeCode) || MASTER_DTP_TRACKS[0];
 
   // List of projects (using prop or fallback INITIAL_PROJECTS)
-  const allProjects = projects && projects.length > 0 ? projects : INITIAL_PROJECTS;
+  const allProjects = (projects && projects.length > 0 ? projects : (SHOW_SEED ? INITIAL_PROJECTS : []))
+    .filter(p => p.status === 'approved');
 
   // Real student preview avatars for the talent count display
-  const studentPreviewAvatars = useMemo(() => {
-    return INITIAL_USERS.filter(u => u.role === 'siswa' && u.avatarUrl).slice(0, 3);
-  }, []);
+  const students = useStudents();
 
-  // Filtered projects specifically for active DTP Track (no category filter pills)
-  const trackProjects = useMemo(() => {
-    const codeLower = activeTrack.code.toLowerCase();
-    
-    const trackKeywords: Record<string, string[]> = {
-      vcd: ['ui/ux', 'design', 'visual', 'figma', 'branding', 'editing', 'multimedia', 'vcd'],
-      dm: ['digital marketing', 'marketing', 'growth', 'seo', 'sem', 'content', 'analytics', 'e-commerce'],
-      ai: ['ai', 'artificial intelligence', 'machine learning', 'python', 'nlp', 'vision', 'data science'],
-      sd: ['software developer', 'website', 'mobile', 'fullstack', 'react', 'next.js', 'app'],
-      ce: ['cloud engineer', 'cloud', 'docker', 'kubernetes', 'aws', 'devops'],
-      cs: ['cyber security', 'security', 'hacking', 'forensic', 'penetration', 'linux'],
-      sa: ['system administrator', 'sysadmin', 'server', 'linux', 'proxmox', 'active directory'],
-      iot: ['iot', 'internet of things', 'esp32', 'arduino', 'hardware', 'sensor', 'mqtt'],
-      ni: ['network infrastructure', 'networking', 'fiber', 'mikrotik', 'cisco', 'vlan', 'router']
-    };
-
-    const keywords = trackKeywords[codeLower] || [codeLower];
-
-    const matched = allProjects.filter(p => {
-      const textToSearch = `${p.title} ${p.category} ${p.tagline} ${p.description} ${p.techStack.join(' ')} ${p.major}`.toLowerCase();
-      return keywords.some(kw => textToSearch.includes(kw));
-    });
-
-    if (matched.length < 3) {
-      const remaining = allProjects.filter(p => !matched.some(m => m.id === p.id));
-      return [...matched, ...remaining].slice(0, 3);
-    }
-
-    return matched.slice(0, 6);
-  }, [activeTrack.code, allProjects]);
+  // Projects and students of the active track: exact match on the DTP category stored in the data.
+  const trackCategory = DTP_CODE_TO_CATEGORY[activeTrack.code];
+  const trackProjects = useMemo(
+    () => allProjects.filter(p => p.category === trackCategory).slice(0, 6),
+    [trackCategory, allProjects]
+  );
+  const trackStudents = useMemo(() => students.filter(u => u.specialization === trackCategory), [students, trackCategory]);
+  const studentPreviewAvatars = useMemo(() => trackStudents.filter(u => u.avatarUrl).slice(0, 3), [trackStudents]);
 
   // Overview 9 Cards data for Beranda view
   const overviewCards = [
@@ -607,63 +504,72 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
       num: '01',
       title: 'Visual Communication Designer',
       icon: PixelVisualDesignIcon,
-      description: 'Kurikulum relevan yang menggabungkan teknologi, karakter, dan kompetensi masa depan.'
+      description: 'Merancang identitas visual, ilustrasi, dan antarmuka yang komunikatif.',
+      tools: ['Figma', 'Illustrator', 'Photoshop']
     },
     {
       code: 'DM',
       num: '02',
       title: 'Digital Marketing',
       icon: PixelDigitalMarketingIcon,
-      description: 'Kurikulum relevan yang menggabungkan teknologi, karakter, dan kompetensi masa depan.'
+      description: 'Menyusun strategi konten, kampanye, dan analitik untuk pemasaran digital.',
+      tools: ['Meta Ads', 'Canva', 'Google Analytics']
     },
     {
       code: 'AI',
       num: '03',
       title: 'Artificial Intelligence',
       icon: PixelAIIcon,
-      description: 'Kurikulum relevan yang menggabungkan teknologi, karakter, dan kompetensi masa depan.'
+      description: 'Membangun model machine learning dan computer vision untuk masalah nyata.',
+      tools: ['Python', 'TensorFlow', 'OpenCV']
     },
     {
       code: 'SD',
       num: '04',
       title: 'Software Developer',
       icon: PixelSoftwareDeveloperIcon,
-      description: 'Kurikulum relevan yang menggabungkan teknologi, karakter, dan kompetensi masa depan.'
+      description: 'Mengembangkan aplikasi web dan mobile dari rancangan hingga rilis.',
+      tools: ['JavaScript', 'React', 'Laravel']
     },
     {
       code: 'CE',
       num: '05',
       title: 'Cloud Engineer',
       icon: PixelCloudIcon,
-      description: 'Membentuk pribadi yang berakhlak mulia, mandiri, dan siap menjadi pemimpin masa depan.'
+      description: 'Men-deploy dan mengelola layanan di infrastruktur cloud yang andal.',
+      tools: ['AWS', 'Docker', 'Kubernetes']
     },
     {
       code: 'CS',
       num: '06',
       title: 'Cyber Security',
       icon: PixelCyberSecurityIcon,
-      description: 'Lingkungan belajar modern berbasis teknologi untuk mendorong kreativitas dan inovasi siswa.'
+      description: 'Mengamankan sistem lewat pengujian penetrasi dan analisis ancaman.',
+      tools: ['Kali Linux', 'Burp Suite', 'Wireshark']
     },
     {
       code: 'SA',
       num: '07',
       title: 'System Administrator',
       icon: PixelSystemAdminIcon,
-      description: 'Mempersiapkan siswa untuk bersaing di tingkat global dengan wawasan internasional.'
+      description: 'Mengelola server, layanan, dan otomasi operasional sistem.',
+      tools: ['Linux', 'Bash', 'Ansible']
     },
     {
       code: 'IoT',
       num: '08',
       title: 'Internet of Things',
       icon: PixelIoTIcon,
-      description: 'Membekali siswa dengan kompetensi dan pengalaman yang relevan untuk dunia kerja.'
+      description: 'Merakit perangkat cerdas yang terhubung, dari sensor hingga dashboard.',
+      tools: ['Arduino', 'ESP32', 'MQTT']
     },
     {
       code: 'NI',
       num: '09',
       title: 'Network Infrastructure',
       icon: PixelNetworkInfrastructureIcon,
-      description: 'Menghubungkan pembelajaran dengan dunia industri melalui kemitraan.'
+      description: 'Merancang dan mengonfigurasi jaringan kabel, nirkabel, dan fiber.',
+      tools: ['Cisco', 'MikroTik', 'Packet Tracer']
     }
   ];
 
@@ -677,75 +583,69 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
         <section className="w-full bg-white pt-12 sm:pt-16 pb-0 select-none overflow-hidden" id="digital-talent">
           
           {/* Header Section */}
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
             <div>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#111827] tracking-tight leading-tight">
-                Program Unggulan <br />
-                <span className="text-[#E52535]">Digital Talent Program</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
+                Digital Talent <span className="text-brand">Program</span>
               </h2>
+              <p className="text-zinc-500 text-sm mt-1.5">9 bidang keahlian yang ditekuni siswa sejak kelas X, lengkap dengan karya PjBL-nya.</p>
             </div>
-
-            {/* Tombol Jelajah Selengkapnya */}
             {onExploreProjects && (
               <button
                 onClick={onExploreProjects}
-                className="inline-flex items-center gap-3 pl-5 pr-2 py-2 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                className="btn-pixel btn-pixel--dark self-start md:self-auto inline-flex cursor-pointer shrink-0"
               >
-                <span>Jelajah Selengkapnya</span>
-                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                <span className="btn-pixel-face inline-flex items-center gap-2 h-11 pl-5 pr-2 text-white text-sm font-medium">
+                  Jelajah program
+                  <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
                 </span>
               </button>
             )}
           </div>
 
-          {/* 9 Cards Overview Grid */}
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-            {overviewCards.map((card) => {
+          {/* 9 DTP cards */}
+          <div ref={cardsRef} className="dtp-cards max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {overviewCards.map((card, i) => {
               const Icon = card.icon;
-              const isSelected = activeCode === card.code;
               return (
-                <div
+                <button
                   key={card.code}
+                  type="button"
                   id={`dtp-card-${card.code.toLowerCase()}`}
                   onClick={() => {
                     setActiveCode(card.code);
-                    if (onExploreProjects) onExploreProjects();
+                    if (onSelectTrack) onSelectTrack(card.code);
+                    else onExploreProjects?.();
                   }}
-                  className={`bg-white rounded-3xl border transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between group cursor-pointer shadow-2xs hover:shadow-md ${
-                    isSelected ? 'border-[#E52535] ring-2 ring-[#E52535]/30 bg-red-50/20 scale-[1.01]' : 'border-zinc-200 hover:border-[#E52535]/40'
-                  }`}
+                  style={{ '--i': i } as React.CSSProperties}
+                  className="dtp-card group relative text-left bg-white rounded-panel border border-zinc-200 p-6 flex flex-col cursor-pointer"
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-5">
-                      <div className="w-12 h-12 rounded-xl bg-[#FEF3F2] flex items-center justify-center text-[#E52535] group-hover:bg-[#E52535] group-hover:text-white transition-all duration-200 shadow-none">
-                        <Icon className="w-6 h-6 transition-transform duration-200 group-hover:scale-110" />
-                      </div>
-                      <span className="text-xs font-bold text-zinc-400 group-hover:text-[#E52535] transition-colors font-mono">
-                        {card.num}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg sm:text-xl font-bold text-zinc-900 group-hover:text-[#E52535] transition-colors leading-snug mb-2.5">
-                      {card.title}
-                    </h3>
-
-                    <p className="text-xs sm:text-sm text-zinc-500 leading-relaxed">
-                      {card.description}
-                    </p>
+                  <div className="flex items-center justify-between">
+                    <span className="dtp-card-icon w-11 h-11 rounded-card bg-brand-subtle text-brand flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white">
+                      <Icon className="w-6 h-6" />
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-xs font-medium text-zinc-600 font-mono">{card.code}</span>
                   </div>
-                </div>
+                  <h3 className="mt-5 text-lg font-semibold text-zinc-900 tracking-tight">{card.title}</h3>
+                  <p className="mt-1.5 text-sm text-zinc-500 leading-relaxed">{card.description}</p>
+                  <div className="mt-auto pt-5 flex items-center gap-1.5">
+                    {card.tools.map((t) => (
+                      <span key={t} className="px-2 py-0.5 rounded-full border border-zinc-200 text-xs text-zinc-600 whitespace-nowrap">{t}</span>
+                    ))}
+                    <span className="dtp-card-arrow ml-auto w-8 h-8 shrink-0 rounded-full bg-zinc-100 text-zinc-900 flex items-center justify-center transition-colors group-hover:bg-brand group-hover:text-white" aria-hidden="true">
+                      <ArrowUpRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </button>
               );
             })}
           </div>
 
           {/* Quote Banner: "Dari ide kecil untuk perubahan besar." */}
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16">
-            <img 
-              src="/assets/aistudio/Container_55d34e35.png" 
-              alt="Dari ide kecil untuk perubahan besar." 
-              className="w-full h-auto block object-cover rounded-2xl select-none"
-            />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16">
+            <QuoteBanner />
           </div>
 
           {/* Banner Gedung Sekolah SMK Telkom Sidoarjo (Full Image) */}
@@ -755,6 +655,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
               alt="Gedung SMK Telkom Sidoarjo & Siswa Upacara" 
               className="w-full h-auto block object-cover select-none"
             />
+            <SchoolBirds />
           </div>
 
         </section>
@@ -773,11 +674,11 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
               }}
             />
 
-            <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-[#E52535]/[0.05] rounded-xs pointer-events-none" />
-            <div className="absolute top-48 left-1/4 w-5 h-5 bg-[#101828]/[0.04] rounded-xs pointer-events-none" />
-            <div className="absolute top-36 right-1/4 w-7 h-7 bg-[#E52535]/[0.06] rounded-xs pointer-events-none" />
-            <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-[#E52535]/[0.04] rounded-xs pointer-events-none" />
-            <div className="absolute bottom-48 left-12 w-6 h-6 bg-[#101828]/[0.03] rounded-xs pointer-events-none" />
+            <div className="absolute top-28 left-8 sm:left-20 w-8 h-8 bg-brand/[0.05] rounded-xs pointer-events-none" />
+            <div className="absolute top-48 left-1/4 w-5 h-5 bg-zinc-900/[0.04] rounded-xs pointer-events-none" />
+            <div className="absolute top-36 right-1/4 w-7 h-7 bg-brand/[0.06] rounded-xs pointer-events-none" />
+            <div className="absolute bottom-32 right-12 sm:right-24 w-10 h-10 bg-brand/[0.04] rounded-xs pointer-events-none" />
+            <div className="absolute bottom-48 left-12 w-6 h-6 bg-zinc-900/[0.03] rounded-xs pointer-events-none" />
 
             <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-28 sm:pt-36 lg:pt-40 pb-6 lg:pb-10">
               <div className="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14">
@@ -787,11 +688,11 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                   <div className="flex items-center gap-1.5 text-sm sm:text-[15px] mb-3 sm:mb-4 tracking-[-0.01em]">
                     <span className="font-semibold text-zinc-800">Program</span>
                     <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-                    <span className="font-semibold text-[#E52535]">Digital Talent Program</span>
+                    <span className="font-semibold text-brand">Digital Talent Program</span>
                   </div>
 
                   <h1 className="text-4xl sm:text-5xl lg:text-[54px] xl:text-[60px] font-extrabold tracking-[-0.03em] leading-[1.1] text-zinc-900 mb-4 sm:mb-5">
-                    <span className="text-[#E52535] block">9 Peminatan</span>
+                    <span className="text-cling text-brand block w-fit">9 Peminatan</span>
                     <span className="text-zinc-900">Keahlian Siswa</span>
                   </h1>
 
@@ -803,24 +704,26 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                     {onExploreProjects && (
                       <button 
                         onClick={onExploreProjects}
-                        className="inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 rounded-full bg-[#E52535] text-white text-sm sm:text-base font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group"
+                        className="btn-pixel inline-flex cursor-pointer"
                       >
-                        <span>Eksplorasi Proyek</span>
-                        <span className="w-8 h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                          <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                        <span className="btn-pixel-face inline-flex items-center gap-3.5 pl-6 pr-2.5 py-2.5 sm:py-3 text-white text-sm sm:text-base font-bold tracking-[-0.01em]">
+                          <span>Eksplorasi Proyek</span>
+                          <span className="btn-pixel-chip w-8 h-8 flex items-center justify-center">
+                            <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                          </span>
                         </span>
                       </button>
                     )}
 
                     <div className="flex items-center gap-3">
                       <div className="flex -space-x-2">
-                        <div className="w-8 h-8 rounded-full bg-[#E52535] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                        <div className="w-8 h-8 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                           09
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                        <div className="w-8 h-8 rounded-full bg-[#FDA29B] text-[#912018] text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                           DTP
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-[#1D2939] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
+                        <div className="w-8 h-8 rounded-full bg-zinc-800 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white shadow-2xs">
                           EK
                         </div>
                       </div>
@@ -833,39 +736,19 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                 </div>
 
                 <div className="w-full lg:w-1/2 flex items-center justify-center lg:justify-end">
-                  <div className="relative w-full max-w-md lg:max-w-lg xl:max-w-xl flex items-center justify-center">
-                    <img 
-                      src={heroStudentImg} 
-                      alt="Siswa SMK Telkom Digital Talent Program" 
-                      className="w-full h-auto max-h-[500px] object-contain select-none pointer-events-none transition-transform hover:scale-101 duration-300"
-                    />
-                  </div>
+                  <HeroArt
+                    src={`/assets/dtp/${heroTrack.code.toLowerCase()}.webp`}
+                    alt={`Siswa DTP ${heroTrack.titleFirst} ${heroTrack.titleSecond}`}
+                    ratio={[622, 800]}
+                    height={96}
+                    cards={DTP_CARDS}
+                  />
                 </div>
 
               </div>
             </div>
 
-            <div className="w-full mt-4 sm:mt-6 overflow-hidden leading-none select-none pointer-events-none">
-              <img 
-                src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-                alt="Telkom Pixel Graphic Divider" 
-                className="w-full h-10 sm:h-14 lg:h-16 object-cover object-bottom"
-              />
-            </div>
           </section>
-
-          {/* MARQUEE TICKER (9 Nama DTP Looping Lambat Red Background + Black Dots) */}
-          <DTPTickerMarquee />
-
-          {/* STEPPED PIXEL DIVIDER */}
-          <div className="w-full overflow-hidden leading-none select-none pointer-events-none relative z-10">
-            <img 
-              src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-              alt="Telkom Stepped Pixel Graphic Divider" 
-              className="w-full h-10 sm:h-14 lg:h-16 object-cover object-top"
-              style={{ transform: 'scaleY(-1)' }}
-            />
-          </div>
 
           {/* MAIN DTP INTERACTIVE CATEGORIES SECTION */}
           <section className="w-full bg-white pt-10 sm:pt-14 pb-0 select-none" id="digital-talent">
@@ -877,82 +760,101 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                   Program Peminatan
                 </p>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight">
-                  9 Pilihan <span className="text-[#E52535]">Digital Talent Program</span>
+                  9 Pilihan <span className="text-brand">Digital Talent Program</span>
                 </h2>
               </div>
 
-              {/* 9 FOLDER TABS BAR (100% PERSIS IMAGE REFERENCE) */}
+              {/* 9 pixel folder tabs: stepped tops on a dark baseline; the active one rises in red */}
               <div className="relative mb-12 select-none">
-                {/* Continuous Horizontal Bottom Gray Line */}
-                <div className="absolute bottom-0 inset-x-0 border-b-2 border-zinc-400 pointer-events-none z-0" />
-
-                {/* Connected Folder Tabs Container */}
-                <div className="relative z-10 flex items-end justify-center gap-2.5 sm:gap-3.5 overflow-x-auto pt-2 pb-0 scrollbar-none px-2">
+                <div className="absolute bottom-0 inset-x-0 h-[3px] bg-zinc-300 pointer-events-none z-0" />
+                <div role="tablist" aria-label="Pilih program DTP" className="relative z-10 flex items-end justify-center gap-1.5 sm:gap-2 overflow-x-auto pt-3 pb-0 scrollbar-none px-2">
                   {MASTER_DTP_TRACKS.map((t) => {
                     const isActive = t.code === activeCode;
                     return (
                       <button
                         key={t.code}
+                        role="tab"
+                        aria-selected={isActive}
                         onClick={() => setActiveCode(t.code)}
-                        className={`relative px-5 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base font-extrabold rounded-t-xl sm:rounded-t-2xl transition-all duration-200 cursor-pointer shrink-0 border-t-2 border-x-2 active:scale-95 ${
-                          isActive
-                            ? 'bg-[#E52535] text-white border-[#E52535] shadow-md shadow-red-500/20 z-10'
-                            : 'bg-white text-zinc-600 border-zinc-400 hover:text-[#E52535] hover:border-zinc-500 z-0'
+                        style={{ clipPath: STEP_TOP }}
+                        className={`dtp-tab relative shrink-0 cursor-pointer font-mono font-bold text-sm sm:text-lg px-4 sm:px-6 ${
+                          isActive ? 'is-active bg-brand text-white pt-4 pb-3 sm:pt-5 sm:pb-4' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 pt-2.5 pb-2.5 sm:pt-3 sm:pb-3'
                         }`}
                       >
-                        {t.code}
+                        {isActive && <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-[#ff6b70]" />}
+                        <span className="relative">{t.code}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* DYNAMIC OVERVIEW SECTION FOR ACTIVE CATEGORY (NO CONTAINER / SEAMLESS BACKGROUND) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center mb-8 sm:mb-12 py-2 sm:py-4">
-                
+              {/* Active track overview; re-keyed so it pops in on every switch */}
+              <div key={activeCode} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center mb-8 sm:mb-12 py-2 sm:py-4">
+
                 <div className="lg:col-span-5 flex items-center justify-center">
-                  <PixelTrackArt code={activeTrack.code} />
+                  <div className="hero-pop relative w-full max-w-[340px] aspect-square bg-white border-[3px] border-zinc-900 p-3" style={{ boxShadow: '8px 8px 0 #1b1d24' }}>
+                    <div className="hero-grid absolute inset-0 opacity-40" aria-hidden style={{ backgroundImage: 'linear-gradient(rgba(16,24,40,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(16,24,40,0.08) 1px, transparent 1px)' }} />
+                    <span className="absolute -top-[3px] -left-[3px] px-2 py-0.5 bg-zinc-900 text-white font-mono text-[11px] font-bold">{activeTrack.code}.exe</span>
+                    <span aria-hidden className="absolute top-1 right-2 flex gap-1"><i className="w-2 h-2 bg-brand" /><i className="w-2 h-2 bg-[#facc15]" /><i className="w-2 h-2 bg-[#22c55e]" /></span>
+                    <div className="relative w-full h-full pt-4"><PixelTrackArt code={activeTrack.code} /></div>
+                  </div>
                 </div>
 
                 <div className="lg:col-span-7 flex flex-col justify-center text-left">
-                  <span className="text-xs sm:text-sm font-mono font-bold text-[#E52535] mb-2 tracking-wide block">
-                    [ {activeTrack.num} ]
+                  <span className="hero-pop self-start mb-3 inline-flex items-center gap-2 px-2.5 py-1 bg-zinc-900 text-white font-mono text-xs font-bold tracking-wider">
+                    <span className="w-2 h-2 bg-brand" aria-hidden /> PROGRAM {activeTrack.num} / 09
                   </span>
 
                   <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight leading-tight mb-3">
                     <span>{activeTrack.titleFirst} </span>
-                    <span className="text-[#E52535]">{activeTrack.titleSecond}</span>
+                    <span className="text-cling text-brand inline-block">{activeTrack.titleSecond}</span>
                   </h3>
 
                   <p className="text-sm sm:text-base text-zinc-600 leading-relaxed mb-6 font-normal">
                     {activeTrack.description}
                   </p>
 
-                  <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2.5">
-                    FOKUS PEMBELAJARAN
+                  <p className="font-mono text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2.5">
+                    &gt; Fokus pembelajaran
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                     {activeTrack.learningFocus.map((focusItem, idx) => (
                       <span
                         key={idx}
-                        className="bg-[#E52535] text-white text-xs font-semibold px-3 py-1.5 rounded-md shadow-2xs tracking-tight"
+                        className="hero-pop bg-white text-zinc-900 text-xs font-semibold px-3 py-1.5 border-2 border-zinc-900 tracking-tight"
+                        style={{ boxShadow: '2px 2px 0 #e52535', animationDelay: `${0.1 + idx * 0.06}s` }}
                       >
                         {focusItem}
                       </span>
                     ))}
                   </div>
 
+                  <p className="font-mono text-xs font-bold text-zinc-500 uppercase tracking-wider mt-6 mb-2.5">
+                    &gt; Jalur karier
+                  </p>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-semibold text-zinc-800">
+                    {activeTrack.careerProspects.map((cp) => (
+                      <li key={cp.title} className="inline-flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 bg-brand shrink-0" aria-hidden />
+                        {cp.title}
+                      </li>
+                    ))}
+                  </ul>
+
                   {/* CTA: LIHAT TALENT & KETERANGAN JUMLAH SISWA */}
                   <div className="flex flex-wrap items-center gap-4 sm:gap-6 mt-6 sm:mt-8">
                     <button
                       type="button"
                       onClick={() => onExploreStudents?.()}
-                      className="inline-flex items-center gap-2.5 sm:gap-3 pl-4 sm:pl-5 pr-1.5 sm:pr-2 py-1.5 sm:py-2 rounded-full bg-[#111827] text-white text-xs sm:text-sm font-semibold tracking-[-0.01em] shadow-sm hover:bg-black hover:shadow-md transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                      className="btn-pixel btn-pixel--dark inline-flex cursor-pointer shrink-0"
                     >
-                      <span>Lihat Talent</span>
-                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white text-[#111827] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                        <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
+                      <span className="btn-pixel-face inline-flex items-center gap-2.5 sm:gap-3 pl-4 sm:pl-5 pr-1.5 sm:pr-2 py-1.5 sm:py-2 text-white text-xs sm:text-sm font-semibold tracking-[-0.01em]">
+                        <span>Lihat Talent</span>
+                        <span className="btn-pixel-chip w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center">
+                          <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
+                        </span>
                       </span>
                     </button>
 
@@ -968,7 +870,7 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
                         ))}
                       </div>
                       <span className="text-xs sm:text-sm font-medium text-zinc-600 whitespace-nowrap tracking-tight">
-                        <strong className="font-bold text-zinc-900">120+</strong> Siswa Berbakat
+                        <strong className="font-bold text-zinc-900">{trackStudents.length}</strong> Siswa Terdaftar
                       </span>
                     </div>
                   </div>
@@ -978,168 +880,6 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
 
             </div>
 
-            {/* STEPPED PIXEL GRAPHIC DIVIDER (HIASAN WARNA MERAH SEPERTI PADA BAGIAN BAWAH HERO) */}
-            <div className="w-full mt-4 sm:mt-8 overflow-hidden leading-none select-none pointer-events-none -mb-[1px]">
-              <img 
-                src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-                alt="Telkom Pixel Graphic Divider" 
-                className="w-full h-10 sm:h-14 lg:h-16 object-cover object-bottom"
-              />
-            </div>
-          </section>
-
-          {/* =========================================================================
-              GABUNGAN SECTION: SKILL & PROSPEK KARIER (FULL-WIDTH RED SECTION)
-             ========================================================================= */}
-          <section className="w-full bg-[#E52535] py-16 sm:py-20 text-white select-none relative overflow-hidden">
-            
-            {/* Blueprint Dashed Grid Overlay (Subtle) */}
-            <svg 
-              className="absolute inset-0 w-full h-full pointer-events-none opacity-20" 
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <pattern id="merged-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-                  <line x1="0" y1="24" x2="48" y2="24" stroke="rgba(255,255,255,0.3)" strokeDasharray="3 3" strokeWidth="1" />
-                  <line x1="24" y1="0" x2="24" y2="48" stroke="rgba(255,255,255,0.3)" strokeDasharray="3 3" strokeWidth="1" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#merged-grid)" />
-            </svg>
-
-            <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6">
-              
-              {/* Header Gabungan */}
-              <div className="text-center mb-10 sm:mb-12">
-                <span className="text-xs font-mono font-bold tracking-widest text-white/80 uppercase mb-1 block">
-                  [ KOMPETENSI & PROSPEK KERJA ]
-                </span>
-                <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-2">
-                  Skill & Prospek Karier <span className="text-red-100">{activeTrack.code}</span>
-                </h3>
-                <p className="text-xs sm:text-sm text-white/90 font-medium max-w-2xl mx-auto">
-                  Gambaran keahlian utama, tools teknologi, serta ragam pilihan karier berdaya saing dari bidang {activeTrack.titleFirst} {activeTrack.titleSecond}
-                </p>
-              </div>
-
-
-
-              {/* Sidebar + Main Grid Split Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-                
-                {/* Left Column: 2 Category Toggle Buttons Stacked */}
-                <div className="lg:col-span-4 flex flex-col gap-3.5 bg-white/10 p-3 sm:p-4 rounded-2xl border border-white/20 backdrop-blur-xs">
-                  
-                  {/* Button 1: Skill & Kompetensi */}
-                  <button
-                    onClick={() => setSubTab('skill')}
-                    className={`w-full text-left p-4 sm:p-5 rounded-xl font-extrabold transition-all duration-200 flex items-center justify-between cursor-pointer border active:scale-98 ${
-                      subTab === 'skill'
-                        ? 'bg-white text-[#E52535] border-white shadow-lg shadow-black/10 scale-[1.02]'
-                        : 'bg-white/5 text-white border-white/10 hover:bg-white/15'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                        subTab === 'skill' ? 'bg-[#E52535] text-white' : 'bg-white/20 text-white'
-                      }`}>
-                        <Wrench className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs sm:text-sm font-extrabold leading-snug">
-                          Skill & Kompetensi
-                        </div>
-                        <div className={`text-[11px] font-medium ${subTab === 'skill' ? 'text-zinc-500' : 'text-white/80'}`}>
-                          8 Keahlian Utama
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className={`w-4 h-4 transition-transform ${subTab === 'skill' ? 'text-[#E52535] translate-x-1' : 'text-white/60'}`} />
-                  </button>
-
-                  {/* Button 2: Prospek Karier */}
-                  <button
-                    onClick={() => setSubTab('career')}
-                    className={`w-full text-left p-4 sm:p-5 rounded-xl font-extrabold transition-all duration-200 flex items-center justify-between cursor-pointer border active:scale-98 ${
-                      subTab === 'career'
-                        ? 'bg-white text-[#E52535] border-white shadow-lg shadow-black/10 scale-[1.02]'
-                        : 'bg-white/5 text-white border-white/10 hover:bg-white/15'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                        subTab === 'career' ? 'bg-[#E52535] text-white' : 'bg-white/20 text-white'
-                      }`}>
-                        <Briefcase className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs sm:text-sm font-extrabold leading-snug">
-                          Prospek Karier
-                        </div>
-                        <div className={`text-[11px] font-medium ${subTab === 'career' ? 'text-zinc-500' : 'text-white/80'}`}>
-                          6 Pilihan Peran Kerja
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className={`w-4 h-4 transition-transform ${subTab === 'career' ? 'text-[#E52535] translate-x-1' : 'text-white/60'}`} />
-                  </button>
-
-                </div>
-
-                {/* Right Column: Dynamic Cards Grid Display */}
-                <div className="lg:col-span-8">
-                  {subTab === 'skill' ? (
-                    /* 8 Skill Cards Grid */
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 animate-in fade-in duration-200">
-                      {activeTrack.skillsToBuild.map((sk, idx) => {
-                        const IconComponent = sk.icon;
-                        return (
-                          <div
-                            key={idx}
-                            className="bg-white rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 text-zinc-900 shadow-md hover:shadow-lg transition-all group"
-                          >
-                            <div className="w-10 h-10 rounded-xl bg-red-50 text-[#E52535] flex items-center justify-center shrink-0 group-hover:bg-[#E52535] group-hover:text-white transition-colors">
-                              <IconComponent className="w-5 h-5" />
-                            </div>
-                            <span className="text-xs sm:text-sm font-extrabold text-zinc-900 leading-snug">
-                              {sk.title}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    /* 6 Career Prospect Cards Grid */
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 animate-in fade-in duration-200">
-                      {activeTrack.careerProspects.map((cp, idx) => {
-                        const IconComp = cp.icon;
-                        return (
-                          <div
-                            key={idx}
-                            className="bg-white rounded-2xl p-4 sm:p-5 flex items-center justify-between text-zinc-900 shadow-md hover:shadow-lg transition-all"
-                          >
-                            <div className="flex items-center gap-3.5 truncate">
-                              <div className="w-10 h-10 rounded-full bg-[#E52535] text-white flex items-center justify-center shrink-0 shadow-2xs">
-                                <IconComp className="w-5 h-5" />
-                              </div>
-                              <div className="truncate">
-                                <h5 className="text-xs sm:text-sm font-extrabold text-zinc-900 truncate">
-                                  {cp.title}
-                                </h5>
-                                <p className="text-[11px] text-zinc-500 font-medium truncate mt-0.5">
-                                  {cp.sub}
-                                </p>
-                              </div>
-                            </div>
-                            <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0 ml-2" />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
           </section>
 
           {/* =========================================================================
@@ -1147,45 +887,45 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
              ========================================================================= */}
           <section className="w-full bg-white select-none" id="dtp-track-projects">
             
-            {/* STEPPED PIXEL GRAPHIC DIVIDER (HIASAN WARNA MERAH TRANSISI DARI SECTION MERAH DI ATASNYA) */}
-            <div className="w-full overflow-hidden leading-none select-none pointer-events-none -mt-1 mb-8 sm:mb-12 relative z-10">
-              <img 
-                src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-                alt="Telkom Stepped Pixel Graphic Divider" 
-                className="w-full h-10 sm:h-14 lg:h-16 object-cover object-top"
-                style={{ transform: 'scaleY(-1)' }}
-              />
-            </div>
 
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 sm:pb-18">
-              {/* Header Section */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-18">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                 <div>
-                  <span className="text-xs font-mono font-bold text-[#E52535] uppercase tracking-wider block mb-1">
-                    PROYEK UNGGULAN SISWA
-                  </span>
-                  <h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight leading-tight">
-                    Proyek Karya Siswa <br />
-                    <span className="text-[#E52535]">{activeTrack.titleFirst} {activeTrack.titleSecond}</span>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900">
+                    Karya siswa <span className="text-brand">{activeTrack.code}</span>
                   </h3>
-                  <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-2 max-w-xl leading-relaxed">
-                    Kumpulan proyek riil (*PjBL*) hasil inovasi siswa SMK Telkom Sidoarjo yang selaras dengan bidang kompetensi {activeTrack.code}.
+                  <p className="mt-1.5 text-sm text-zinc-500 max-w-xl">
+                    Proyek PjBL siswa {activeTrack.titleFirst} {activeTrack.titleSecond} yang sudah diverifikasi guru DTP.
                   </p>
                 </div>
-
-                {/* Tombol Jelajah Galeri Proyek */}
                 {onExploreProjects && (
                   <button
                     onClick={onExploreProjects}
-                    className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-[#E52535] text-white text-xs sm:text-sm font-bold tracking-[-0.01em] shadow-md shadow-red-500/20 hover:bg-[#cf1d2d] hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer group shrink-0 active:scale-95"
+                    className="btn-pixel btn-pixel--dark inline-flex cursor-pointer shrink-0 self-start md:self-auto"
                   >
-                    <span>Jelajah Galeri Proyek</span>
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#E52535] flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shadow-2xs">
-                      <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                    <span className="btn-pixel-face inline-flex items-center gap-2 h-10 pl-4 pr-1.5 text-white text-sm font-semibold">
+                      Lihat semua karya
+                      <span className="btn-pixel-chip w-7 h-7 flex items-center justify-center">
+                        <ArrowUpRight className="w-4 h-4" />
+                      </span>
                     </span>
                   </button>
                 )}
               </div>
+
+              {trackProjects.length === 0 && (
+                <PixelEmpty
+                  kind="project"
+                  title={`Karya ${activeTrack.code} sedang disiapkan`}
+                  text={`Belum ada karya terverifikasi di bidang ${trackCategory}. Karya siswa tampil di sini setelah dinilai guru DTP.`}
+                >
+                  {onExploreProjects && (
+                    <button type="button" onClick={() => onExploreProjects()} className="btn-pixel btn-pixel--dark inline-flex cursor-pointer">
+                      <span className="btn-pixel-face px-5 py-2.5 text-white text-sm font-bold">Lihat karya bidang lain</span>
+                    </button>
+                  )}
+                </PixelEmpty>
+              )}
 
               {/* Grid 3-6 Project Cards (Tampilan Persis Beranda via ProjectCard Component, Tanpa Filter Kategori) */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
@@ -1205,15 +945,6 @@ export const DigitalTalentProgram: React.FC<DigitalTalentProgramProps> = ({
               </div>
             </div>
 
-            {/* STEPPED PIXEL GRAPHIC DIVIDER (HIASAN WARNA MERAH PERSIS SAMA SEPERTI BAGIAN ATAS SECTION) */}
-            <div className="w-full overflow-hidden leading-none select-none pointer-events-none relative z-10 pt-4">
-              <img 
-                src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-                alt="Telkom Stepped Pixel Graphic Divider" 
-                className="w-full h-10 sm:h-14 lg:h-16 object-cover object-top"
-                style={{ transform: 'scaleY(-1)' }}
-              />
-            </div>
 
           </section>
         </>

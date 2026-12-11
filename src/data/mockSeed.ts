@@ -1,1015 +1,537 @@
-import { Project, UserProfile } from '../types';
+import { AgentProposal, KESISWAAN, Major, Project, ProjectCategory, RubricCriteria, SkillProfile, UserProfile } from '../types';
+import { ABILITY_ITEMS, INTEREST_ITEMS, QUESTIONNAIRE_VERSION, SCENARIO_ITEMS } from './skillQuestionnaire';
+import { computeDtpFit, computeScores, type Answers } from '../lib/skillScoring';
 
-export const INITIAL_USERS: UserProfile[] = [
-  {
-    uid: 'siswa_muhammad_rizky',
-    email: 'rizky.syahputra@smktelkom-sda.sch.id',
-    displayName: 'M. Rizky Syahputra',
+// Mock data is for local development only; production shows real Firestore data or empty states.
+// Emulator-only sample credentials (see scripts/seed-emulator.ts). Never used against production.
+export const SAMPLE_PASSWORD = 'skomda-dev-123';
+export const ADMIN_SAMPLE_EMAIL = 'admin.demo@smktelkom-sda.sch.id';
+
+export const SHOW_SEED = (import.meta.env?.DEV ?? false) && import.meta.env?.VITE_USE_EMULATOR !== 'true'; // `?.`: also imported by the Node seed script
+
+// ---------------------------------------------------------------------------
+// Sample school: 1 admin, 10 guru (9 DTP + 1 Kesiswaan), 50 siswa (5 per DTP + 5 kelas 10
+// without DTP), 50 karya, 25 prestasi. Deterministic (fixed PRNG seed); dates are relative
+// to load time so "menunggu > 7 hari" and the monthly charts always have data.
+// IDs used by scripts/test-rules.sh: siswa_muhammad_rizky, guru_bambang_sutrisno,
+// guru_kesiswaan_ratna, proj_proctoring_exam_ai, proj_quri, proj_smart_home, ach_sample_osis.
+// ---------------------------------------------------------------------------
+
+let seed = 20261210;
+const rnd = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const int = (lo: number, hi: number) => lo + Math.floor(rnd() * (hi - lo + 1));
+const DAY = 86_400_000;
+const NOW = Date.now();
+const ago = (days: number) => new Date(NOW - days * DAY - int(0, 8) * 3_600_000).toISOString();
+const EMAIL = '@smktelkom-sda.sch.id';
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const DTP: { field: ProjectCategory; code: string; color: string; major: Major }[] = [
+  { field: 'Software Developer', code: 'SD', color: '#2563EB', major: 'SIJA' },
+  { field: 'Artificial Intelligence', code: 'AI', color: '#7C3AED', major: 'SIJA' },
+  { field: 'Cloud Engineer', code: 'CE', color: '#0284C7', major: 'SIJA' },
+  { field: 'Cyber Security', code: 'CS', color: '#E52535', major: 'SIJA' },
+  { field: 'System Administrator', code: 'SA', color: '#059669', major: 'TJAT' },
+  { field: 'Network Infrastructure', code: 'NI', color: '#4338CA', major: 'TJAT' },
+  { field: 'Internet of Things', code: 'IoT', color: '#0D9488', major: 'TJAT' },
+  { field: 'Visual Communication Designer', code: 'VCD', color: '#D97706', major: 'SIJA' },
+  { field: 'Digital Marketing', code: 'DM', color: '#DB2777', major: 'SIJA' }
+];
+const dtpOf = (field: string) => DTP.find((d) => d.field === field)!;
+
+// Plain placeholder cover (no stock photo): DTP colour, code and title.
+const cover = (field: string, title: string) => {
+  const d = dtpOf(field);
+  const t = title.length > 34 ? `${title.slice(0, 32)}…` : title;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="800" height="450" fill="${d.color}"/><rect x="0" y="380" width="800" height="70" fill="#000" fill-opacity=".18"/><text x="48" y="120" font-family="Arial,sans-serif" font-size="40" font-weight="700" fill="#fff" fill-opacity=".7">${d.code}</text><text x="48" y="250" font-family="Arial,sans-serif" font-size="46" font-weight="800" fill="#fff">${t.replace(/&/g, '&amp;')}</text><text x="48" y="425" font-family="Arial,sans-serif" font-size="22" fill="#fff">${field}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+};
+
+// ---------- Guru ----------
+const TEACHERS: { uid: string; name: string; email: string; field: string }[] = [
+  { uid: 'guru_bambang_sutrisno', name: 'Bambang Sutrisno, S.T., M.Kom', email: 'bambang.s', field: 'Software Developer' },
+  { uid: 'guru_aris_sudarsono', name: 'Dr. Aris Sudarsono, M.Cs.', email: 'aris.sudarsono', field: 'Artificial Intelligence' },
+  { uid: 'guru_rina_anggraeni', name: 'Rina Anggraeni, S.Kom., M.T.', email: 'rina.anggraeni', field: 'Cloud Engineer' },
+  { uid: 'guru_hadi_prayitno', name: 'Hadi Prayitno, S.T.', email: 'hadi.prayitno', field: 'Cyber Security' },
+  { uid: 'guru_yusuf_hakim', name: 'Yusuf Hakim, S.Kom.', email: 'yusuf.hakim', field: 'System Administrator' },
+  { uid: 'guru_tri_aji', name: 'Tri Aji, S.T.', email: 'tri.aji', field: 'Network Infrastructure' },
+  { uid: 'guru_supriyadi', name: 'Drs. Supriyadi, M.T.', email: 'supriyadi', field: 'Internet of Things' },
+  { uid: 'guru_dewi_lestari', name: 'Dewi Lestari, S.Ds.', email: 'dewi.lestari', field: 'Visual Communication Designer' },
+  { uid: 'guru_indra_permana', name: 'Indra Permana, S.E.', email: 'indra.permana', field: 'Digital Marketing' },
+  { uid: 'guru_kesiswaan_ratna', name: 'Ratna Kusuma, S.Pd.', email: 'ratna.k', field: KESISWAAN }
+];
+const teacherFor = (field: string) => TEACHERS.find((t) => t.field === field)!;
+
+const teacherUsers: UserProfile[] = TEACHERS.map((t, i) => ({
+  uid: t.uid,
+  email: `${t.email}${EMAIL}`,
+  displayName: t.name,
+  role: 'guru',
+  teacherNip: `19${80 + i}0${(i % 9) + 1}152010011${String(10 + i).padStart(3, '0')}`,
+  specialization: t.field,
+  bio: t.field === KESISWAAN ? 'Guru Kesiswaan, memvalidasi prestasi dan kegiatan siswa.' : `Guru pengampu DTP ${t.field}.`,
+  skills: [],
+  createdAt: ago(900 - i * 10)
+}));
+
+// ---------- Siswa ----------
+// 5 per DTP: Angkatan 8 (kelas XII) and Angkatan 9 (kelas XI). The first ten keep the IDs the
+// rest of the app and the rules tests already reference.
+const NAMED: { uid: string; name: string; email: string; field: string }[] = [
+  { uid: 'siswa_muhammad_rizky', name: 'M. Rizky Syahputra', email: 'rizky.syahputra', field: 'Artificial Intelligence' },
+  { uid: 'siswa_ahmad_fauzi', name: 'Ahmad Fauzi', email: 'ahmad.fauzi', field: 'Software Developer' },
+  { uid: 'siswa_fajar_nugroho', name: 'Fajar Nugroho', email: 'fajar.nugroho', field: 'Software Developer' },
+  { uid: 'siswa_bagas_wicaksono', name: 'Bagas Wicaksono', email: 'bagas.wicaksono', field: 'Artificial Intelligence' },
+  { uid: 'siswa_putri_maharani', name: 'Putri Maharani', email: 'putri.maharani', field: 'Cloud Engineer' },
+  { uid: 'siswa_faathir_rayyan', name: 'Faathir Rayyan', email: 'faathir.rayyan', field: 'Cyber Security' },
+  { uid: 'siswa_anisa_rahma', name: 'Anisa Rahmawati', email: 'anisa.rahma', field: 'Internet of Things' },
+  { uid: 'siswa_bella_dhani', name: 'Bella Dhani', email: 'bella.dhani', field: 'Visual Communication Designer' },
+  { uid: 'siswa_nadya_poetri', name: 'Nadya Poetri', email: 'nadya.poetri', field: 'Visual Communication Designer' },
+  { uid: 'siswa_william_hans', name: 'William Hans', email: 'william.hans', field: 'Digital Marketing' }
+];
+const FIRST = ['Adit', 'Bima', 'Citra', 'Dimas', 'Eka', 'Gita', 'Hana', 'Ilham', 'Jihan', 'Kevin', 'Laras', 'Maya', 'Naufal', 'Oki', 'Raka', 'Salsa', 'Tegar', 'Umi', 'Vino', 'Wulan', 'Yoga', 'Zahra', 'Arya', 'Dinda', 'Farel', 'Keisha', 'Rafi', 'Nabila', 'Galih', 'Intan', 'Rendi', 'Sekar', 'Daffa', 'Aulia', 'Bayu', 'Clara', 'Evan', 'Fira', 'Hafidz', 'Lutfi'];
+const LAST = ['Pratama', 'Saputra', 'Lestari', 'Wijaya', 'Ramadhan', 'Anggraini', 'Kurniawan', 'Hidayat', 'Permata', 'Santoso', 'Firmansyah', 'Putri', 'Setiawan', 'Nugraha', 'Wardani'];
+
+const studentUsers: UserProfile[] = [];
+const usedNames = new Set(NAMED.map((n) => n.name));
+const nextName = () => {
+  for (;;) {
+    const n = `${FIRST[int(0, FIRST.length - 1)]} ${LAST[int(0, LAST.length - 1)]}`;
+    if (!usedNames.has(n)) {
+      usedNames.add(n);
+      return n;
+    }
+  }
+};
+let nis = 541220001;
+const addStudent = (uid: string, name: string, email: string, field: string | undefined, batch: string, major: Major) => {
+  const grade = batch === 'Angkatan 8' ? 'XII' : batch === 'Angkatan 9' ? 'XI' : 'X';
+  studentUsers.push({
+    uid,
+    email: `${email}${EMAIL}`,
+    displayName: name,
     role: 'siswa',
-    major: 'SIJA',
-    studentId: '541221045',
-    classGrade: 'Angkatan 6',
-    batch: 'Angkatan 6',
-    specialization: 'Software Developer',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    bio: 'Full-stack Web & Mobile Developer specializing in React, Next.js, and Cloud Infrastructure. Passionate about building educational technology and fintech solutions.',
-    skills: ['Software Developer', 'TypeScript', 'React', 'Next.js', 'Go', 'PostgreSQL', 'Tailwind CSS', 'Docker'],
-    githubUrl: 'https://github.com/rizkysyahputra',
-    linkedinUrl: 'https://linkedin.com/in/rizky-syahputra',
-    portfolioUrl: 'https://rizky.dev',
-    projectsCount: 4,
-    verifiedBadgesCount: 3,
-    createdAt: '2024-07-15T08:00:00.000Z'
-  },
+    major,
+    studentId: String(nis++),
+    classGrade: `${grade} ${major} ${int(1, 2)}`,
+    batch,
+    specialization: field,
+    skills: [],
+    createdAt: ago(batch === 'Angkatan 8' ? int(700, 760) : batch === 'Angkatan 9' ? int(330, 380) : int(20, 40))
+  });
+};
+DTP.forEach((d) => {
+  const named = NAMED.filter((n) => n.field === d.field);
+  for (let i = 0; i < 5; i++) {
+    const n = named[i];
+    const name = n?.name ?? nextName();
+    const major: Major = i === 4 ? (d.major === 'SIJA' ? 'TJAT' : 'SIJA') : d.major; // each DTP mixes both majors
+    addStudent(n?.uid ?? `siswa_${slug(name).replace(/-/g, '_')}`, name, n?.email ?? slug(name).replace('-', '.'), d.field, i < 3 ? 'Angkatan 8' : 'Angkatan 9', major);
+  }
+});
+for (let i = 0; i < 5; i++) {
+  const name = nextName();
+  addStudent(`siswa_${slug(name).replace(/-/g, '_')}`, name, slug(name).replace('-', '.'), undefined, 'Angkatan 10', i < 3 ? 'SIJA' : 'TJAT');
+}
+// Login persona order: Rizky must be the first siswa (LoginPage, AuthContext default).
+studentUsers.sort((a, b) => (a.uid === 'siswa_muhammad_rizky' ? -1 : b.uid === 'siswa_muhammad_rizky' ? 1 : 0));
+
+const adminUser: UserProfile = {
+  uid: 'admin_smk_telkom',
+  email: ADMIN_SAMPLE_EMAIL,
+  displayName: 'Administrator PjBL Telkom',
+  role: 'admin',
+  bio: 'Pengelola platform Showcase Skomda.',
+  skills: [],
+  createdAt: ago(1000)
+};
+
+export const INITIAL_USERS: UserProfile[] = [...studentUsers, ...teacherUsers, adminUser].map((u) =>
+  // Sample student Rizky already picked an agent avatar, so the demo skips the setup step.
+  u.uid === 'siswa_muhammad_rizky' ? { ...u, agentAvatar: { gender: 'm', hair: 'neat', tone: 0, outfit: 'blazer', name: 'Kiki' } } : u
+);
+
+// ---------- Karya ----------
+type Idea = { title: string; tagline: string; tech: string[] };
+const IDEAS: Record<string, Idea[]> = {
+  'Software Developer': [
+    { title: 'Quri', tagline: 'Aplikasi antrean kantin sekolah berbasis QR', tech: ['React', 'TypeScript', 'Firebase'] },
+    { title: 'SkadaLib', tagline: 'Sistem peminjaman buku perpustakaan digital', tech: ['Laravel', 'MySQL', 'Tailwind CSS'] },
+    { title: 'PresensiKu', tagline: 'Presensi siswa dengan geolokasi', tech: ['Flutter', 'Firebase', 'Dart'] },
+    { title: 'Bank Sampah Digital', tagline: 'Pencatatan tabungan sampah warga', tech: ['React', 'Node.js', 'PostgreSQL'] },
+    { title: 'Jurnal PKL Online', tagline: 'Logbook harian siswa magang', tech: ['Next.js', 'TypeScript', 'Prisma'] },
+    { title: 'E-Rapor Kelas', tagline: 'Rekap nilai harian untuk wali kelas', tech: ['Vue.js', 'Laravel', 'MySQL'] }
+  ],
+  'Artificial Intelligence': [
+    { title: 'CogniGuard: AI-Assisted CBT Proctoring', tagline: 'Deteksi kecurangan ujian berbasis visi komputer', tech: ['Python', 'OpenCV', 'TensorFlow'] },
+    { title: 'Daun Sehat', tagline: 'Klasifikasi penyakit daun cabai', tech: ['Python', 'TensorFlow', 'Flutter'] },
+    { title: 'TanyaBK', tagline: 'Chatbot layanan bimbingan konseling', tech: ['Python', 'LangChain', 'FastAPI'] },
+    { title: 'Prediksi Kelulusan', tagline: 'Model prediksi kelulusan tepat waktu', tech: ['Python', 'scikit-learn', 'Pandas'] },
+    { title: 'Isyarat Kita', tagline: 'Penerjemah bahasa isyarat BISINDO', tech: ['Python', 'MediaPipe', 'TensorFlow'] },
+    { title: 'Sortir Sampah AI', tagline: 'Klasifikasi jenis sampah dengan kamera', tech: ['Python', 'YOLO', 'Raspberry Pi'] }
+  ],
+  'Cloud Engineer': [
+    { title: 'Skada Deploy', tagline: 'Pipeline CI/CD untuk proyek siswa', tech: ['Docker', 'GitHub Actions', 'Google Cloud'] },
+    { title: 'Backup Otomatis Sekolah', tagline: 'Pencadangan data server ke cloud', tech: ['AWS', 'Terraform', 'Bash'] },
+    { title: 'Kubernetes Lab', tagline: 'Klaster latihan untuk praktikum', tech: ['Kubernetes', 'Docker', 'Linux'] },
+    { title: 'Monitoring Server', tagline: 'Dasbor pemantauan resource server', tech: ['Prometheus', 'Grafana', 'Docker'] },
+    { title: 'Serverless Form', tagline: 'Formulir pendaftaran ekskul tanpa server', tech: ['Google Cloud', 'Cloud Functions', 'Firebase'] },
+    { title: 'Static Site Hosting', tagline: 'Hosting portofolio siswa otomatis', tech: ['Nginx', 'Docker', 'Cloudflare'] }
+  ],
+  'Cyber Security': [
+    { title: 'Phishing Aware', tagline: 'Simulasi phishing untuk edukasi warga sekolah', tech: ['Python', 'GoPhish', 'Linux'] },
+    { title: 'Audit Jaringan Lab', tagline: 'Pemindaian kerentanan lab komputer', tech: ['Nmap', 'OpenVAS', 'Kali Linux'] },
+    { title: 'CTF Skomda', tagline: 'Platform latihan Capture The Flag', tech: ['CTFd', 'Docker', 'Python'] },
+    { title: 'Password Checker', tagline: 'Pengecek kekuatan kata sandi', tech: ['JavaScript', 'React', 'zxcvbn'] },
+    { title: 'Honeypot Sekolah', tagline: 'Deteksi serangan ke server sekolah', tech: ['Cowrie', 'Elasticsearch', 'Linux'] },
+    { title: 'WAF Mini', tagline: 'Firewall aplikasi web sederhana', tech: ['Nginx', 'ModSecurity', 'Linux'] }
+  ],
+  'System Administrator': [
+    { title: 'Active Directory Sekolah', tagline: 'Manajemen akun komputer lab terpusat', tech: ['Windows Server', 'Active Directory', 'PowerShell'] },
+    { title: 'Mail Server Internal', tagline: 'Layanan email untuk organisasi siswa', tech: ['Postfix', 'Dovecot', 'Linux'] },
+    { title: 'Proxmox Lab', tagline: 'Virtualisasi server praktikum', tech: ['Proxmox', 'Linux', 'Bash'] },
+    { title: 'File Server Guru', tagline: 'Berbagi dokumen guru dengan hak akses', tech: ['Samba', 'Ubuntu Server', 'LDAP'] },
+    { title: 'Otomasi Instalasi Lab', tagline: 'Instalasi massal OS komputer lab', tech: ['Ansible', 'PXE', 'Linux'] },
+    { title: 'Log Server Terpusat', tagline: 'Pengumpulan log seluruh server', tech: ['Graylog', 'rsyslog', 'Linux'] }
+  ],
+  'Network Infrastructure': [
+    { title: 'FiberRoute: Topologi FTTH', tagline: 'Perancangan jaringan fiber perumahan', tech: ['Cisco Packet Tracer', 'AutoCAD', 'OTDR'] },
+    { title: 'NetQoS Bandwidth Shaper', tagline: 'Pembagian bandwidth dan voucher hotspot', tech: ['MikroTik', 'RouterOS', 'RADIUS'] },
+    { title: 'VLAN Gedung Baru', tagline: 'Segmentasi jaringan gedung sekolah', tech: ['Cisco', 'VLAN', 'OSPF'] },
+    { title: 'Wi-Fi Kampus Mesh', tagline: 'Jangkauan Wi-Fi merata di area sekolah', tech: ['Ubiquiti', 'UniFi', 'MikroTik'] },
+    { title: 'VPN Alumni', tagline: 'Akses aman ke server sekolah dari luar', tech: ['WireGuard', 'MikroTik', 'Linux'] },
+    { title: 'Monitoring Uptime Jaringan', tagline: 'Notifikasi gangguan perangkat jaringan', tech: ['Zabbix', 'SNMP', 'Telegram Bot'] }
+  ],
+  'Internet of Things': [
+    { title: 'Smart Home Controller', tagline: 'Kendali lampu dan kipas lewat ponsel', tech: ['ESP32', 'MQTT', 'Flutter'] },
+    { title: 'Hidroponik Pintar', tagline: 'Pemantauan nutrisi tanaman hidroponik', tech: ['ESP8266', 'Blynk', 'Sensor TDS'] },
+    { title: 'Absensi RFID', tagline: 'Presensi kelas dengan kartu RFID', tech: ['Arduino', 'RFID', 'PHP'] },
+    { title: 'Kualitas Udara Kelas', tagline: 'Sensor CO2 dan suhu ruang kelas', tech: ['ESP32', 'MQTT', 'Grafana'] },
+    { title: 'Parkir Motor Pintar', tagline: 'Penghitung slot parkir siswa', tech: ['Arduino', 'Ultrasonik', 'LoRa'] },
+    { title: 'Tong Sampah Pintar', tagline: 'Notifikasi tong sampah penuh', tech: ['ESP32', 'Ultrasonik', 'Telegram Bot'] }
+  ],
+  'Visual Communication Designer': [
+    { title: 'Sorot.id UI Kit', tagline: 'Desain antarmuka aplikasi berita pelajar', tech: ['Figma', 'Design System', 'Prototyping'] },
+    { title: 'Rebranding Kantin Sekolah', tagline: 'Identitas visual kantin dan menu', tech: ['Illustrator', 'Photoshop', 'Branding'] },
+    { title: 'Kampanye Anti-Bullying', tagline: 'Seri poster dan konten edukasi', tech: ['Illustrator', 'Canva', 'Tipografi'] },
+    { title: 'Motion Profil Sekolah', tagline: 'Video motion graphic profil SMK', tech: ['After Effects', 'Premiere Pro', 'Illustrator'] },
+    { title: 'Maskot Skomda', tagline: 'Karakter maskot dan panduan penggunaannya', tech: ['Procreate', 'Illustrator', 'Branding'] },
+    { title: 'Redesign Aplikasi Presensi', tagline: 'Studi UX aplikasi presensi siswa', tech: ['Figma', 'User Research', 'Prototyping'] }
+  ],
+  'Digital Marketing': [
+    { title: 'Marketify', tagline: 'Dasbor analitik penjualan UMKM', tech: ['Google Analytics', 'Looker Studio', 'Excel'] },
+    { title: 'Kampanye PPDB Digital', tagline: 'Strategi konten penerimaan siswa baru', tech: ['Instagram Ads', 'Canva', 'Meta Business'] },
+    { title: 'SEO Website UMKM', tagline: 'Optimasi pencarian toko kue lokal', tech: ['SEO', 'Google Search Console', 'WordPress'] },
+    { title: 'TikTok Jajanan Sidoarjo', tagline: 'Konten promosi kuliner lokal', tech: ['TikTok', 'CapCut', 'Copywriting'] },
+    { title: 'Email Marketing Alumni', tagline: 'Newsletter kegiatan untuk alumni', tech: ['Mailchimp', 'Copywriting', 'A/B Testing'] },
+    { title: 'Riset Pasar Seragam', tagline: 'Survei kebutuhan koperasi sekolah', tech: ['Google Forms', 'Excel', 'Looker Studio'] }
+  ]
+};
+const FIXED_PROJECT_IDS: Record<string, string> = {
+  'CogniGuard: AI-Assisted CBT Proctoring': 'proj_proctoring_exam_ai',
+  Quri: 'proj_quri',
+  'Smart Home Controller': 'proj_smart_home'
+};
+const FEEDBACK = [
+  'Solusi relevan dengan kebutuhan sekolah, dokumentasi rapi.',
+  'Eksekusi teknis kuat. Tingkatkan pengujian dan penanganan error.',
+  'Ide inovatif, presentasi jelas. Pembagian peran tim bisa lebih seimbang.',
+  'Sudah memenuhi standar DTP. Lengkapi README dan panduan instalasi.'
+];
+const REVISION_NOTES = [
+  'Lengkapi dokumentasi dan video demo.',
+  'Fitur utama belum berjalan di demo. Perbaiki lalu kirim ulang.',
+  'Jelaskan pembagian peran tiap anggota tim.',
+  'Tambahkan tautan repositori dan tangkapan layar hasil.'
+];
+const predicate = (s: number): 'A' | 'B+' | 'B' | 'C' => (s >= 90 ? 'A' : s >= 82 ? 'B+' : s >= 75 ? 'B' : 'C');
+const academicYear = (iso: string) => {
+  const d = new Date(iso);
+  const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}/${y + 1} ${d.getMonth() >= 6 ? 'Ganjil' : 'Genap'}`;
+};
+
+// 50 karya: one per DTP student (45) plus a second one for the first student of 5 DTPs.
+// Status mix: 30 terverifikasi, 12 menunggu nilai (5 of them > 7 hari), 8 perlu revisi.
+const STATUSES: Project['status'][] = [
+  ...Array(30).fill('approved'),
+  ...Array(12).fill('in_review'),
+  ...Array(8).fill('needs_revision')
+];
+const authors = DTP.flatMap((d) => studentUsers.filter((s) => s.specialization === d.field));
+const authorSlots = [...authors, ...DTP.slice(0, 5).map((d) => authors.find((s) => s.specialization === d.field)!)];
+for (let i = STATUSES.length - 1; i > 0; i--) {
+  const j = int(0, i);
+  [STATUSES[i], STATUSES[j]] = [STATUSES[j], STATUSES[i]];
+}
+// Each DTP takes its ideas in order, so the fixture projects land on fixed authors
+// (CogniGuard: Rizky, Quri: Ahmad Fauzi, Smart Home: Anisa).
+const usedIdeas = new Map<string, number>();
+const slots = authorSlots.map((author) => {
+  const field = author.specialization as ProjectCategory;
+  const k = usedIdeas.get(field) ?? 0;
+  usedIdeas.set(field, k + 1);
+  const idea = IDEAS[field][k % IDEAS[field].length];
+  return { author, field, idea, id: FIXED_PROJECT_IDS[idea.title] ?? `proj_${slug(idea.title).replace(/-/g, '_')}` };
+});
+// The rules tests need these statuses; swap so the overall status mix stays exact.
+const pin = (id: string, want: Project['status']) => {
+  const i = slots.findIndex((x) => x.id === id);
+  if (STATUSES[i] === want) return;
+  const j = STATUSES.findIndex((st, n) => st === want && !Object.values(FIXED_PROJECT_IDS).includes(slots[n].id));
+  [STATUSES[i], STATUSES[j]] = [STATUSES[j], STATUSES[i]];
+};
+pin('proj_proctoring_exam_ai', 'in_review');
+pin('proj_quri', 'in_review');
+pin('proj_smart_home', 'approved');
+let staleLeft = 5;
+
+export const INITIAL_PROJECTS: Project[] = slots.map(({ author, field, idea, id }, i) => {
+  const status = STATUSES[i];
+  const createdDays = int(15, 330);
+  const createdAt = ago(createdDays);
+  const teacher = teacherFor(field);
+  const mate = studentUsers.find((s) => s.specialization === field && s.uid !== author.uid && rnd() < 0.5);
+  const team = [
+    { id: author.uid, name: author.displayName, studentId: author.studentId || '', role: 'Ketua Tim', contribution: '' },
+    ...(mate ? [{ id: mate.uid, name: mate.displayName, studentId: mate.studentId || '', role: 'Anggota Tim', contribution: '' }] : [])
+  ];
+
+  let updatedAt = createdAt;
+  let assessment: Project['assessment'];
+  let revisionNotes: string | undefined;
+  if (status === 'approved') {
+    const base = int(76, 95);
+    const r: RubricCriteria = {
+      planning: Math.min(100, base + int(-6, 5)),
+      technicalExecution: Math.min(100, base + int(-6, 5)),
+      innovation: Math.min(100, base + int(-6, 5)),
+      presentationDocumentation: Math.min(100, base + int(-6, 5)),
+      teamCollaboration: Math.min(100, base + int(-6, 5))
+    };
+    const finalScore = Math.round((r.planning * 20 + r.technicalExecution * 30 + r.innovation * 20 + r.presentationDocumentation * 15 + r.teamCollaboration * 15) / 10) / 10;
+    const gradedAt = ago(Math.max(1, createdDays - int(2, 18)));
+    updatedAt = gradedAt;
+    assessment = {
+      id: `asm_${id}`,
+      projectId: id,
+      mentorId: teacher.uid,
+      mentorName: teacher.name,
+      rubricScores: r,
+      finalScore,
+      gradePredicate: predicate(finalScore),
+      competencyFeedback: FEEDBACK[int(0, FEEDBACK.length - 1)],
+      status: 'published',
+      gradedAt
+    };
+  } else if (status === 'in_review') {
+    // Waiting since the (re)submission; the first five are older than a week.
+    const waitDays = staleLeft-- > 0 ? int(9, 25) : int(0, 6);
+    updatedAt = ago(Math.min(waitDays, createdDays));
+  } else {
+    revisionNotes = REVISION_NOTES[int(0, REVISION_NOTES.length - 1)];
+    updatedAt = ago(Math.max(1, createdDays - int(3, 14)));
+  }
+
+  return {
+    id,
+    title: idea.title,
+    slug: slug(idea.title),
+    tagline: idea.tagline,
+    description: `${idea.tagline}. Proyek PjBL DTP ${field} oleh ${team.map((m) => m.name).join(' dan ')}, dikerjakan dengan ${idea.tech.join(', ')}.`,
+    major: author.major!,
+    category: field,
+    academicYear: academicYear(createdAt),
+    classGrade: author.classGrade || '',
+    thumbnailUrl: cover(field, idea.title),
+    techStack: idea.tech,
+    status,
+    isFeatured: false,
+    isHeroShowcase: false,
+    authorId: author.uid,
+    authorName: author.displayName,
+    authorStudentId: author.studentId,
+    teamMembers: team,
+    mentorId: teacher.uid,
+    mentorName: teacher.name,
+    revisionNotes,
+    verifiedAt: assessment?.gradedAt,
+    verificationBadgeNumber: assessment ? `SKADA-PjBL-${dtpOf(field).code}-${String(i + 1).padStart(3, '0')}` : undefined,
+    assessment,
+    createdAt,
+    updatedAt
+  };
+});
+// Karya Pilihan: the three highest-scoring verified projects.
+[...INITIAL_PROJECTS]
+  .filter((p) => p.assessment)
+  .sort((a, b) => b.assessment!.finalScore - a.assessment!.finalScore)
+  .slice(0, 3)
+  .forEach((p) => (p.isFeatured = true));
+
+// ---------- Prestasi ----------
+// 25 prestasi: 18 tervalidasi, 5 menunggu (2 of them > 7 hari), 2 perlu revisi.
+type SeedAchievement = {
+  id: string;
+  title: string;
+  organizer: string;
+  level: string;
+  category: string;
+  badge: string;
+  year: string;
+  status: 'approved' | 'in_review' | 'needs_revision';
+  authorId: string;
+  authorName: string;
+  authorClass: string;
+  verifiedBy?: string;
+  revisionNotes?: string;
+  description: string;
+  createdAt: string;
+};
+const COMPETITIONS: [string, string, string, string][] = [
+  // title, organizer, level, category
+  ['LKS SMK Web Technologies', 'Dinas Pendidikan Kab. Sidoarjo', 'Kabupaten/Kota', 'Software Developer'],
+  ['LKS SMK Cyber Security', 'Dinas Pendidikan Provinsi Jawa Timur', 'Provinsi', 'Cyber Security'],
+  ['LKS SMK IT Network Systems Administration', 'Dinas Pendidikan Provinsi Jawa Timur', 'Provinsi', 'System Administrator'],
+  ['LKS SMK Graphic Design Technology', 'Dinas Pendidikan Kab. Sidoarjo', 'Kabupaten/Kota', 'Visual Communication Designer'],
+  ['Olimpiade Jaringan MikroTik', 'MikroTik Indonesia', 'Nasional', 'Network Infrastructure'],
+  ['Hackathon Pelajar Jatim', 'Diskominfo Jawa Timur', 'Provinsi', 'Software Developer'],
+  ['Kompetisi IoT Smart City', 'Universitas Brawijaya', 'Nasional', 'Internet of Things'],
+  ['Lomba Poster Digital Hari Guru', 'PGRI Kab. Sidoarjo', 'Kabupaten/Kota', 'Visual Communication Designer'],
+  ['Business Plan Digital Pelajar', 'Bank Indonesia Jawa Timur', 'Provinsi', 'Digital Marketing'],
+  ['CTF Pelajar Nasional', 'BSSN', 'Nasional', 'Cyber Security'],
+  ['AI Innovation Challenge', 'Komunitas AI Indonesia', 'Nasional', 'Artificial Intelligence'],
+  ['Google Cloud Skills Boost Arcade', 'Google Cloud', 'Internasional', 'Cloud Engineer'],
+  ['World Robot Olympiad Regional', 'WRO Indonesia', 'Provinsi', 'Internet of Things'],
+  ['Asia Pacific ICT Alliance Student Award', 'APICTA', 'Internasional', 'Software Developer'],
+  ['Lomba Konten Kreatif UMKM', 'Diskop UKM Sidoarjo', 'Kabupaten/Kota', 'Digital Marketing'],
+  ['Kompetisi Desain UI/UX', 'Universitas Airlangga', 'Provinsi', 'Visual Communication Designer'],
+  ['Olimpiade Data Science', 'Institut Teknologi Sepuluh Nopember', 'Nasional', 'Artificial Intelligence'],
+  ['Cloud Hero Challenge', 'Alibaba Cloud Academy', 'Internasional', 'Cloud Engineer'],
+  ['Lomba Instalasi Fiber Optik', 'Telkom Indonesia Regional 5', 'Provinsi', 'Network Infrastructure'],
+  ['LKS SMK Cloud Computing', 'Dinas Pendidikan Kab. Sidoarjo', 'Kabupaten/Kota', 'Cloud Engineer'],
+  ['Lomba Video Promosi Sekolah', 'Dinas Pendidikan Kab. Sidoarjo', 'Kabupaten/Kota', 'Digital Marketing'],
+  ['Kompetisi Sysadmin Linux', 'Universitas Negeri Surabaya', 'Kabupaten/Kota', 'System Administrator'],
+  ['Lomba Inovasi Teknologi Pelajar', 'Pemkab Sidoarjo', 'Kabupaten/Kota', 'Internet of Things'],
+  ['Hackathon Edukasi Nasional', 'Kemendikbudristek', 'Nasional', 'Software Developer']
+];
+const BADGES = ['Juara 1', 'Juara 2', 'Juara 3', 'Harapan 1', 'Finalis'];
+const KESISWAAN_NAME = teacherFor(KESISWAAN).name;
+const ACH_STATUSES: SeedAchievement['status'][] = [...Array(18).fill('approved'), ...Array(5).fill('in_review'), 'needs_revision'];
+let achStale = 2;
+
+export const INITIAL_ACHIEVEMENTS: SeedAchievement[] = [
+  ...COMPETITIONS.map(([title, organizer, level, category], i): SeedAchievement => {
+    const pool = studentUsers.filter((s) => s.specialization === category);
+    const author = pool[i % pool.length];
+    const status = ACH_STATUSES[i];
+    const badge = BADGES[int(0, BADGES.length - 1)];
+    const createdDays = status === 'in_review' ? (achStale-- > 0 ? int(9, 20) : int(0, 6)) : int(20, 900);
+    const createdAt = ago(createdDays);
+    return {
+      id: `ach_${slug(title).replace(/-/g, '_')}`,
+      title: `${badge} ${title}`,
+      organizer,
+      level,
+      category,
+      badge: badge.toUpperCase(),
+      year: String(new Date(createdAt).getFullYear()),
+      status,
+      authorId: author.uid,
+      authorName: author.displayName,
+      authorClass: author.classGrade || '',
+      verifiedBy: status === 'approved' ? KESISWAAN_NAME : undefined,
+      description: `${badge} pada ${title} yang diselenggarakan ${organizer}.`,
+      createdAt
+    };
+  }),
   {
-    uid: 'siswa_anisa_rahma',
-    email: 'anisa.rahma@smktelkom-sda.sch.id',
-    displayName: 'Anisa Rahmawati',
-    role: 'siswa',
-    major: 'TJAT',
-    studentId: '542221088',
-    classGrade: 'Angkatan 8',
-    batch: 'Angkatan 8',
-    specialization: 'Internet of Things',
-    avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
-    bio: 'IoT Engineer & Network Security Enthusiast. Experienced with ESP32 microcontrollers, MQTT broker setups, and Mikrotik routing for smart campus environments.',
-    skills: ['Internet of Things', 'ESP32', 'C++', 'MQTT', 'Mikrotik MTCNA', 'Linux Sysadmin', 'Python', 'Node-RED'],
-    githubUrl: 'https://github.com/anisarhma',
-    linkedinUrl: 'https://linkedin.com/in/anisa-rahmawati',
-    portfolioUrl: 'https://anisa-iot.id',
-    projectsCount: 3,
-    verifiedBadgesCount: 3,
-    createdAt: '2024-07-15T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_bella_dhani',
-    email: 'bella.dhani@smktelkom-sda.sch.id',
-    displayName: 'Bella Dhani',
-    role: 'siswa',
-    major: 'SIJA',
-    studentId: '541221012',
-    classGrade: 'Angkatan 7',
-    batch: 'Angkatan 7',
-    specialization: 'Visual Communication Designer',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    bio: 'UI/UX Designer & Product Thinker passionate about interaction design, design systems, and mobile UX benchmarks.',
-    skills: ['Visual Communication Designer', 'UI/UX', 'Figma', 'Design System', 'Prototyping', 'User Research'],
-    githubUrl: 'https://github.com/belladhani',
-    portfolioUrl: 'https://sorot.id',
-    projectsCount: 2,
-    verifiedBadgesCount: 2,
-    createdAt: '2024-07-20T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_ahmad_fauzi',
-    email: 'ahmad.fauzi@smktelkom-sda.sch.id',
-    displayName: 'Ahmad Fauzi',
-    role: 'siswa',
-    major: 'SIJA',
-    studentId: '541221004',
-    classGrade: 'XII SIJA 2',
-    batch: 'Angkatan 6',
-    specialization: 'Software Developer',
-    avatarUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=150&auto=format&fit=crop&q=80',
-    bio: 'Peraih Medali Emas LKS Nasional bidang Web Technologies. Fokus mendalami arsitektur microservices, TypeScript, dan cloud infrastructure.',
-    skills: ['Software Developer', 'Web Technologies', 'TypeScript', 'Node.js', 'PostgreSQL', 'Docker', 'Kubernetes'],
-    githubUrl: 'https://github.com/ahmadfauzi',
-    linkedinUrl: 'https://linkedin.com/in/ahmad-fauzi',
-    projectsCount: 5,
-    verifiedBadgesCount: 4,
-    createdAt: '2024-07-10T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_faathir_rayyan',
-    email: 'faathir.rayyan@smktelkom-sda.sch.id',
-    displayName: 'Faathir Rayyan',
-    role: 'siswa',
-    major: 'TJAT',
-    studentId: '542221019',
-    classGrade: 'XII TJAT 1',
-    batch: 'Angkatan 6',
-    specialization: 'Cyber Security',
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-    bio: 'Juara CTF Cyber Security Nasional & Peneliti Kerentanan Jaringan. Tersertifikasi VCP & aktif di komunitas ID-CERT.',
-    skills: ['Cyber Security', 'Penetration Testing', 'Mikrotik MTCNA', 'Linux Hardening', 'Python', 'Wireshark'],
-    githubUrl: 'https://github.com/faathirrayyan',
-    linkedinUrl: 'https://linkedin.com/in/faathir-rayyan',
-    projectsCount: 4,
-    verifiedBadgesCount: 4,
-    createdAt: '2024-07-12T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_william_hans',
-    email: 'william.hans@smktelkom-sda.sch.id',
-    displayName: 'William Hans',
-    role: 'siswa',
-    major: 'SIJA',
-    studentId: '541221077',
-    classGrade: 'Angkatan 7',
-    batch: 'Angkatan 7',
-    specialization: 'Digital Marketing',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    bio: 'Frontend Engineer & Digital Marketer focused on performant analytics dashboards, financial visualizations, and clean component architecture.',
-    skills: ['Digital Marketing', 'Website', 'React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'Chart.js'],
-    githubUrl: 'https://github.com/williamhans',
-    projectsCount: 3,
-    verifiedBadgesCount: 2,
-    createdAt: '2024-07-20T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_nadya_poetri',
-    email: 'nadya.poetri@smktelkom-sda.sch.id',
-    displayName: 'Nadya Poetri',
-    role: 'siswa',
-    major: 'TJAT',
-    studentId: '541221038',
-    classGrade: 'Angkatan 9',
-    batch: 'Angkatan 9',
-    specialization: 'Visual Communication Designer',
-    avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-    bio: 'Creative Visual Communication Designer specializing in 3D product landing pages, UI/UX, and modern e-commerce storefronts.',
-    skills: ['Visual Communication Designer', 'Website', 'Three.js', 'Tailwind CSS', 'Interactive Design', 'Figma'],
-    githubUrl: 'https://github.com/nadyapoetri',
-    projectsCount: 2,
-    verifiedBadgesCount: 2,
-    createdAt: '2024-07-20T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_fajar_nugroho',
-    email: 'fajar.nugroho@smktelkom-sda.sch.id',
-    displayName: 'Fajar Nugroho',
-    role: 'siswa',
-    major: 'SIJA',
-    studentId: '541211002',
-    classGrade: 'Angkatan 6',
-    batch: 'Angkatan 6',
-    specialization: 'Software Developer',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80',
-    bio: 'Memimpin tim pengembang produk digital dan aktif menjadi mentor bagi siswa Stematel lewat program kelas industri.',
-    skills: ['Software Developer', 'Fullstack', 'React', 'Go', 'Docker', 'PostgreSQL'],
-    githubUrl: 'https://github.com/fajarnugroho',
-    linkedinUrl: 'https://linkedin.com/in/fajar-nugroho',
-    portfolioUrl: 'https://fajardev.id',
-    projectsCount: 7,
-    verifiedBadgesCount: 5,
-    createdAt: '2024-07-01T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_putri_maharani',
-    email: 'putri.maharani@smktelkom-sda.sch.id',
-    displayName: 'Putri Maharani',
-    role: 'siswa',
-    major: 'TJAT',
-    studentId: '542221015',
-    classGrade: 'Angkatan 8',
-    batch: 'Angkatan 8',
-    specialization: 'Cloud Engineer',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80',
-    bio: 'Mengantongi sertifikasi internasional di bidang cloud dan jaringan.',
-    skills: ['Cloud Engineer', 'Mikrotik MTCNA', 'AWS', 'GCP', 'Linux', 'Network Routing'],
-    githubUrl: 'https://github.com/putrimaharani',
-    linkedinUrl: 'https://linkedin.com/in/putri-maharani',
-    projectsCount: 5,
-    verifiedBadgesCount: 4,
-    createdAt: '2024-07-05T08:00:00.000Z'
-  },
-  {
-    uid: 'siswa_bagas_wicaksono',
-    email: 'bagas.wicaksono@smktelkom-sda.sch.id',
-    displayName: 'Bagas Wicaksono',
-    role: 'siswa',
-    major: 'SIJA',
-    studentId: '541211029',
-    classGrade: 'Angkatan 7',
-    batch: 'Angkatan 7',
-    specialization: 'Artificial Intelligence',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80',
-    bio: 'Membangun studio gim independen yang mengembangkan gim interaktif dan produk digital berbasis Artificial Intelligence.',
-    skills: ['Artificial Intelligence', 'Game Development', 'Python', 'Unity', 'TensorFlow'],
-    githubUrl: 'https://github.com/bagaswicaksono',
-    linkedinUrl: 'https://linkedin.com/in/bagas-wicaksono',
-    projectsCount: 4,
-    verifiedBadgesCount: 3,
-    createdAt: '2024-07-10T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_bambang_sutrisno',
-    email: 'bambang.s@smktelkom-sda.sch.id',
-    displayName: 'Bambang Sutrisno, S.T., M.Kom',
-    role: 'guru',
-    teacherNip: '198403152010011018',
-    specialization: 'Software Developer',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Lead PjBL Mentor & Senior Software Engineering Instructor at SMK Telkom Sidoarjo. Certified Google Cloud Associate & Cisco Instructor.',
-    skills: ['Software Architecture', 'PjBL Mentorship', 'Cloud Computing', 'Cybersecurity'],
-    createdAt: '2023-01-10T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_dewi_lestari',
-    email: 'dewi.lestari@smktelkom-sda.sch.id',
-    displayName: 'Dewi Lestari, S.Ds., M.Sn',
-    role: 'guru',
-    teacherNip: '198705202012022005',
-    specialization: 'Visual Communication Designer',
-    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Instruktur & Pembimbing PjBL Lintasan Visual Communication Designer (VCD) SMK Telkom Sidoarjo. Ahli UI/UX, Design System, & Branding Produk.',
-    skills: ['Visual Communication Designer', 'UI/UX Design', 'Figma', 'Branding', 'Design System'],
-    createdAt: '2023-02-15T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_indra_permana',
-    email: 'indra.permana@smktelkom-sda.sch.id',
-    displayName: 'Indra Permana, S.E., M.M.',
-    role: 'guru',
-    teacherNip: '198509122011011003',
-    specialization: 'Digital Marketing',
-    avatarUrl: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Instruktur & Asesor DUDI Lintasan Digital Marketing SMK Telkom Sidoarjo. Spesialis SEO, Social Media Strategy, & E-commerce Analytics.',
-    skills: ['Digital Marketing', 'SEO Optimization', 'Social Media Ads', 'Sales Funnel', 'Market Analysis'],
-    createdAt: '2023-02-20T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_aris_sudarsono',
-    email: 'aris.sudarsono@smktelkom-sda.sch.id',
-    displayName: 'Dr. Aris Sudarsono, M.Cs.',
-    role: 'guru',
-    teacherNip: '198102142008031002',
-    specialization: 'Artificial Intelligence',
-    avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1677442136019-21780efad99a?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Instruktur & Pembimbing PjBL Lintasan Artificial Intelligence SMK Telkom Sidoarjo. Peneliti Machine Learning, Computer Vision, & Natural Language Processing.',
-    skills: ['Artificial Intelligence', 'Machine Learning', 'Python', 'TensorFlow', 'Computer Vision'],
-    createdAt: '2023-03-01T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_hadi_prayitno',
-    email: 'hadi.prayitno@smktelkom-sda.sch.id',
-    displayName: 'Hadi Prayitno, S.T., M.T.',
-    role: 'guru',
-    teacherNip: '198311042009021004',
-    specialization: 'Cyber Security',
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Instruktur & Asesor BNSP Lintasan Cyber Security & System Administrator SMK Telkom Sidoarjo. Ahli Penetration Testing, Network Hardening, & Server Infrastructure.',
-    skills: ['Cyber Security', 'System Administrator', 'Network Hardening', 'Linux Server', 'Penetration Testing'],
-    createdAt: '2023-03-10T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_supriyadi',
-    email: 'supriyadi@smktelkom-sda.sch.id',
-    displayName: 'Drs. Supriyadi, M.T.',
-    role: 'guru',
-    teacherNip: '197906182005011002',
-    specialization: 'Internet of Things',
-    avatarUrl: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Senior Instructor & Pembimbing PjBL Lintasan Internet of Things & Network Infrastructure. Certified Mikrotik MTCNA & Cisco CCNA Instructor.',
-    skills: ['Internet of Things', 'Network Infrastructure', 'Mikrotik MTCNA', 'Cisco CCNA', 'Embedded Systems'],
-    createdAt: '2023-01-05T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_endah_wahyuni',
-    email: 'endah.wahyuni@smktelkom-sda.sch.id',
-    displayName: 'Endah Wahyuni, S.Pd',
-    role: 'guru',
-    teacherNip: '198808112014022001',
-    specialization: 'Digital Marketing',
-    avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1533750516457-a7f992034fec?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Guru Pengampu Produktif & Pembimbing PjBL Lintasan Digital Marketing & VCD SMK Telkom Sidoarjo.',
-    skills: ['Digital Marketing', 'Visual Communication Designer', 'Content Strategy', 'Copywriting'],
-    createdAt: '2023-04-01T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_m_hafiz',
-    email: 'm.hafiz@smktelkom-sda.sch.id',
-    displayName: 'M. Hafiz, M.T.',
-    role: 'guru',
-    teacherNip: '198904122015031001',
-    specialization: 'Internet of Things',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Guru Pengampu & Asesor Kejuruan Lintasan IoT & Artificial Intelligence SMK Telkom Sidoarjo.',
-    skills: ['Internet of Things', 'Artificial Intelligence', 'ESP32', 'Python', 'Sensors & Actuators'],
-    createdAt: '2023-04-10T08:00:00.000Z'
-  },
-  {
-    uid: 'guru_tri_aji',
-    email: 'tri.aji@smktelkom-sda.sch.id',
-    displayName: 'Tri Aji, S.T.',
-    role: 'guru',
-    teacherNip: '198601252012011002',
-    specialization: 'Network Infrastructure',
-    avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
-    bannerUrl: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Guru Pengampu & Pembimbing PjBL Lintasan Network Infrastructure SMK Telkom Sidoarjo.',
-    skills: ['Network Infrastructure', 'Fiber Optic', 'Mikrotik', 'Cloud Engineer'],
-    createdAt: '2023-04-15T08:00:00.000Z'
-  },
-  {
-    uid: 'admin_smk_telkom',
-    email: 'qaysaraqeel71@gmail.com',
-    displayName: 'Administrator PjBL Telkom',
-    role: 'admin',
-    avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-    bio: 'Pusat Kurikulum & Hubungan Industri SMK Telkom Sidoarjo (Skada Hub)',
-    skills: ['Kurikulum Merdeka PjBL', 'Kerjasama DUDI', 'Akreditasi Sekolah'],
-    createdAt: '2023-01-01T08:00:00.000Z'
+    id: 'ach_sample_osis',
+    title: 'Ketua Divisi Teknologi OSIS',
+    organizer: 'OSIS SMK Telkom Sidoarjo',
+    level: 'Kabupaten/Kota',
+    category: 'Artificial Intelligence',
+    badge: 'PENGURUS',
+    year: String(new Date(NOW).getFullYear()),
+    status: 'needs_revision',
+    authorId: 'siswa_muhammad_rizky',
+    authorName: 'M. Rizky Syahputra',
+    authorClass: studentUsers[0].classGrade || '',
+    revisionNotes: 'Lampirkan SK kepengurusan.',
+    description: 'Pengurus OSIS bidang teknologi periode berjalan.',
+    createdAt: ago(12)
   }
 ];
 
-export const INITIAL_PROJECTS: Project[] = [
-  {
-    id: 'proj_sorot_id',
-    title: 'Sorot.id',
-    slug: 'sorot-id-interactive-ui-ux',
-    tagline: 'Desain antarmuka aplikasi interaktif',
-    description: 'Rancangan UI/UX komprehensif untuk platform aplikasi mobile interaktif dengan sistem desain modular, prototyping micro-interaction, dan benchmarking kegunaan siswa.',
-    major: 'SIJA',
-    category: 'Visual Communication Designer',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'Angkatan 7',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1551650975-87deedd944c3?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://sorot.id',
-    figmaUrl: 'https://figma.com/@skada/sorot-ui',
-    techStack: ['Figma', 'Prototyping', 'Design System', 'Visual Communication Designer'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    isIllustration: false,
-    authorId: 'siswa_bella_dhani',
-    authorName: 'Bella Dhani',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    teamMembers: [
-      {
-        id: 'tm_sorot_1',
-        name: 'Bella Dhani',
-        studentId: '541221012',
-        role: 'Lead UI/UX Designer',
-        contribution: 'User research, wireframing, high-fidelity UI mockup, and component library.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-20T10:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-UI-01',
-    assessment: {
-      id: 'asm_sorot_1',
-      projectId: 'proj_sorot_id',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 95,
-        technicalExecution: 94,
-        innovation: 96,
-        presentationDocumentation: 93,
-        teamCollaboration: 92
-      },
-      finalScore: 94.2,
-      gradePredicate: 'A',
-      competencyFeedback: 'Struktur wireframe sangat matang dengan penekanan pada accessibility dan konsistensi token desain Telkom.',
-      status: 'published',
-      gradedAt: '2024-11-20T09:30:00.000Z'
-    },
-    createdAt: '2024-10-10T08:00:00.000Z',
-    updatedAt: '2024-11-20T10:00:00.000Z'
-  },
-  {
-    id: 'proj_first_day_school',
-    title: 'First Day at School',
-    slug: 'first-day-at-school-short-movie',
-    tagline: 'Short movie kisah hari pertama masuk sekolah',
-    description: 'Karya sinematografi dan editing video pendek yang mengisahkan dinamika adaptasi siswa baru di SMK Telkom Sidoarjo dengan grading warna sinematik dan tata suara imersif.',
-    major: 'TJAT',
-    category: 'Visual Communication Designer',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'Angkatan 9',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://youtube.com',
-    techStack: ['Premiere Pro', 'After Effects', 'Color Grading', 'Visual Communication Designer'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    isIllustration: false,
-    authorId: 'siswa_tim_konten',
-    authorName: 'Tim Konten TJAT',
-    teamMembers: [
-      {
-        id: 'tm_edit_1',
-        name: 'Tim Konten TJAT',
-        studentId: '544221099',
-        role: 'Director & Video Editor',
-        contribution: 'Story development, directing, color grading DaVinci, and editing cut.',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-21T11:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-TJAT-02',
-    assessment: {
-      id: 'asm_firstday_1',
-      projectId: 'proj_first_day_school',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 92,
-        technicalExecution: 95,
-        innovation: 90,
-        presentationDocumentation: 92,
-        teamCollaboration: 96
-      },
-      finalScore: 93.0,
-      gradePredicate: 'A',
-      competencyFeedback: 'Pacing editing dinamis dan emosi cerita tersampaikan dengan sangat apik. Pilihan audio score pas.',
-      status: 'published',
-      gradedAt: '2024-11-21T10:45:00.000Z'
-    },
-    createdAt: '2024-10-12T09:00:00.000Z',
-    updatedAt: '2024-11-21T11:00:00.000Z'
-  },
-  {
-    id: 'proj_marketify',
-    title: 'Marketify',
-    slug: 'marketify-sales-analytics-dashboard',
-    tagline: 'Dashboard analisis grafik penjualan toko',
-    description: 'Dashboard analitik interaktif untuk memvisualisasikan performa penjualan toko ritel secara real-time dengan filter multi-dimensi dan forecasting tren penjualan.',
-    major: 'SIJA',
-    category: 'Digital Marketing',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'Angkatan 7',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://marketify.smktelkom-sda.sch.id',
-    githubUrl: 'https://github.com/smktelkom-sda/marketify-analytics',
-    techStack: ['Digital Marketing', 'React', 'TypeScript', 'Tailwind CSS', 'Chart.js', 'REST API'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    isIllustration: false,
-    authorId: 'siswa_william_hans',
-    authorName: 'William Hans',
-    authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    teamMembers: [
-      {
-        id: 'tm_market_1',
-        name: 'William Hans',
-        studentId: '541221077',
-        role: 'Fullstack Web Engineer',
-        contribution: 'Arsitektur komponen dashboard, agregasi data transaksi, dan visualisasi grafik penjualan.',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-22T08:30:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-WEB-03',
-    assessment: {
-      id: 'asm_marketify_1',
-      projectId: 'proj_marketify',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 93,
-        technicalExecution: 96,
-        innovation: 91,
-        presentationDocumentation: 94,
-        teamCollaboration: 90
-      },
-      finalScore: 93.2,
-      gradePredicate: 'A',
-      competencyFeedback: 'Performa rendering charting sangat ringan dengan latency query yang efisien.',
-      status: 'published',
-      gradedAt: '2024-11-22T08:00:00.000Z'
-    },
-    createdAt: '2024-10-15T10:00:00.000Z',
-    updatedAt: '2024-11-22T08:30:00.000Z'
-  },
-  {
-    id: 'proj_verchae',
-    title: 'Verchae',
-    slug: 'verchae-modern-furniture-store',
-    tagline: 'Web interaktif kursi & dekorasi rumah modern',
-    description: 'E-commerce interaktif produk furnitur dan dekorasi rumah dengan katalog dinamis, eksplorasi material berbasis visual modern, dan integrasi keranjang belanja.',
-    major: 'SIJA',
-    category: 'Visual Communication Designer',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'Angkatan 7',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://verchae.vercel.app',
-    figmaUrl: 'https://figma.com/@skada/verchae',
-    techStack: ['Visual Communication Designer', 'Next.js', 'Tailwind CSS', 'Framer Motion', 'E-commerce'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    isIllustration: true,
-    authorId: 'siswa_nadya_poetri',
-    authorName: 'Nadya Poetri',
-    authorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-    teamMembers: [
-      {
-        id: 'tm_verchae_1',
-        name: 'Nadya Poetri',
-        studentId: '541221038',
-        role: 'Frontend Web Developer',
-        contribution: 'Desain antarmuka responsif, transisi mikrointeraksi halus, dan checkout flow.',
-        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-23T14:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-WEB-04',
-    assessment: {
-      id: 'asm_verchae_1',
-      projectId: 'proj_verchae',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 91,
-        technicalExecution: 94,
-        innovation: 93,
-        presentationDocumentation: 90,
-        teamCollaboration: 90
-      },
-      finalScore: 92.0,
-      gradePredicate: 'A',
-      competencyFeedback: 'Estetika minimalis yang elegan dan pemilihan tipografi selaras dengan standar e-commerce internasional.',
-      status: 'published',
-      gradedAt: '2024-11-23T13:30:00.000Z'
-    },
-    createdAt: '2024-10-18T11:00:00.000Z',
-    updatedAt: '2024-11-23T14:00:00.000Z'
-  },
-  {
-    id: 'proj_smart_home',
-    title: 'Smart Home',
-    slug: 'smart-home-automation-iot',
-    tagline: 'Sistem Otomatisasi Rumah Berbasis IoT',
-    description: 'Prototipe otomasi rumah pintar terintegrasi dengan modul ESP32, sensor PIR, sensor suhu, kontrol relay lampu, dan gerbang pintu otomatis yang dikendalikan melalui protokol MQTT.',
-    major: 'TJAT',
-    category: 'Internet of Things',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'Angkatan 8',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://smarthome.telkomsda.id',
-    techStack: ['Internet of Things', 'ESP32', 'MQTT', 'C++', 'Node-RED', 'Sensors'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    isIllustration: true,
-    authorId: 'siswa_anisa_rahma',
-    authorName: 'Anisa Rahmawati - Angkatan 8',
-    teamMembers: [
-      {
-        id: 'tm_sh_1',
-        name: 'Tim Angkatan 8 TJAT',
-        studentId: '542221088',
-        role: 'Hardware & Network Automation',
-        contribution: 'Perakitan sirkuit relay, wiring mikrokontroler ESP32, dan broker MQTT internal.',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-24T16:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-IOT-05',
-    assessment: {
-      id: 'asm_smarthome_1',
-      projectId: 'proj_smart_home',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 94,
-        technicalExecution: 97,
-        innovation: 95,
-        presentationDocumentation: 91,
-        teamCollaboration: 96
-      },
-      finalScore: 95.0,
-      gradePredicate: 'A',
-      competencyFeedback: 'Integrasi hardware ke software sangat solid, response time eksekusi relay < 200ms.',
-      status: 'published',
-      gradedAt: '2024-11-24T15:30:00.000Z'
-    },
-    createdAt: '2024-10-20T12:00:00.000Z',
-    updatedAt: '2024-11-24T16:00:00.000Z'
-  },
-  {
-    id: 'proj_quri',
-    title: 'Quri',
-    slug: 'quri-interactive-quran-app',
-    tagline: "Aplikasi interaktif pembelajaran Al-Qur'an",
-    description: "Aplikasi mobile interaktif pembelajaran Al-Qur'an dengan murottal audio streaming, tajwid berwarna, bookmark hafalan harian, dan kuis interaktif pemahaman ayat.",
-    major: 'SIJA',
-    category: 'Software Developer',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'Angkatan 6',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://quri.app',
-    githubUrl: 'https://github.com/smktelkom-sda/quri-app',
-    techStack: ['Software Developer', 'Flutter', 'Dart', 'Audio Streaming', 'SQLite'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    isIllustration: true,
-    authorId: 'siswa_muhammad_rizky',
-    authorName: 'M. Rizky Syahputra - Angkatan 6',
-    teamMembers: [
-      {
-        id: 'tm_quri_1',
-        name: 'Quri Project Team',
-        studentId: '541221045',
-        role: 'Mobile Lead Developer',
-        contribution: 'Sinkronisasi audio ayat, arsitektur data lokal SQLite, dan navigasi juz/surah.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-25T15:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-MOB-06',
-    assessment: {
-      id: 'asm_quri_1',
-      projectId: 'proj_quri',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 93,
-        technicalExecution: 95,
-        innovation: 94,
-        presentationDocumentation: 93,
-        teamCollaboration: 94
-      },
-      finalScore: 94.0,
-      gradePredicate: 'A',
-      competencyFeedback: 'Aplikasi bekerja dengan sangat halus, pengelolaan audio streaming dan caching offline sangat baik.',
-      status: 'published',
-      gradedAt: '2024-11-25T14:30:00.000Z'
-    },
-    createdAt: '2024-10-22T10:00:00.000Z',
-    updatedAt: '2024-11-25T15:00:00.000Z'
-  },
-  {
-    id: 'proj_telkom_kantin_smart',
-    title: 'E-Kantin Telkom: Cashless & Pre-Order System',
-    slug: 'e-kantin-telkom-cashless-system',
-    tagline: 'Sistem transaksi nir-sentuh terintegrasi RFID Smart Card & QRIS Dinamis untuk 1.200+ siswa dan tenant kantin sekolah.',
-    description: `Proyek PjBL lintas disiplin SIJA dan TJAT yang memecahkan masalah antrean panjang saat jam istirahat sekolah. Platform ini memungkinkan siswa melakukan pre-order makanan dengan estimasi waktu ambil, top-up saldo RFID kartu pelajar, serta menyediakan dashboard analitik real-time bagi pengelola kantin dan pihak sekolah.
+// Completed skill-mapping questionnaires for a few sample students. Scores come from the real scoring code.
+const sampleSkillProfile = (
+  uid: string,
+  likes: Record<string, number>, // interest item id -> 1-5 (others default 3)
+  ability: Partial<Record<string, number>>, // axis -> 1-5 for its three items (default 3)
+  scenarioWeight: 67 | 100, // option weight picked for every scenario
+  regions: string[],
+  careerTarget: string
+): SkillProfile => {
+  const answers: Answers = {};
+  for (const i of INTEREST_ITEMS) answers[i.id] = likes[i.id] ?? 3;
+  for (const i of ABILITY_ITEMS) answers[i.id] = ability[i.axis] ?? 3;
+  for (const s of SCENARIO_ITEMS) answers[s.id] = s.options.findIndex((o) => o.weight === scenarioWeight);
+  Object.assign(answers, { regions, placeTypes: ['Startup', 'Perusahaan besar'], careerTarget, learnGoal: 'Ingin belajar alur kerja tim profesional.' });
+  const scores = computeScores(answers);
+  const at = ago(20);
+  return {
+    uid, questionnaireVersion: QUESTIONNAIRE_VERSION, consentAt: at, status: 'completed', answers, scores,
+    dtpFit: computeDtpFit(answers, scores), regions, placeTypes: answers.placeTypes as string[], careerTarget,
+    learnGoal: answers.learnGoal as string, completedAt: at, updatedAt: at, history: []
+  };
+};
 
-Arsitektur sistem dibangun dengan frontend Next.js 14, backend microservices Node.js, database PostgreSQL, serta integrasi hardware gateway ESP32 dengan sensor RFID RC522 melalui protokol WebSockets.`,
-    major: 'SIJA',
-    category: 'Software Developer',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'XII SIJA 1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1556742049-0a67e55722c0?w=800&auto=format&fit=crop&q=80',
-    galleryUrls: [
-      'https://images.unsplash.com/photo-1556742049-0a67e55722c0?w=1200&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&auto=format&fit=crop&q=80'
+export const INITIAL_SKILL_PROFILES: SkillProfile[] = [
+  sampleSkillProfile('siswa_muhammad_rizky', { i4: 5, i5: 5, i11: 4, i1: 2 }, { technical: 4, problemSolving: 5, learning: 5, communication: 3, planning: 3 }, 100, ['Surabaya', 'Sidoarjo', 'Jakarta'], 'AI Engineer'),
+  sampleSkillProfile('siswa_ahmad_fauzi', { i5: 5, i2: 4, i12: 4 }, { technical: 4, problemSolving: 4, teamwork: 5, planning: 4 }, 67, ['Sidoarjo', 'Surabaya', 'Malang'], 'Frontend Developer'),
+  sampleSkillProfile('siswa_putri_maharani', { i6: 5, i12: 5, i8: 4 }, { technical: 4, planning: 5, learning: 4 }, 67, ['Jakarta', 'Surabaya', 'Bandung'], 'Cloud Engineer')
+];
+
+// Sample project plan from Kiki so the demo works without a Gemini key. Hand-written from Rizky's seed scores.
+const rizkySkill = INITIAL_SKILL_PROFILES[0];
+export const INITIAL_AGENT_PROPOSALS: AgentProposal[] = [
+  {
+    id: 'ap_sample_rizky_plan',
+    uid: rizkySkill.uid,
+    kind: 'projectPlan',
+    status: 'active',
+    createdAt: rizkySkill.completedAt!,
+    progress: { 'riset-0': true },
+    steps: [
+      { tool: 'getSkillProfile', summary: 'Membaca peta kompetensi' },
+      { tool: 'getMyProjects', summary: 'Membaca karya dan nilai rubrik' },
+      { tool: 'getDtpTrack', summary: 'Mempelajari program DTP AI' },
+      { tool: 'proposeProjectPlan', summary: 'Menyusun rencana proyek' }
     ],
-    demoUrl: 'https://ekantin.smktelkom-sda.sch.id',
-    githubUrl: 'https://github.com/smktelkom-sda/pjbl-ekantin-core',
-    figmaUrl: 'https://figma.com/@skada/ekantin-design-system',
-    techStack: ['Software Developer', 'Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'WebSockets', 'Docker'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: true,
-    authorId: 'siswa_muhammad_rizky',
-    authorName: 'M. Rizky Syahputra',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    authorStudentId: '541221045',
-    teamMembers: [
-      {
-        id: 'tm_1',
-        name: 'M. Rizky Syahputra',
-        studentId: '541221045',
-        role: 'Team Lead & Backend Engineer',
-        contribution: 'Arsitektur database, REST API, WebSocket gateway, dan deployment Docker container.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'tm_2',
-        name: 'Fadhil Ardiansyah',
-        studentId: '541221032',
-        role: 'Frontend UI/UX Developer',
-        contribution: 'Implementasi antarmuka responsive siswa, integrasi state management Zustand, dan PWA.',
-        avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'tm_3',
-        name: 'Daffa Pratama',
-        studentId: '542221061',
-        role: 'Hardware & IoT Integration',
-        contribution: 'Perakitan ESP32 RFID reader, enkripsi kartu Mifare Classic 1K, dan firmware C++.',
-        avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-20T10:30:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-SIJA-001',
-    assessment: {
-      id: 'asm_kantin_1',
-      projectId: 'proj_telkom_kantin_smart',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      mentorNip: '198403152010011018',
-      rubricScores: {
-        planning: 95,
-        technicalExecution: 96,
-        innovation: 92,
-        presentationDocumentation: 90,
-        teamCollaboration: 94
-      },
-      finalScore: 93.7,
-      gradePredicate: 'A',
-      competencyFeedback: 'Proyek memenuhi standar industri level Junior Fullstack. Integrasi IoT reader sangat responsif dengan latency < 350ms. Dokumentasi API Swagger sangat rapi.',
-      individualAttributions: [
-        { studentName: 'M. Rizky Syahputra', studentId: '541221045', role: 'Team Lead', score: 95, note: 'Kepemimpinan sangat tangguh dan arsitektur backend bersih.' },
-        { studentName: 'Fadhil Ardiansyah', studentId: '541221032', role: 'Frontend', score: 93, note: 'UI konsisten mengikuti Telkom Design System.' },
-        { studentName: 'Daffa Pratama', studentId: '542221061', role: 'IoT Lead', score: 93, note: 'Hardware enclosure 3D print kokoh dan stabil.' }
+    payload: {
+      title: 'Sortir Sampah AI Kantin',
+      problem: 'Sampah organik dan plastik di kantin sekolah masih tercampur, jadi sulit didaur ulang.',
+      summary: `Proyek ini melatih kreativitas (${rizkySkill.scores!.creativity}), ruang tumbuh terbesarmu, lewat model AI yang dekat dengan target kariermu.`,
+      careerTarget: 'AI Engineer',
+      hoursPerWeek: 4,
+      stack: ['Python', 'YOLO', 'Google Colab'],
+      skillsTrained: ['creativity', 'technical'],
+      milestones: [
+        { key: 'riset', title: 'Pahami masalahnya', goal: 'Tahu jenis sampah apa yang paling sering tercampur', tasks: [{ text: 'Amati tempat sampah kantin 2 hari dan catat isinya', hours: 1.5 }, { text: 'Wawancarai 2 petugas kebersihan', hours: 1 }, { text: 'Baca 1 contoh proyek deteksi sampah dengan AI', hours: 1.5 }] },
+        { key: 'rancang', title: 'Rancang solusinya', goal: 'Punya rancangan alur kamera, model, dan tampilan', tasks: [{ text: 'Kumpulkan 150 foto sampah dari 3 kategori', hours: 2 }, { text: 'Gambar alur: kamera, model, layar petunjuk', hours: 1 }, { text: 'Minta masukan guru DTP AI', hours: 0.5 }] },
+        { key: 'bangun', title: 'Bangun prototipe', goal: 'Model bisa membedakan 3 jenis sampah', tasks: [{ text: 'Latih model YOLO di Google Colab', hours: 2 }, { text: 'Uji ke 20 foto baru dan catat akurasinya', hours: 1 }, { text: 'Perbaiki 1 kategori yang paling sering salah', hours: 1 }] },
+        { key: 'pamerkan', title: 'Pamerkan hasilnya', goal: 'Proyek terdokumentasi dan diunggah sebagai karya', tasks: [{ text: 'Rekam demo 1 menit', hours: 1 }, { text: 'Tulis latar belakang, proses, dan hasil uji', hours: 1.5 }, { text: 'Unggah ke Showcase untuk dinilai guru', hours: 0.5 }] }
       ],
-      status: 'published',
-      gradedAt: '2024-11-20T10:00:00.000Z'
-    },
-    createdAt: '2024-10-15T09:00:00.000Z',
-    updatedAt: '2024-11-20T10:30:00.000Z'
-  },
-  {
-    id: 'proj_smart_greenhouse_iot',
-    title: 'Smart Agrotech: IoT Climate Automation & Crop Telemetry',
-    slug: 'smart-agrotech-iot-climate-automation',
-    tagline: 'Sistem monitoring mikroklimat cerdas berbasis LoRaWAN & ESP32 dengan otomasi irigasi kabut presisi.',
-    description: `Inovasi PjBL jurusan TJAT untuk green campus SMK Telkom Sidoarjo. Proyek ini memantau kelembapan tanah, suhu udara, intensitas cahaya (Lux), dan pH air secara nirkabel sejauh 2 km menggunakan modul LoRa SX1278. Otomasi pompa aeroponik dipicu secara mandiri berdasarkan model threshold lingkungan yang diatur via dashboard web.`,
-    major: 'TJAT',
-    category: 'Internet of Things',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'XII TJAT 2',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://agrotech.telkomsda.id',
-    githubUrl: 'https://github.com/smktelkom-sda/agrotech-lora-node',
-    techStack: ['Internet of Things', 'ESP32', 'LoRaWAN', 'MQTT', 'Python FastAPI', 'InfluxDB', 'Grafana'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    authorId: 'siswa_anisa_rahma',
-    authorName: 'Anisa Rahmawati',
-    authorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
-    authorStudentId: '542221088',
-    teamMembers: [
-      {
-        id: 'tm_4',
-        name: 'Anisa Rahmawati',
-        studentId: '542221088',
-        role: 'IoT Firmware Engineer',
-        contribution: 'Pemrograman sensor DHT22, Soil Capacitive, LoRa point-to-point packet protocol.',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'tm_5',
-        name: 'Rayhan Putra',
-        studentId: '542221092',
-        role: 'Network Broker & Cloud Ops',
-        contribution: 'Konfigurasi Mosquitto MQTT Server, SSL reverse proxy, dan InfluxDB time-series.',
-        avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-22T14:15:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-TJAT-004',
-    assessment: {
-      id: 'asm_agrotech_1',
-      projectId: 'proj_smart_greenhouse_iot',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 90,
-        technicalExecution: 95,
-        innovation: 94,
-        presentationDocumentation: 91,
-        teamCollaboration: 90
-      },
-      finalScore: 92.4,
-      gradePredicate: 'A',
-      competencyFeedback: 'Penerapan LoRaWAN di lingkungan sekolah menunjukkan daya jangkau yang stabil tanpa packet loss. Sangat potensial dikerjasamakan dengan Dinas Pertanian.',
-      status: 'published',
-      gradedAt: '2024-11-22T14:00:00.000Z'
-    },
-    createdAt: '2024-10-18T10:00:00.000Z',
-    updatedAt: '2024-11-22T14:15:00.000Z'
-  },
-  {
-    id: 'proj_ftth_monitoring_gis',
-    title: 'FiberRoute: FTTH Network Topology & Optical Loss GIS',
-    slug: 'fiberroute-ftth-topology-gis',
-    tagline: 'Platform GIS pemetaan ODP, ODC, dan analisis redaman Optical Time Domain Reflectometer (OTDR).',
-    description: `Karya unggulan kompetensi Teknik Jaringan Akses (TJAT) yang mendigitalkan pencatatan jalur kabel Fiber Optik di kawasan Sidoarjo. Membantu teknisi lapangan melacak putusnya kabel (fiber cut) dengan akurasi jarak hingga 5 meter melalui integrasi hasil pembacaan trace OTDR ke peta interaktif Mapbox GIS.`,
-    major: 'TJAT',
-    category: 'Network Infrastructure',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'XII TJAT 1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://fiberroute.telkomsda.sch.id',
-    githubUrl: 'https://github.com/smktelkom-sda/fiber-gis-mapper',
-    techStack: ['Network Infrastructure', 'React', 'Mapbox GL JS', 'Python GeoDjango', 'PostGIS', 'OTDR Data Parser'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    authorId: 'siswa_bagus_pamungkas',
-    authorName: 'Bagus Pamungkas',
-    authorAvatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
-    authorStudentId: '543221019',
-    teamMembers: [
-      {
-        id: 'tm_6',
-        name: 'Bagus Pamungkas',
-        studentId: '543221019',
-        role: 'GIS & Optical Network Lead',
-        contribution: 'Analisis perhitungan redaman dB/km, geolokasi ODP Telkom, dan parser log OTDR.',
-        avatarUrl: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'tm_7',
-        name: 'Siti Nur Aisyah',
-        studentId: '543221028',
-        role: 'Frontend Map Interface',
-        contribution: 'Visualisasi layer kabel feeder dan distribusi pada kanvas GIS interaktif.',
-        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-25T11:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-TJAT-002',
-    assessment: {
-      id: 'asm_ftth_1',
-      projectId: 'proj_ftth_monitoring_gis',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 88,
-        technicalExecution: 92,
-        innovation: 90,
-        presentationDocumentation: 94,
-        teamCollaboration: 90
-      },
-      finalScore: 90.8,
-      gradePredicate: 'A',
-      competencyFeedback: 'Integrasi teori jaringan optik FTTH dengan aplikasi GIS web modern dieksekusi dengan baik. Siap dipresentasikan ke PT Telkom Akses.',
-      status: 'published',
-      gradedAt: '2024-11-25T10:45:00.000Z'
-    },
-    createdAt: '2024-10-20T08:30:00.000Z',
-    updatedAt: '2024-11-25T11:00:00.000Z'
-  },
-  {
-    id: 'proj_virtual_tour_ar_skada',
-    title: 'SkadaVerse: Interactive 3D Web & AR Virtual Campus',
-    slug: 'skadaverse-3d-ar-virtual-campus',
-    tagline: 'Eksplorasi virtual interaktif gedung dan laboratorium SMK Telkom Sidoarjo berbasis WebGL & WebXR.',
-    description: `Karya unggulan kompetensi SIJA yang menghadirkan model 3D photorealistic seluruh area sekolah, termasuk Lab Cyber, Studio Podcast, dan Rooftop Antenna. Calon siswa dan mitra industri dapat berjalan secara virtual di browser serta mengarahkan kamera smartphone untuk memunculkan model AR interaktif.`,
-    major: 'SIJA',
-    category: 'Visual Communication Designer',
-    academicYear: '2024/2025 Ganjil',
-    classGrade: 'XII SIJA 1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://virtualtour.smktelkom-sda.sch.id',
-    figmaUrl: 'https://figma.com/@skada/skadaverse-experience',
-    techStack: ['Visual Communication Designer', 'Three.js', 'Blender 3D', 'WebXR', 'React Three Fiber', 'GLTF / GLB'],
-    status: 'approved',
-    isFeatured: true,
-    isHeroShowcase: false,
-    authorId: 'siswa_keisha_audrey',
-    authorName: 'Keisha Audrey',
-    authorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
-    authorStudentId: '544221007',
-    teamMembers: [
-      {
-        id: 'tm_8',
-        name: 'Keisha Audrey',
-        studentId: '544221007',
-        role: '3D Artist & Environment Modeler',
-        contribution: 'Modeling gedung, bake lighting PBR textures, dan optimasi polygon count GLTF.',
-        avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'tm_9',
-        name: 'Dimas Wicaksono',
-        studentId: '544221015',
-        role: 'WebXR & Three.js Engineer',
-        contribution: 'Implementasi shader kustom, kamera first-person controls, dan navigasi teleportasi.',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    verifiedAt: '2024-11-28T09:00:00.000Z',
-    verificationBadgeNumber: 'SKADA-PjBL-2024-SIJA-002',
-    assessment: {
-      id: 'asm_skadaverse_1',
-      projectId: 'proj_virtual_tour_ar_skada',
-      mentorId: 'guru_bambang_sutrisno',
-      mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-      rubricScores: {
-        planning: 92,
-        technicalExecution: 94,
-        innovation: 97,
-        presentationDocumentation: 93,
-        teamCollaboration: 91
-      },
-      finalScore: 93.6,
-      gradePredicate: 'A',
-      competencyFeedback: 'Estetika visual sangat mengagumkan. Frame rate stabil di 60 FPS pada smartphone kelas menengah. Proyek ini wajib masuk pameran industri.',
-      status: 'published',
-      gradedAt: '2024-11-28T08:45:00.000Z'
-    },
-    createdAt: '2024-10-25T11:00:00.000Z',
-    updatedAt: '2024-11-28T09:00:00.000Z'
-  },
-  {
-    id: 'proj_proctoring_exam_ai',
-    title: 'CogniGuard: AI-Assisted Remote CBT Proctoring',
-    slug: 'cogniguard-ai-cbt-proctoring',
-    tagline: 'Sistem ujian online anti-curang dengan deteksi tatapan mata, multiple faces, dan audio anomaly.',
-    description: `Aplikasi ujian berbasis browser dengan deteksi integritas cerdas menggunakan TensorFlow.js. Membantu guru mendeteksi kecurangan saat ujian asesmen sekolah tanpa perlu mengirimkan video streaming berukuran besar ke server pusat, karena inferensi AI berjalan secara lokal di perangkat siswa.`,
-    major: 'SIJA',
-    category: 'Artificial Intelligence',
-    academicYear: '2024/2025 Genap',
-    classGrade: 'XII SIJA 2',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://cogniguard-demo.smktelkom-sda.sch.id',
-    githubUrl: 'https://github.com/smktelkom-sda/cogniguard-proctor',
-    techStack: ['Artificial Intelligence', 'TensorFlow.js', 'React', 'TypeScript', 'WebRTC', 'MediaPipe Face Mesh'],
-    status: 'in_review',
-    isFeatured: false,
-    isHeroShowcase: false,
-    authorId: 'siswa_muhammad_rizky',
-    authorName: 'M. Rizky Syahputra',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    authorStudentId: '541221045',
-    teamMembers: [
-      {
-        id: 'tm_10',
-        name: 'M. Rizky Syahputra',
-        studentId: '541221045',
-        role: 'AI Model Integration & Frontend',
-        contribution: 'Integrasi MediaPipe landmarks untuk deteksi pitch/yaw kepala dan tab blur listener.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'tm_11',
-        name: 'Zahra Amelia',
-        studentId: '541221049',
-        role: 'Teacher Dashboard & Report Generator',
-        contribution: 'Perancangan dashboard guru untuk melihat timeline flag anomali ujian siswa.',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    createdAt: '2025-01-10T09:00:00.000Z',
-    updatedAt: '2025-01-14T15:20:00.000Z'
-  },
-  {
-    id: 'proj_mikrotik_bandwidth_manager',
-    title: 'NetQoS: Automated Bandwidth Shaper & Voucher Portal',
-    slug: 'netqos-bandwidth-shaper-mikrotik',
-    tagline: 'Sistem manajemen bandwidth cerdas Mikrotik RouterOS dengan integrasi API Telegram Bot.',
-    description: `Solusi efisiensi jaringan asrama dan hotspot sekolah dengan algoritma Hierarchical Token Bucket (HTB). Mengoptimalkan latency untuk platform video conference guru sambil membatasi kuota download game online secara otomatis.`,
-    major: 'TJAT',
-    category: 'System Administrator',
-    academicYear: '2024/2025 Genap',
-    classGrade: 'XII TJAT 1',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=800&auto=format&fit=crop&q=80',
-    demoUrl: 'https://netqos.telkomsda.id',
-    githubUrl: 'https://github.com/smktelkom-sda/netqos-routeros-api',
-    techStack: ['System Administrator', 'RouterOS API', 'Node.js', 'Express', 'Telegram Bot API', 'Redis'],
-    status: 'needs_revision',
-    isFeatured: false,
-    isHeroShowcase: false,
-    authorId: 'siswa_anisa_rahma',
-    authorName: 'Anisa Rahmawati',
-    authorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
-    authorStudentId: '542221088',
-    revisionNotes: 'Pengujian QoS pada saat jam puncak beban (13:00 - 15:00) belum dilampirkan dalam grafik Wireshark. Mohon tambahkan bukti tes jitter dan latency sebelum verifikasi akhir.',
-    teamMembers: [
-      {
-        id: 'tm_12',
-        name: 'Anisa Rahmawati',
-        studentId: '542221088',
-        role: 'Network Engineer',
-        contribution: 'Konfigurasi queue tree Mikrotik, mangle firewall rules, dan bot notification.',
-        avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'
-      }
-    ],
-    mentorId: 'guru_bambang_sutrisno',
-    mentorName: 'Bambang Sutrisno, S.T., M.Kom',
-    createdAt: '2025-01-05T08:00:00.000Z',
-    updatedAt: '2025-01-12T11:00:00.000Z'
+      reasons: [
+        `Kreativitas & inovasi skornya ${rizkySkill.scores!.creativity}, termasuk yang terendah dari 7 kompetensimu.`,
+        'Target kariermu AI Engineer, jadi proyeknya memakai data dan model AI.',
+        `Kemauan belajarmu tinggi (${rizkySkill.scores!.learning}), jadi proyek bertahap 4 milestone realistis untukmu.`
+      ]
+    }
   }
 ];
