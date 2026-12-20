@@ -1,36 +1,14 @@
 import express from 'express';
-import { GoogleGenAI } from '@google/genai';
-import { registerAgentRoute } from './agentServer';
-import { registerSiraRoute } from './siraServer';
-import firebaseConfig from './firebase-applet-config.json';
-import dotenv from 'dotenv';
+import 'dotenv/config';
+import { createApp } from './apiApp.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
-
-dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const app = express();
+const app = createApp();
 const PORT = process.env.PORT || 3000;
-
-app.use(express.json());
-
-// Initialize Gemini API client
-const apiKey = process.env.GEMINI_API_KEY || '';
-const ai = new GoogleGenAI({
-  apiKey,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
-
-registerAgentRoute(app, ai, apiKey, firebaseConfig.apiKey);
-
-registerSiraRoute(app, ai, apiKey);
 
 // Setup Vite or static serving
 if (process.env.NODE_ENV !== 'production') {
