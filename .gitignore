@@ -9,3 +9,14 @@ coverage/
 
 # Brainstorm mockups and agent work notes (local only)
 .superpowers/
+
+# Internal notes and design working files (kept locally, not published)
+/brief.md
+/security_spec.md
+/CLAUDE.md
+/.claude/
+/docs/
+/design/
+
+# Service account keys
+*-firebase-adminsdk-*.json
