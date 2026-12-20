@@ -52,55 +52,69 @@ export const PlanDetail: React.FC<{ agent: AsistenKarier; plan: AgentProposal; u
         {/* Milestones: vertical stepper with checklists */}
         <section className="lg:col-span-8 bg-white rounded-panel p-6">
           <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">Milestone</p>
-          <p className="mt-1 mb-6 text-sm text-zinc-600 leading-relaxed">{p.summary}</p>
-          <ol className="relative">
+          <p className="mt-1 mb-5 text-sm text-zinc-600 leading-relaxed">{p.summary}</p>
+          <ol className="space-y-2">
             {p.milestones.map((m, mi) => {
               const stat = pr.byMilestone[mi];
               const finished = stat.done === stat.total;
+              const isCurrent = mi === current && !finished;
               const isOpen = open.includes(mi);
               return (
-                <li key={m.key} className="relative pl-12 pb-6 last:pb-0">
-                  {mi < p.milestones.length - 1 && <span className="absolute left-[15px] top-9 bottom-0 w-px bg-zinc-200" aria-hidden />}
-                  <span className={`absolute left-0 top-0 w-8 h-8 grid place-items-center text-xs font-mono ${finished ? 'bg-zinc-900 text-white' : mi === current ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-500'}`} aria-hidden>
-                    {finished ? <Check className="w-4 h-4" /> : mi + 1}
-                  </span>
+                <li key={m.key} className={`rounded-card border transition-colors ${isOpen ? 'border-zinc-200' : 'border-zinc-100'}`}>
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpen((o) => (isOpen ? o.filter((x) => x !== mi) : [...o, mi]))}
-                    className="w-full flex items-start justify-between gap-3 text-left cursor-pointer"
+                    className="w-full flex items-center gap-4 px-4 py-3.5 text-left rounded-card hover:bg-zinc-50 cursor-pointer"
                   >
-                    <span>
-                      <span className="block text-xs text-zinc-500">{MILESTONES[mi].label} · {stat.done}/{stat.total}</span>
-                      <span className="block text-base font-medium text-zinc-900">{m.title}</span>
+                    <span className={`shrink-0 w-9 h-9 grid place-items-center font-mono text-xs ${finished ? 'bg-zinc-900 text-white' : isCurrent ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-500'}`} aria-hidden>
+                      {finished ? <Check className="w-4 h-4" /> : String(mi + 1).padStart(2, '0')}
                     </span>
-                    <ChevronDown className={`w-4 h-4 mt-2 text-zinc-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                        {MILESTONES[mi].label}
+                        {isCurrent && <span className="text-brand">· Berjalan</span>}
+                        {finished && <span>· Selesai</span>}
+                      </span>
+                      <span className="block mt-0.5 text-[15px] font-medium text-zinc-900 truncate">{m.title}</span>
+                    </span>
+                    <span className="hidden sm:flex gap-1" aria-hidden>
+                      {m.tasks.map((_, i) => (
+                        <span key={i} className={`w-2.5 h-2.5 ${plan.progress?.[taskKey(m.key, i)] ? (finished ? 'bg-zinc-900' : 'bg-brand') : 'bg-zinc-200'}`} />
+                      ))}
+                    </span>
+                    <span className="w-8 text-right text-xs text-zinc-500 tabular-nums">{stat.done}/{stat.total}</span>
+                    <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
                   </button>
                   {isOpen && (
-                    <div className="mt-2">
-                      <p className="text-sm text-zinc-600">{m.goal}</p>
-                      <ul className="mt-3 space-y-1">
+                    <div className="border-t border-zinc-100 px-4 pt-4 pb-3 sm:pl-[68px]">
+                      <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">Tujuan</p>
+                      <p className="mt-1 text-sm text-zinc-700">{m.goal}</p>
+                      <ul className="mt-3 divide-y divide-zinc-100">
                         {m.tasks.map((t, i) => {
                           const done = !!plan.progress?.[taskKey(m.key, i)];
                           return (
                             <li key={i}>
-                              <label className="flex items-start gap-3 rounded-card px-3 py-2 hover:bg-zinc-50 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={done}
-                                  aria-label={t.text}
-                                  onChange={(e) => agent.toggleTask(plan.id, m.key, i, e.target.checked)}
-                                  className="mt-0.5 w-4 h-4 accent-zinc-900 cursor-pointer"
-                                />
+                              <label className="group flex items-center gap-3 py-2.5 cursor-pointer">
+                                <span className="relative shrink-0 w-4 h-4">
+                                  <input
+                                    type="checkbox"
+                                    checked={done}
+                                    aria-label={t.text}
+                                    onChange={(e) => agent.toggleTask(plan.id, m.key, i, e.target.checked)}
+                                    className="peer appearance-none absolute inset-0 border border-zinc-300 bg-white checked:bg-zinc-900 checked:border-zinc-900 group-hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 cursor-pointer"
+                                  />
+                                  <Check className="absolute inset-0.5 w-3 h-3 text-white opacity-0 peer-checked:opacity-100 pointer-events-none" strokeWidth={3} aria-hidden />
+                                </span>
                                 <span className={`flex-1 text-sm ${done ? 'text-zinc-400 line-through' : 'text-zinc-800'}`}>{t.text}</span>
-                                <span className="text-xs text-zinc-400 tabular-nums">{t.hours} jam</span>
+                                <span className="font-mono text-[11px] text-zinc-400 tabular-nums">{t.hours}j</span>
                               </label>
                             </li>
                           );
                         })}
                       </ul>
                       {m.key === 'pamerkan' && onUpload && (
-                        <div className="mt-3 pl-3">
+                        <div className="mt-3">
                           <SecondaryButton type="button" onClick={onUpload}>
                             <Upload className="w-4 h-4" aria-hidden /> Unggah ke Showcase
                           </SecondaryButton>

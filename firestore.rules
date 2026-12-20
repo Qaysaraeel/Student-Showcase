@@ -42,6 +42,14 @@ service cloud.firestore {
         && me().get('specialization', '') == 'Kesiswaan';
     }
 
+    // Guru Hubin: records PKL placements and reads students' skill maps for them.
+    function isHubin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().role == 'guru'
+        && me().get('specialization', '') == 'Hubin';
+    }
+
     // Fields only a teacher/admin may set on projects.
     function projectReviewFields() {
       return ['status', 'assessment', 'isFeatured', 'isHeroShowcase', 'verifiedAt',
@@ -95,8 +103,25 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Skill mapping questionnaire: private to the student (minors' self-assessment); admin reads.
-    // Hubin/guru read access comes in a later phase.
+    // PKL (Hubin). Waves and places are not sensitive; a placement is visible to its student only.
+    match /pklWaves/{id} {
+      allow read: if isSignedIn();
+      allow write: if isHubin() || isAdmin();
+    }
+    match /pklPlaces/{id} {
+      allow read: if isSignedIn();
+      allow write: if isHubin() || isAdmin();
+    }
+    match /pklPlacements/{uid} {
+      allow read: if isOwner(uid) || isHubin() || isAdmin();
+      allow delete: if isHubin() || isAdmin();
+      allow create, update: if (isHubin() || isAdmin())
+        && request.resource.data.uid == uid
+        && request.resource.data.get('path', 'mandiri') in ['mandiri', 'sekolah'];
+    }
+
+    // Skill mapping questionnaire: private to the student (minors' self-assessment); admin and Hubin read
+    // (the questionnaire tells students Hubin uses it for PKL placement).
     // "Profil belajarku": the student's private brief for their agent. Owner only, not even admins read it.
     match /agentBriefs/{uid} {
       allow read: if isOwner(uid);
@@ -108,7 +133,7 @@ service cloud.firestore {
     }
 
     match /skillProfiles/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid) || isAdmin() || isHubin();
       allow create: if isOwner(uid) && skillProfileOk(uid);
       // History only grows, so a student cannot erase earlier results.
       allow update: if isOwner(uid) && skillProfileOk(uid)

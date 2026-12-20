@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Search, UserPlus, Download, Pencil, KeyRound, Trash2 } from 'lucide-react';
-import { KESISWAAN, Major, Project, UserProfile } from '../../types';
+import { HUBIN, KESISWAAN, Major, Project, UserProfile } from '../../types';
 import { UnifiedAchievement } from '../../context/AchievementContext';
 import { DTP_FIELDS } from './AdminControlTab';
 
@@ -169,6 +169,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             <option value="all">{role === 'guru' ? 'Semua bidang tugas' : 'Semua DTP'}</option>
             <option value="none">{role === 'guru' ? 'Belum ada bidang' : 'Belum DTP'}</option>
             {role === 'guru' && <option value={KESISWAAN}>Kesiswaan</option>}
+            {role === 'guru' && <option value={HUBIN}>Tim Hubin</option>}
             {DTP_FIELDS.map((f) => (
               <option key={f} value={f}>{f}</option>
             ))}

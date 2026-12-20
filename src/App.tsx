@@ -397,6 +397,7 @@ function MainApp() {
             onOpenReportCard={(proj) => setReportCardProject(proj)}
             onSelectProject={(proj) => setSelectedProject(proj)}
             onNavigateTab={handleTabChange}
+            onSelectStudent={handleSelectStudent}
           />
         )}
 

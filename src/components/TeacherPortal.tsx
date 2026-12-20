@@ -10,19 +10,24 @@ import {
   Globe,
   LogOut
 } from 'lucide-react';
-import { Pencil, House, Folder, Award, ChartNoAxesColumn, type LucideIcon } from 'lucide-react';
+import { Pencil, House, Folder, Award, ChartNoAxesColumn, Briefcase, Building2, type LucideIcon } from 'lucide-react';
 import { DockNav } from './DockNav';
 
 // Minimal line icons for the dock.
-export const TEACHER_ICON: Record<TeacherSidebarTab, LucideIcon> = { overview: House, projects: Folder, siswa: Users, prestasi: Award, analitik: ChartNoAxesColumn };
+export const TEACHER_ICON: Record<TeacherSidebarTab, LucideIcon> = { overview: House, projects: Folder, siswa: Users, prestasi: Award, analitik: ChartNoAxesColumn, penempatan: Briefcase, tempat: Building2 };
 import confetti from 'canvas-confetti';
 import {
   Project,
   RubricCriteria,
   Major,
   ProjectCategory,
-  KESISWAAN
+  KESISWAAN,
+  HUBIN,
+  UserProfile
 } from '../types';
+import { usePkl } from '../context/usePkl';
+import { HubinPlacementsTab } from './hubin/HubinPlacementsTab';
+import { HubinPlacesTab } from './hubin/HubinPlacesTab';
 import { TeacherStudentsTab } from './TeacherStudentsTab';
 const TeacherAnalyticsTab = lazy(() => import('./TeacherAnalyticsTab')); // keeps recharts out of the main bundle
 import { useStudents } from '../context/useStudents';
@@ -46,26 +51,32 @@ interface TeacherPortalProps {
   onOpenReportCard: (project: Project) => void;
   onSelectProject?: (project: Project) => void;
   onNavigateTab?: (tab: NavPageTab) => void;
+  onSelectStudent?: (student: UserProfile) => void;
 }
 
-export type TeacherSidebarTab = 'overview' | 'projects' | 'siswa' | 'prestasi' | 'analitik';
+export type TeacherSidebarTab = 'overview' | 'projects' | 'siswa' | 'prestasi' | 'analitik' | 'penempatan' | 'tempat';
 
 export const TeacherPortal: React.FC<TeacherPortalProps> = ({ 
   onOpenReportCard,
   onSelectProject,
-  onNavigateTab 
+  onNavigateTab,
+  onSelectStudent
 }) => {
   const { activePersona, signOut } = useAuth();
   const { projects: allProjects, gradeProject, requestRevision, approveProject, toggleHeroShowcase } = useProjects();
   // Guru DTP sees and grades only their own DTP field; guru kesiswaan only validates prestasi (rules enforce both).
   const isAdminViewer = activePersona?.role === 'admin';
   const isKesiswaanTeacher = !isAdminViewer && activePersona?.specialization === KESISWAAN;
-  const myDtp = isAdminViewer || isKesiswaanTeacher ? null : activePersona?.specialization || '';
-  const canGradeProjects = !isKesiswaanTeacher;
+  // Tim Hubin (one shared account) only records PKL placements; admin sees those tabs too.
+  const isHubinTeacher = !isAdminViewer && activePersona?.specialization === HUBIN;
+  const canManagePkl = isAdminViewer || isHubinTeacher;
+  const myDtp = isAdminViewer || isKesiswaanTeacher || isHubinTeacher ? null : activePersona?.specialization || '';
+  const canGradeProjects = !isKesiswaanTeacher && !isHubinTeacher;
   const canValidatePrestasi = isAdminViewer || isKesiswaanTeacher;
+  const pkl = usePkl();
   const projects = myDtp === null ? (canGradeProjects ? allProjects : []) : allProjects.filter((p) => p.category === myDtp);
 
-  const [activeTab, setActiveTab] = useState<TeacherSidebarTab>('overview');
+  const [activeTab, setActiveTab] = useState<TeacherSidebarTab>(isHubinTeacher ? 'penempatan' : 'overview');
   const [filterQueue, setFilterQueue] = useState<'all' | 'in_review' | 'needs_revision' | 'approved'>('in_review');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [activeDeliverableTab, setActiveDeliverableTab] = useState<'overview' | 'team' | 'preview'>('overview');
@@ -114,6 +125,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
     const freshProfile = getInitialTeacherProfile();
     setTeacherProfile(freshProfile);
     setEditFormData(freshProfile);
+    setActiveTab(isHubinTeacher ? 'penempatan' : 'overview');
   }, [activePersona?.uid, activePersona?.email]);
 
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
@@ -427,14 +439,19 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
     return (sum / graded.length).toFixed(1);
   })();
 
-  const menuItems: { id: TeacherSidebarTab; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
+  const pklItems: typeof menuItems = canManagePkl ? [
+    { id: 'penempatan', label: 'Penempatan PKL', icon: LayoutDashboard },
+    { id: 'tempat', label: 'Tempat PKL', icon: LayoutDashboard }
+  ] : [];
+  const menuItems: { id: TeacherSidebarTab; label: string; icon: typeof LayoutDashboard; badge?: number }[] = isHubinTeacher ? pklItems : [
     { id: 'overview', label: 'Beranda', icon: LayoutDashboard },
     ...(canGradeProjects ? [
       { id: 'projects' as TeacherSidebarTab, label: 'Validasi Proyek', icon: FolderGit2, badge: inReviewProjectsCount },
       { id: 'siswa' as TeacherSidebarTab, label: 'Siswa DTP Saya', icon: Users }
     ] : []),
     ...(canValidatePrestasi ? [{ id: 'prestasi' as TeacherSidebarTab, label: 'Validasi Prestasi', icon: Trophy, badge: inReviewPrestasiCount }] : []),
-    { id: 'analitik', label: 'Analitik', icon: BarChart3 }
+    { id: 'analitik', label: 'Analitik', icon: BarChart3 },
+    ...pklItems
   ];
 
   if (isEditProfileOpen) {
@@ -482,7 +499,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             if (m.id === 'projects') setSelectedProjectId(null);
           }
         }))}
-        user={{ name: activePersona.displayName, avatarUrl: activePersona.avatarUrl, subtitle: activePersona.specialization ? `Guru ${activePersona.specialization}` : 'Guru' }}
+        user={{ name: activePersona.displayName, avatarUrl: activePersona.avatarUrl, subtitle: isHubinTeacher ? 'Tim Hubin' : activePersona.specialization ? `Guru ${activePersona.specialization}` : 'Guru' }}
         menu={[{ label: 'Sunting profil', icon: Pencil, onClick: () => setIsEditProfileOpen(true) }]}
         onLogout={handleLogout}
       />
@@ -564,6 +581,9 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             </Suspense>
           </div>
         )}
+
+        {activeTab === 'penempatan' && canManagePkl && <HubinPlacementsTab me={activePersona} pkl={pkl} notify={setToastMessage} onOpenProfile={onSelectStudent} />}
+        {activeTab === 'tempat' && canManagePkl && <HubinPlacesTab pkl={pkl} notify={setToastMessage} />}
 
         {activeTab === 'siswa' && canGradeProjects && (
           <TeacherStudentsTab

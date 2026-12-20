@@ -18,6 +18,8 @@ export type ProjectCategory =
 // Teacher specialization for the guru kesiswaan, who validates prestasi and organisasi.
 // Every other teacher's specialization is the DTP field whose projects they grade.
 export const KESISWAAN = 'Kesiswaan';
+// Teacher specialization for Hubin (hubungan industri), who records PKL placements.
+export const HUBIN = 'Hubin';
 
 export interface TeamMember {
   id: string;
@@ -195,4 +197,40 @@ export interface AgentProposal {
   payload: import('./lib/agent/tasks').ProjectPlan;
   createdAt: string;
   progress?: Record<string, boolean>; // "<milestoneKey>-<taskIndex>" -> done
+}
+
+// PKL placement records, kept by Hubin. A wave is one batch + major going on PKL together.
+export interface PklWave {
+  id: string;
+  batch: string; // 'Angkatan 8'
+  major: Major;
+  startDate: string; // YYYY-MM-DD, default period for the wave
+  endDate: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface PklPlace {
+  id: string;
+  name: string;
+  city: string; // one of PKL_REGIONS
+  type: string; // one of PLACE_TYPES
+  dtp?: string[]; // DTP codes the place suits (DTP_CODE values); feeds the placement suggestion
+  address?: string;
+  createdAt: string;
+}
+
+// pklPlacements/{studentUid}. Status is derived (src/lib/pkl.ts), never stored.
+export interface PklPlacement {
+  uid: string;
+  waveId: string;
+  path?: 'mandiri' | 'sekolah';
+  placeId?: string;
+  startDate?: string; // empty = the wave's dates
+  endDate?: string;
+  schoolMentor?: string;
+  companyMentor?: { name?: string; phone?: string };
+  notes?: string; // Hubin only in the UI
+  updatedAt: string;
+  updatedBy: string;
 }

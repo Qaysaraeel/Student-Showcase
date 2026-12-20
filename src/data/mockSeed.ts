@@ -1,4 +1,4 @@
-import { AgentProposal, KESISWAAN, Major, Project, ProjectCategory, RubricCriteria, SkillProfile, UserProfile } from '../types';
+import { AgentProposal, HUBIN, KESISWAAN, PklPlace, PklPlacement, PklWave, Major, Project, ProjectCategory, RubricCriteria, SkillProfile, UserProfile } from '../types';
 import { ABILITY_ITEMS, INTEREST_ITEMS, QUESTIONNAIRE_VERSION, SCENARIO_ITEMS } from './skillQuestionnaire';
 import { computeDtpFit, computeScores, type Answers } from '../lib/skillScoring';
 
@@ -10,8 +10,8 @@ export const ADMIN_SAMPLE_EMAIL = 'admin.demo@smktelkom-sda.sch.id';
 export const SHOW_SEED = (import.meta.env?.DEV ?? false) && import.meta.env?.VITE_USE_EMULATOR !== 'true'; // `?.`: also imported by the Node seed script
 
 // ---------------------------------------------------------------------------
-// Sample school: 1 admin, 10 guru (9 DTP + 1 Kesiswaan), 50 siswa (5 per DTP + 5 kelas 10
-// without DTP), 50 karya, 25 prestasi. Deterministic (fixed PRNG seed); dates are relative
+// Sample school: 1 admin, 11 guru (9 DTP + Kesiswaan + Hubin), 56 siswa (5 per DTP + 5 kelas 10
+// without DTP + 6 SIJA kelas XIII on PKL), 50 karya, 25 prestasi, PKL data for Hubin. Deterministic (fixed PRNG seed); dates are relative
 // to load time so "menunggu > 7 hari" and the monthly charts always have data.
 // IDs used by scripts/test-rules.sh: siswa_muhammad_rizky, guru_bambang_sutrisno,
 // guru_kesiswaan_ratna, proj_proctoring_exam_ai, proj_quri, proj_smart_home, ach_sample_osis.
@@ -151,7 +151,37 @@ const adminUser: UserProfile = {
   createdAt: ago(1000)
 };
 
-export const INITIAL_USERS: UserProfile[] = [...studentUsers, ...teacherUsers, adminUser].map((u) =>
+// PKL additions are built without the PRNG so every other sample value stays the same.
+const fixedAgo = (days: number) => new Date(NOW - days * DAY).toISOString();
+const hubinUser: UserProfile = {
+  uid: 'hubin_tim',
+  email: `hubin.demo${EMAIL}`,
+  displayName: 'Tim Hubin',
+  role: 'guru', // one shared account for the whole Hubin team
+  specialization: HUBIN,
+  bio: 'Tim Hubungan Industri, mengelola penempatan PKL siswa.',
+  skills: [],
+  createdAt: fixedAgo(880)
+};
+// SIJA is a 4-year program: Angkatan 7 is kelas XIII, on its 8-9 month PKL.
+const seniorUsers: UserProfile[] = [
+  ['Rizal Hakim', 'Software Developer'], ['Dina Safitri', 'Cloud Engineer'], ['Yoga Prasetyo', 'Cyber Security'],
+  ['Melati Ayu', 'Artificial Intelligence'], ['Bintang Mahesa', 'Visual Communication Designer'], ['Sinta Dewi', 'Digital Marketing']
+].map(([name, field], i) => ({
+  uid: `siswa_${slug(name).replace(/-/g, '_')}`,
+  email: `${slug(name).replace('-', '.')}${EMAIL}`,
+  displayName: name,
+  role: 'siswa' as const,
+  major: 'SIJA' as Major,
+  studentId: String(541210001 + i),
+  classGrade: `XIII SIJA ${(i % 2) + 1}`,
+  batch: 'Angkatan 7',
+  specialization: field,
+  skills: [],
+  createdAt: fixedAgo(1100 + i)
+}));
+
+export const INITIAL_USERS: UserProfile[] = [...studentUsers, ...seniorUsers, ...teacherUsers, hubinUser, adminUser].map((u) =>
   // Sample student Rizky already picked an agent avatar, so the demo skips the setup step.
   u.uid === 'siswa_muhammad_rizky' ? { ...u, agentAvatar: { gender: 'm', hair: 'neat', tone: 0, outfit: 'blazer', name: 'Kiki' } } : u
 );
@@ -494,6 +524,7 @@ const sampleSkillProfile = (
 export const INITIAL_SKILL_PROFILES: SkillProfile[] = [
   sampleSkillProfile('siswa_muhammad_rizky', { i4: 5, i5: 5, i11: 4, i1: 2 }, { technical: 4, problemSolving: 5, learning: 5, communication: 3, planning: 3 }, 100, ['Surabaya', 'Sidoarjo', 'Jakarta'], 'AI Engineer'),
   sampleSkillProfile('siswa_ahmad_fauzi', { i5: 5, i2: 4, i12: 4 }, { technical: 4, problemSolving: 4, teamwork: 5, planning: 4 }, 67, ['Sidoarjo', 'Surabaya', 'Malang'], 'Frontend Developer'),
+  sampleSkillProfile('siswa_anisa_rahma', { i9: 5, i8: 4 }, { technical: 4, teamwork: 4, planning: 4 }, 67, ['Sidoarjo', 'Pasuruan', 'Surabaya'], 'IoT Engineer'),
   sampleSkillProfile('siswa_putri_maharani', { i6: 5, i12: 5, i8: 4 }, { technical: 4, planning: 5, learning: 4 }, 67, ['Jakarta', 'Surabaya', 'Bandung'], 'Cloud Engineer')
 ];
 
@@ -535,3 +566,43 @@ export const INITIAL_AGENT_PROPOSALS: AgentProposal[] = [
     }
   }
 ];
+
+// ---------- PKL (Hubin) ----------
+export const INITIAL_PKL_WAVES: PklWave[] = [
+  { id: 'wave_a8_tjat', batch: 'Angkatan 8', major: 'TJAT', startDate: '2027-01-04', endDate: '2027-05-28', active: true, createdAt: fixedAgo(40) },
+  { id: 'wave_a7_sija', batch: 'Angkatan 7', major: 'SIJA', startDate: '2026-07-06', endDate: '2027-03-26', active: true, createdAt: fixedAgo(200) }
+];
+
+export const INITIAL_PKL_PLACES: PklPlace[] = [
+  { id: 'place_telkom_sda', name: 'PT Telkom Indonesia Witel Sidoarjo', city: 'Sidoarjo', type: 'Perusahaan besar', dtp: ['NI', 'SA', 'CE'] },
+  { id: 'place_telkomsel_sby', name: 'Telkomsel Regional Jawa Timur', city: 'Surabaya', type: 'Perusahaan besar', dtp: ['NI', 'CS', 'DM'] },
+  { id: 'place_diskominfo_sda', name: 'Diskominfo Kabupaten Sidoarjo', city: 'Sidoarjo', type: 'Instansi', dtp: ['SA', 'NI', 'VCD'] },
+  { id: 'place_icon_gresik', name: 'PLN Icon Plus SBU Jawa Timur', city: 'Gresik', type: 'Perusahaan besar', dtp: ['NI', 'IoT', 'CS'] },
+  { id: 'place_kodein_mlg', name: 'Kodein Studio', city: 'Malang', type: 'Startup', dtp: ['SD', 'AI'] },
+  { id: 'place_awan_sby', name: 'Awan Digital Solusi', city: 'Surabaya', type: 'Startup', dtp: ['CE', 'SD', 'AI'] },
+  { id: 'place_netmedia_pas', name: 'Netmedia Pasuruan', city: 'Pasuruan', type: 'UMKM', dtp: ['IoT', 'NI'] },
+  { id: 'place_kreasi_bali', name: 'Kreasi Nusantara Agency', city: 'Bali', type: 'Startup', dtp: ['VCD', 'DM'] }
+].map((p): PklPlace => ({ ...p, createdAt: fixedAgo(120) }));
+
+// TJAT Angkatan 8 covers every status; Anisa (a login persona) is placed. SIJA Angkatan 7 is mid-PKL.
+const tjat8 = INITIAL_USERS.filter((u) => u.role === 'siswa' && u.batch === 'Angkatan 8' && u.major === 'TJAT')
+  .sort((a, b) => (a.uid === 'siswa_anisa_rahma' ? -1 : b.uid === 'siswa_anisa_rahma' ? 1 : 0));
+const TJAT_PLAN: Partial<PklPlacement>[] = [
+  { path: 'sekolah', placeId: 'place_telkom_sda', schoolMentor: 'Tri Aji, S.T.', companyMentor: { name: 'Dimas Arya', phone: '081234560101' }, notes: 'Sudah wawancara 2 Des.' },
+  { path: 'mandiri', placeId: 'place_netmedia_pas', schoolMentor: 'Yusuf Hakim, S.Kom.', companyMentor: { name: 'Hendra Wijaya', phone: '081234560102' } },
+  { path: 'sekolah', placeId: 'place_icon_gresik', schoolMentor: 'Tri Aji, S.T.', startDate: '2027-01-11' },
+  { path: 'sekolah', placeId: 'place_diskominfo_sda', schoolMentor: 'Drs. Supriyadi, M.T.' },
+  { path: 'mandiri', notes: 'Masih menunggu balasan dua perusahaan.' },
+  { path: 'sekolah' }
+];
+const SIJA_PLAN: Partial<PklPlacement>[] = [
+  { path: 'sekolah', placeId: 'place_telkomsel_sby', schoolMentor: 'Bambang Sutrisno, S.T., M.Kom', companyMentor: { name: 'Rani Kusuma', phone: '081234560201' } },
+  { path: 'sekolah', placeId: 'place_awan_sby', schoolMentor: 'Rina Anggraeni, S.Kom., M.T.' },
+  { path: 'mandiri', placeId: 'place_kodein_mlg', schoolMentor: 'Hadi Prayitno, S.T.', endDate: '2026-11-27', notes: 'Selesai lebih awal sesuai kontrak perusahaan.' },
+  { path: 'sekolah', placeId: 'place_telkom_sda', schoolMentor: 'Dr. Aris Sudarsono, M.Cs.' },
+  { path: 'mandiri', placeId: 'place_kreasi_bali', schoolMentor: 'Dewi Lestari, S.Ds.' },
+  { path: 'sekolah', placeId: 'place_awan_sby', schoolMentor: 'Indra Permana, S.E.' }
+];
+const plan = (users: UserProfile[], waveId: string, rows: Partial<PklPlacement>[]): PklPlacement[] =>
+  rows.slice(0, users.length).map((r, i) => ({ uid: users[i].uid, waveId, ...r, updatedAt: fixedAgo(10 - i), updatedBy: hubinUser.uid }));
+export const INITIAL_PKL_PLACEMENTS: PklPlacement[] = [...plan(tjat8, 'wave_a8_tjat', TJAT_PLAN), ...plan(seniorUsers, 'wave_a7_sija', SIJA_PLAN)];

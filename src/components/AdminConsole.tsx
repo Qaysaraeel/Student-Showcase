@@ -90,7 +90,7 @@ const DTP_CATEGORIES: { code: string; name: ProjectCategory }[] = [
 const PAGE_HEADERS: Record<SuperAdminTab, { title: string; subtitle: string }> = {
   overview: { title: 'Pusat Kontrol', subtitle: 'Pantau antrean penilaian, kualitas data, dan aktivitas sekolah hari ini.' },
   analytics: { title: 'Analitik', subtitle: 'Tren karya, mutu nilai, partisipasi siswa, dan prestasi sekolah.' },
-  accounts: { title: 'Pengguna', subtitle: 'Kelola akun siswa, guru DTP, guru Kesiswaan, dan admin.' },
+  accounts: { title: 'Pengguna', subtitle: 'Kelola akun siswa, guru DTP, guru Kesiswaan, Tim Hubin, dan admin.' },
   moderation: { title: 'Moderasi Konten', subtitle: 'Pantau semua karya dan prestasi, hapus konten yang melanggar.' },
   public: { title: 'Tampilan Publik', subtitle: 'Atur Karya Pilihan yang tampil di beranda.' }
 };
@@ -868,6 +868,7 @@ Nama Guru,nama.guru@smktelkom-sda.sch.id,guru,SIJA,,`;
                         <option key={c.code} value={c.name}>{c.name}</option>
                       ))}
                       {userFormData.role === 'guru' && <option value="Kesiswaan">Kesiswaan (validasi prestasi)</option>}
+                      {userFormData.role === 'guru' && <option value="Hubin">Tim Hubin (penempatan PKL)</option>}
                     </select>
                   </div>
                 </div>

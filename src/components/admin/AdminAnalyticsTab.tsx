@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Major, Project, RubricCriteria, UserProfile } from '../../types';
-import { KESISWAAN } from '../../types';
+import { HUBIN, KESISWAAN } from '../../types';
 import type { UnifiedAchievement } from '../../context/AchievementContext';
 import { Award, Clock, Download, FolderGit2, GraduationCap, SlidersHorizontal, Trophy, Users } from 'lucide-react';
 import { normalizeTingkatJuara, TINGKAT_JUARA_LEVELS } from '../StudentWorkspace';
@@ -161,7 +161,7 @@ const AdminAnalyticsTab: React.FC<Props> = ({ users, projects, achievements, onB
 
     // F. Guru
     const teachers = users
-      .filter((u) => u.role === 'guru')
+      .filter((u) => u.role === 'guru' && u.specialization !== HUBIN) // Hubin grades nothing
       .map((t) => {
         if (t.specialization === KESISWAAN) {
           return { t, field: KESISWAAN, queue: achievements.filter((a) => a.status === 'in_review').length, done: achievements.filter((a) => a.status === 'approved' && a.verifiedBy === t.displayName).length, days: null as number | null, avg: null as number | null };

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { AlertTriangle, AlertCircle, CheckCircle2, ChevronRight, Users, GraduationCap, FolderGit2, Trophy, Upload, FileCheck, ArrowUpRight, Search, Clock } from 'lucide-react';
-import { KESISWAAN, Project, ProjectCategory, ProjectStatus, UserProfile } from '../../types';
+import { HUBIN, KESISWAAN, Project, ProjectCategory, ProjectStatus, UserProfile } from '../../types';
 import { UnifiedAchievement } from '../../context/AchievementContext';
 
 const AdminFlowChart = lazy(() => import('./AdminOverviewCharts')); // keeps recharts out of the main bundle
@@ -94,6 +94,7 @@ export const AdminControlTab: React.FC<AdminControlTabProps> = ({ users, project
     const students = users.filter((u) => u.role === 'siswa');
     const teachers = users.filter((u) => u.role === 'guru');
     const kesiswaan = teachers.filter((t) => t.specialization === KESISWAAN);
+    const hubin = teachers.filter((t) => t.specialization === HUBIN);
     const submitted = projects.filter((p) => p.status !== 'draft');
     const waiting = submitted.filter((p) => p.status === 'in_review');
     const approved = submitted.filter((p) => p.status === 'approved');
@@ -202,8 +203,9 @@ export const AdminControlTab: React.FC<AdminControlTabProps> = ({ users, project
       newPrestasi: recent(achievements),
       students: students.length,
       activeStudents: students.filter((s) => projects.some((p) => isAuthor(p, s.uid))).length,
-      dtpTeachers: teachers.length - kesiswaan.length,
+      dtpTeachers: teachers.length - kesiswaan.length - hubin.length,
       kesiswaan: kesiswaan.length,
+      hubin: hubin.length,
       submitted: submitted.length,
       waiting: waiting.length,
       staleWaiting: staleProjects.length,
@@ -227,7 +229,7 @@ export const AdminControlTab: React.FC<AdminControlTabProps> = ({ users, project
 
   const kpis = [
     { label: 'Siswa', value: data.students, delta: data.newStudents, note: `${data.activeStudents} sudah punya karya`, icon: Users, go: { tab: 'accounts', role: 'siswa' } as ControlTarget },
-    { label: 'Guru', value: data.dtpTeachers + data.kesiswaan, delta: 0, note: `${data.dtpTeachers} DTP · ${data.kesiswaan} Kesiswaan`, icon: GraduationCap, go: { tab: 'accounts', role: 'guru' } as ControlTarget },
+    { label: 'Guru', value: data.dtpTeachers + data.kesiswaan + data.hubin, delta: 0, note: `${data.dtpTeachers} DTP · ${data.kesiswaan} Kesiswaan · ${data.hubin} Hubin`, icon: GraduationCap, go: { tab: 'accounts', role: 'guru' } as ControlTarget },
     { label: 'Karya', value: data.submitted, delta: data.newProjects, note: `${data.approved} terverifikasi`, icon: FolderGit2, go: { tab: 'moderation', kind: 'karya' } as ControlTarget },
     { label: 'Prestasi', value: data.prestasi, delta: data.newPrestasi, note: `${data.prestasiApproved} tervalidasi`, icon: Trophy, go: { tab: 'moderation', kind: 'prestasi' } as ControlTarget }
   ];

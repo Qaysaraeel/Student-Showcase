@@ -137,7 +137,7 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
         <div className="w-full bg-white rounded-t-[28px] sm:rounded-t-[36px] shadow-2xl min-h-[calc(100vh-3.5rem)] flex-1 flex flex-col justify-between animate-in slide-in-from-bottom-6 duration-300">
           
           {/* INNER CONTAINER FOR ALIGNED CONTENT */}
-          <div className="max-w-4xl mx-auto px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6 sm:space-y-8 flex-1 w-full">
+          <div className="max-w-4xl mx-auto px-4 sm:px-8 lg:px-10 pt-6 sm:pt-8 pb-16 sm:pb-24 space-y-6 sm:space-y-8 flex-1 w-full">
           
           {/* 1. Author header + actions (same as project detail) */}
           <div className="pb-5 border-b border-zinc-100 flex flex-wrap items-center justify-between gap-4">
@@ -190,27 +190,13 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
           <div className="pt-4 sm:pt-6 space-y-8">
             {/* 2. Gallery (same as project detail) */}
             <div>
-              <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-panel overflow-hidden bg-zinc-950 border border-zinc-200/80 shadow-md">
+              <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-panel overflow-hidden bg-zinc-100">
                 <img src={galleryImages[activeImageIndex]} alt={prestasi.title} className="w-full h-full object-cover transition-all duration-300" />
                 {galleryImages.length > 1 && (
                   <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-xs font-mono font-medium px-3 py-1 rounded-full shadow-xs border border-white/10 select-none">
                     {activeImageIndex + 1} / {galleryImages.length} Foto
                   </div>
                 )}
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 sm:p-6 flex items-end justify-between gap-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="bg-brand text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
-                      {prestasi.level}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-white/90 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 font-mono select-none">
-                      <Calendar className="w-3.5 h-3.5 text-white/80" />
-                      <span>{prestasi.date}</span>
-                    </span>
-                  </div>
-                  <span className="text-white/80 text-xs font-mono shrink-0">
-                    {prestasi.badge}
-                  </span>
-                </div>
               </div>
               {galleryImages.length > 1 && (
                 <div className="grid grid-cols-5 gap-2.5 sm:gap-4 mt-3 sm:mt-4">
@@ -229,48 +215,58 @@ export const PrestasiDetailPage: React.FC<PrestasiDetailPageProps> = ({
               )}
             </div>
 
-            {/* 3. Title, description, organizer */}
-            <div className="space-y-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-zinc-900 tracking-tight leading-snug">
-                {prestasi.title}
-              </h1>
-              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-4xl">
-                {prestasi.description}
-              </p>
-              {prestasi.fullContent && prestasi.fullContent !== prestasi.description && (
-                <p className="text-sm sm:text-base text-zinc-700 leading-relaxed max-w-3xl whitespace-pre-line">
-                  {prestasi.fullContent}
+            {/* 3. Title + story on the left, the facts as a small spec sheet on the right */}
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-8 lg:gap-12 items-start">
+              <div className="space-y-4 min-w-0">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-brand">{prestasi.badge}</p>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-zinc-900 tracking-tight leading-tight">
+                  {prestasi.title}
+                </h1>
+                <p className="text-base sm:text-lg text-zinc-600 leading-relaxed">
+                  {prestasi.description}
                 </p>
-              )}
-              {(prestasi.organizer || prestasi.mentor) && (
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-zinc-500">
-                  {prestasi.organizer && (
-                    <span>Penyelenggara <span className="font-semibold text-zinc-800">{prestasi.organizer}</span></span>
-                  )}
-                  {prestasi.mentor && (
-                    <span>Pembimbing <span className="font-semibold text-zinc-800">{prestasi.mentor}</span></span>
-                  )}
-                </div>
-              )}
-              {tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {tags.map((tag, i) => (
-                    <span key={i} className="font-mono text-xs px-3 py-1 rounded-control bg-zinc-100 text-zinc-700 font-semibold border border-zinc-200/80">
-                      {tag.startsWith('#') ? tag : `#${tag}`}
-                    </span>
-                  ))}
-                </div>
-              )}
+                {prestasi.fullContent && prestasi.fullContent !== prestasi.description && (
+                  <p className="text-sm sm:text-base text-zinc-700 leading-relaxed whitespace-pre-line">
+                    {prestasi.fullContent}
+                  </p>
+                )}
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {tags.map((tag, i) => (
+                      <span key={i} className="font-mono text-xs px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-600">
+                        {tag.startsWith('#') ? tag : `#${tag}`}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <dl className="rounded-panel bg-zinc-50 p-5 divide-y divide-zinc-200/70">
+                {([
+                  ['Tingkat', <span className="inline-flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-brand" aria-hidden="true" />{prestasi.level}</span>],
+                  ['Tahun', <span className="inline-flex items-center gap-2 tabular-nums"><Calendar className="w-4 h-4 text-zinc-400" aria-hidden="true" />{prestasi.date}</span>],
+                  ['Penyelenggara', prestasi.organizer],
+                  ['Pembimbing', prestasi.mentor]
+                ] as [string, React.ReactNode][]).filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k} className="py-3 first:pt-0 last:pb-0">
+                    <dt className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">{k}</dt>
+                    <dd className="mt-1 text-sm font-medium text-zinc-900">{v}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
             {/* 4. Related */}
             {relatedPrestasi.length > 0 && (
               <div className="pt-8 border-t border-zinc-200">
-                <div className="flex items-center justify-between gap-4 mb-5">
-                  <h3 className="text-lg sm:text-xl font-bold text-zinc-900 tracking-tight">Prestasi Lainnya</h3>
-                  <button onClick={onBack} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer">
-                    <span>Lihat Semua Prestasi</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
+                <div className="flex items-end justify-between gap-4 mb-6">
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">Jelajahi</p>
+                    <h3 className="mt-1 text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">Prestasi lainnya</h3>
+                  </div>
+                  <button onClick={onBack} className="group inline-flex items-center gap-1.5 h-9 pl-4 pr-3 rounded-full border border-zinc-200 text-sm font-medium text-zinc-900 hover:border-zinc-900 transition-colors cursor-pointer shrink-0">
+                    Semua prestasi
+                    <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                   </button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

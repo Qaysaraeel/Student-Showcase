@@ -34,6 +34,8 @@ g(){ local h=(); [ -n "$3" ] && h=(-H "Authorization: Bearer $3"); echo "$1 -> $
 g "siswa read own skillProfile (200)" "$SP" "$S"
 g "anon read skillProfile (403)" "$SP" ""
 g "guru read skillProfile (403)" "$SP" "$G"
+H=$(tok hubin.demo@smktelkom-sda.sch.id) # guru Hubin
+g "hubin read skillProfile (200)" "$SP" "$H"
 t "other siswa write skillProfile (403)" skillProfiles/siswa_muhammad_rizky careerTarget "$S2" x
 t "siswa write own skillProfile (200)" skillProfiles/siswa_muhammad_rizky careerTarget "$S" "AI Engineer"
 t "siswa write own skillProfile with other uid field (403)" skillProfiles/siswa_muhammad_rizky uid "$S" siswa_ahmad_fauzi
@@ -66,3 +68,16 @@ brief(){ python3 -c "import json,sys;print(json.dumps({'fields':{'uid':{'stringV
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$BR" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d "$(brief 2000)"); echo "siswa write own brief (200) -> $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$BR" -H 'Content-Type: application/json' -H "Authorization: Bearer $S" -d "$(brief 2001)"); echo "siswa write brief 2001 chars (403) -> $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BR" -H "Authorization: Bearer $G"); echo "guru read siswa brief (403) -> $code"
+# PKL: Hubin writes placements; a student reads only their own
+PL="pklPlacements/siswa_anisa_rahma"; A=$(tok anisa.rahma@smktelkom-sda.sch.id)
+g "siswa read own placement (200)" "$FS/$PL" "$A"
+g "other siswa read placement (403)" "$FS/$PL" "$S"
+g "guru DTP read placement (403)" "$FS/$PL" "$G"
+t "siswa edit own placement (403)" $PL notes "$A" x
+t "guru DTP edit placement (403)" $PL notes "$G" x
+t "hubin edit placement notes (200)" $PL notes "$H" "Sudah wawancara"
+t "hubin set invalid path (403)" $PL path "$H" lainnya
+t "hubin set other uid (403)" $PL uid "$H" siswa_ahmad_fauzi
+t "siswa edit place (403)" pklPlaces/place_telkom_sda name "$S" x
+t "hubin edit place (200)" pklPlaces/place_telkom_sda address "$H" "Jl. Pahlawan"
+g "siswa read place (200)" "$FS/pklPlaces/place_telkom_sda" "$S"

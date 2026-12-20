@@ -247,62 +247,46 @@ export const Navbar: React.FC<NavbarProps> = ({
               const preview = projectCategories.find((c) => c.label === dtpPreview) || projectCategories[0];
               const previewCode = dtpLabelToCodeMap[preview.label] || 'VCD';
               return (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 w-[760px] z-50">
-                  <div className="dtp-menu bg-white border-2 border-zinc-900 p-2 flex gap-2" style={{ boxShadow: '6px 6px 0 #1b1d24' }}>
-                    {/* Preview */}
-                    <div className="hero-panel relative w-[230px] shrink-0 overflow-hidden p-4 flex flex-col text-white" style={{ animation: 'none' }}>
-                      <div className="hero-grid absolute inset-0" aria-hidden />
-                      <span className="relative self-start px-2 py-0.5 bg-zinc-900 font-mono text-[11px] font-bold tracking-wider">{previewCode}</span>
-                      <div key={previewCode} className="relative mt-3 mx-auto w-[120px] h-[120px] bg-white p-1.5 hero-pop">
+                <div className="absolute top-full left-1/2 -translate-x-1/2 pt-3 w-[720px] z-50">
+                  <div className="bg-white rounded-panel border border-zinc-100 shadow-xl shadow-zinc-900/5 p-2 flex gap-2 animate-in fade-in duration-150">
+                    {/* Preview of the hovered track */}
+                    <div className="w-[210px] shrink-0 rounded-card bg-zinc-50 p-4 flex flex-col">
+                      <span className="font-mono text-[11px] uppercase tracking-widest text-zinc-400">{previewCode}</span>
+                      <div key={previewCode} className="mt-3 mx-auto w-[104px] h-[104px] rounded-card bg-white p-2">
                         <DtpPixelArt code={previewCode} />
                       </div>
-                      <p className="relative mt-3 text-base font-bold leading-snug">{preview.label}</p>
-                      <p className="relative mt-0.5 text-xs text-white/80">{preview.hint}</p>
+                      <p className="mt-4 text-[15px] font-medium text-zinc-900 leading-snug">{preview.label}</p>
+                      <p className="mt-1 text-xs text-zinc-500 leading-relaxed">{preview.hint}</p>
                       <button
                         onClick={() => handleDtpCategoryClick(preview.label)}
-                        className="btn-pixel btn-pixel--light relative mt-auto pt-4 inline-flex self-start cursor-pointer"
+                        className="mt-auto pt-4 inline-flex self-start items-center gap-1 text-sm font-medium text-zinc-900 hover:text-brand transition-colors cursor-pointer"
                       >
-                        <span className="btn-pixel-face inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold">
-                          Buka program <ArrowUpRight className="w-3.5 h-3.5" />
-                        </span>
+                        Buka program <ArrowUpRight className="w-4 h-4" />
                       </button>
                     </div>
                     {/* Tracks */}
-                    <div className="flex-1 min-w-0 flex flex-col">
-                      <div className="grid grid-cols-2 gap-1 p-1">
-                        {projectCategories.map((cat, i) => {
-                          const Icon = cat.icon;
-                          const active = cat.label === preview.label;
-                          return (
-                            <button
-                              key={cat.label}
-                              onClick={() => handleDtpCategoryClick(cat.label)}
-                              onMouseEnter={() => setDtpPreview(cat.label)}
-                              onFocus={() => setDtpPreview(cat.label)}
-                              style={{ animationDelay: `${i * 30}ms` }}
-                              className={`dtp-menu-item group w-full text-left px-2.5 py-2 flex items-center gap-3 cursor-pointer transition-colors ${active ? 'bg-zinc-900 text-white' : 'hover:bg-zinc-100 text-zinc-900'}`}
-                            >
-                              <span className={`w-8 h-8 flex items-center justify-center shrink-0 ${active ? 'bg-brand text-white' : 'bg-brand-subtle text-brand'}`}>
-                                <Icon className="w-5 h-5" />
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-[13px] font-semibold leading-tight">{cat.label}</span>
-                                <span className={`block mt-0.5 font-mono text-[10px] ${active ? 'text-white/60' : 'text-zinc-400'}`}>{dtpLabelToCodeMap[cat.label]}</span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <div className="mt-auto mx-1 mb-1 pt-2.5 px-1.5 border-t-2 border-dashed border-zinc-200 flex items-center justify-between gap-4">
-                        <p className="text-xs text-zinc-500">9 konsentrasi keahlian sejak kelas X.</p>
-                        <button
-                          onClick={() => handleNavClick('talent-program')}
-                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900 hover:text-brand transition-colors cursor-pointer"
-                        >
-                          Lihat semua program
-                          <ArrowUpRight className="w-4 h-4" />
-                        </button>
-                      </div>
+                    <div className="flex-1 min-w-0 grid grid-cols-2 gap-0.5 content-start">
+                      {projectCategories.map((cat) => {
+                        const Icon = cat.icon;
+                        const active = cat.label === preview.label;
+                        return (
+                          <button
+                            key={cat.label}
+                            onClick={() => handleDtpCategoryClick(cat.label)}
+                            onMouseEnter={() => setDtpPreview(cat.label)}
+                            onFocus={() => setDtpPreview(cat.label)}
+                            className={`w-full text-left px-3 py-2.5 rounded-card flex items-center gap-3 cursor-pointer transition-colors ${active ? 'bg-zinc-100' : 'hover:bg-zinc-50'}`}
+                          >
+                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${active ? 'bg-white text-brand' : 'bg-zinc-50 text-zinc-500'}`}>
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[13px] font-medium text-zinc-900 leading-tight truncate">{cat.label}</span>
+                              <span className="block mt-0.5 font-mono text-[10px] text-zinc-400">{dtpLabelToCodeMap[cat.label]}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

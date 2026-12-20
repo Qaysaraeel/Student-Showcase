@@ -1,7 +1,7 @@
 // Seeds the LOCAL Firebase emulators with sample data. Never points at production:
 // it only talks to 127.0.0.1 and the demo- project id, which has no real backend.
 import firebaseConfig from '../firebase-applet-config.json';
-import { INITIAL_USERS, INITIAL_PROJECTS, INITIAL_ACHIEVEMENTS, INITIAL_SKILL_PROFILES, INITIAL_AGENT_PROPOSALS, SAMPLE_PASSWORD } from '../src/data/mockSeed';
+import { INITIAL_USERS, INITIAL_PROJECTS, INITIAL_ACHIEVEMENTS, INITIAL_SKILL_PROFILES, INITIAL_AGENT_PROPOSALS, INITIAL_PKL_WAVES, INITIAL_PKL_PLACES, INITIAL_PKL_PLACEMENTS, SAMPLE_PASSWORD } from '../src/data/mockSeed';
 
 const PROJECT = 'demo-showcase-skomda';
 const DB = firebaseConfig.firestoreDatabaseId;
@@ -41,7 +41,7 @@ async function main() {
   await call(`http://${FS_HOST}/emulator/v1/projects/${PROJECT}/databases/${DB}/documents`, 'DELETE');
   await call(`http://${AUTH_HOST}/emulator/v1/projects/${PROJECT}/accounts`, 'DELETE');
 
-  // Every sample user (61) gets a login account with the shared sample password.
+  // Every sample user (68) gets a login account with the shared sample password.
   for (const u of INITIAL_USERS) {
     await call(`${AUTH}/accounts`, 'POST', { localId: u.uid, email: u.email, password: SAMPLE_PASSWORD, displayName: u.displayName, emailVerified: true });
     // One sample student still has the admin-issued password, to demo the first-login change.
@@ -50,6 +50,9 @@ async function main() {
   for (const p of INITIAL_PROJECTS) await putDoc('projects', p.id, p as unknown as Record<string, unknown>);
   for (const a of INITIAL_ACHIEVEMENTS) await putDoc('achievements', a.id, a);
   for (const sp of INITIAL_SKILL_PROFILES) await putDoc('skillProfiles', sp.uid, sp as unknown as Record<string, unknown>);
+  for (const { id, ...w } of INITIAL_PKL_WAVES) await putDoc('pklWaves', id, w);
+  for (const { id, ...pl } of INITIAL_PKL_PLACES) await putDoc('pklPlaces', id, pl);
+  for (const pp of INITIAL_PKL_PLACEMENTS) await putDoc('pklPlacements', pp.uid, pp as unknown as Record<string, unknown>);
   for (const { id, ...ap } of INITIAL_AGENT_PROPOSALS) await putDoc('agentProposals', id, ap as unknown as Record<string, unknown>);
 
   console.log(`Seeded emulator: ${INITIAL_USERS.length} accounts, ${INITIAL_PROJECTS.length} projects, ${INITIAL_ACHIEVEMENTS.length} achievements. Password: ${SAMPLE_PASSWORD}`);

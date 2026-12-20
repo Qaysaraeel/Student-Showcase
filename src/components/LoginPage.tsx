@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { GridHover } from './GridHover';
 import { useAuth } from '../context/AuthContext';
 import { NavPageTab } from './Navbar';
 import { INITIAL_USERS, SAMPLE_PASSWORD, ADMIN_SAMPLE_EMAIL } from '../data/mockSeed';
@@ -25,6 +26,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Profile arrives via onAuthStateChanged after sign-in; route by the role stored in Firestore.
   useEffect(() => {
@@ -87,31 +89,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {/* =========================================================================
           LEFT SIDE: CLEAN WHITE LOGIN FORM CONTAINER (EXACT MATCH TO IMG1)
          ========================================================================= */}
-      <div className="w-full lg:w-[48%] xl:w-[45%] flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:p-16 min-h-screen">
-        
-        {/* Top Spacer */}
-        <div />
+      <div className="w-full lg:w-[48%] xl:w-[45%] flex flex-col p-6 sm:p-10 lg:p-12 min-h-screen">
+
+        {/* Top bar: logo + way back */}
+        <div className="flex items-center justify-between">
+          <img src={telkomBrandLogo} alt="SMK Telkom Sidoarjo" className="h-8 w-auto object-contain cursor-pointer" onClick={onBack} />
+          <button onClick={onBack} className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />Beranda
+          </button>
+        </div>
 
         {/* Center: Main Form Content */}
-        <div className="my-auto py-6 max-w-md w-full mx-auto">
+        <div className="my-auto py-10 max-w-[380px] w-full mx-auto">
           
-          {/* Logo moved to left top above "Selamat datang kembali." */}
-          <div className="mb-6 flex items-center gap-2.5">
-            <img 
-              src={telkomBrandLogo} 
-              alt="SMK Telkom Sidoarjo" 
-              className="h-8 sm:h-9 w-auto object-contain cursor-pointer"
-              onClick={onBack}
-            />
-          </div>
-
           {/* Header Title & Subtitle */}
           <div className="mb-8">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-zinc-900 tracking-tight leading-tight">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-brand">Showcase Skomda</p>
+            <h1 className="mt-2 text-3xl sm:text-[34px] font-semibold text-zinc-900 tracking-tight leading-tight">
               Selamat datang kembali.
             </h1>
-            <p className="text-sm sm:text-base text-zinc-500 mt-2 font-normal leading-relaxed">
-              Masuk ke akun Showcase SMK Telkom Anda untuk melanjutkan.
+            <p className="text-sm text-zinc-500 mt-2 leading-relaxed">
+              Siswa, guru, dan Tim Hubin masuk memakai email sekolah.
             </p>
           </div>
 
@@ -131,7 +129,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="login-email" className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">Email sekolah</label>
+              <label htmlFor="login-email" className="block text-sm font-medium text-zinc-800 mb-2">Email sekolah</label>
               <input
                 id="login-email"
                 type="email"
@@ -143,25 +141,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               />
             </div>
             <div>
-              <label htmlFor="login-password" className="block text-xs sm:text-sm font-semibold text-zinc-800 mb-2">Password</label>
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="login-password" className="text-sm font-medium text-zinc-800">Password</label>
+                <button type="button" onClick={handleForgotPassword} className="text-xs font-medium text-zinc-500 hover:text-brand cursor-pointer">
+                  Lupa password?
+                </button>
+              </div>
+              <div className="relative">
               <input
                 id="login-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-12 px-4 bg-zinc-100 hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-brand rounded-card text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
+                className="w-full h-12 pl-4 pr-12 bg-zinc-100 hover:bg-[#EEF0F2] focus:bg-white border border-transparent focus:border-brand rounded-card text-sm text-zinc-900 focus:outline-none focus:ring-4 focus:ring-red-500/10 transition-all"
               />
-            </div>
-            <div className="flex justify-end text-xs sm:text-sm">
-              <button type="button" onClick={handleForgotPassword} className="font-semibold text-brand hover:underline cursor-pointer">
-                Lupa password?
+              <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full grid place-items-center text-zinc-400 hover:text-zinc-900 cursor-pointer">
+                {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
               </button>
+              </div>
             </div>
             <button
               type="submit"
               disabled={isLoading}
-              className="btn-pixel flex w-full cursor-pointer"
+              className="btn-pixel flex w-full cursor-pointer !mt-7"
             >
               <span className="btn-pixel-face flex w-full h-12 items-center justify-center text-white font-bold text-sm">
                 {isLoading ? (
@@ -179,9 +183,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block mb-2.5">
                 Mode development: masuk sebagai
               </span>
-              <div className="grid grid-cols-3 gap-2">
-                {(['siswa', 'guru', 'admin'] as const).map((role) => {
-                  const persona = INITIAL_USERS.find((u) => u.role === role);
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {([['siswa', 'siswa'], ['guru', 'guru'], ['tim hubin', 'guru'], ['admin', 'admin']] as const).map(([role, r]) => {
+                  const persona = INITIAL_USERS.find((u) => u.role === r && (role === 'tim hubin') === (u.specialization === 'Hubin'));
                   if (!persona) return null;
                   return (
                     <button
@@ -202,15 +206,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </div>
 
         {/* Bottom Copyright Notice */}
-        <div className="flex items-center justify-between text-xs text-zinc-400 pt-4 border-t border-zinc-100">
-          <span>© 2026 SMK Telkom Sidoarjo. Hak Cipta Dilindungi Undang-Undang.</span>
-          <button 
-            onClick={onBack}
-            className="hover:text-brand transition-colors cursor-pointer font-medium"
-          >
-            Kembali ke Beranda
-          </button>
-        </div>
+        <p className="text-xs text-zinc-400 text-center">© 2026 SMK Telkom Sidoarjo · Hak cipta dilindungi undang-undang</p>
       </div>
 
       {/* =========================================================================
@@ -237,6 +233,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }}
           />
 
+          {/* Grid cells light up under the cursor, same as the other red panels */}
+          <GridHover cell={40} />
+
           {/* 2. Soft Ambient Light Radial Glow */}
           <div 
             className="absolute inset-0 pointer-events-none z-0"
@@ -248,14 +247,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }}
           />
 
-          {/* Top CTA Text: "Temukan Talenta Kreatif, Wujudkan Ide Digital." */}
+          {/* Top CTA text */}
           <div className="relative z-10 pt-2 sm:pt-4">
-            <h2 className="text-2xl sm:text-3xl lg:text-[38px] xl:text-[44px] font-black text-white leading-[1.18] tracking-tight max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl lg:text-[38px] xl:text-[44px] font-semibold text-white leading-[1.15] tracking-tight max-w-2xl">
               <span className="block whitespace-nowrap">
-                Temukan Talenta <span className="italic font-light">Kreatif</span>,
+                Setiap karya <span className="italic font-light">tercatat</span>,
               </span>
               <span className="block whitespace-nowrap mt-1">
-                Wujudkan <span className="italic font-light">Ide Digital</span>.
+                setiap langkah <span className="italic font-light">terlihat</span>.
               </span>
             </h2>
           </div>

@@ -1,6 +1,5 @@
 // "Peta Kompetensi" dashboard tab: intro, the questionnaire, or the result (radar, top 3 DTP, PKL regions).
 import React, { useMemo, useState } from 'react';
-import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { ArrowRight, RotateCcw, Upload } from 'lucide-react';
 import type { Project, UserProfile } from '../../types';
 import type { UnifiedAchievement } from '../../context/AchievementContext';
@@ -11,6 +10,8 @@ import { computeValidation, rankOf, type AxisStatus } from '../../lib/skillScori
 import { DTP_CODE } from '../admin/AdminControlTab';
 import { PageHeader, PrimaryButton } from '../FormKit';
 import { SkillQuestionnaire } from './SkillQuestionnaire';
+import { PklPlacementCard } from './PklPlacementCard';
+import SkillRadar from './SkillRadar';
 import type { AsistenKarier } from '../agent/useAsistenKarier';
 
 // Evidence status reads as quiet text with a dot, never as a score change.
@@ -73,6 +74,7 @@ export const SkillMapTab: React.FC<{
     return (
       <div className="space-y-6 animate-in fade-in duration-200">
         <PageHeader title="Peta Kompetensi" description="Kenali kekuatan, minat, dan bidang yang paling cocok untukmu sebelum PKL." />
+        <PklPlacementCard uid={user.uid} />
         <section className="bg-white rounded-panel p-6 sm:p-8 grid lg:grid-cols-2 gap-8 lg:gap-12">
           <div>
             <h2 className="text-xl font-medium text-zinc-900">{started ? 'Lanjutkan kuesionermu' : 'Isi kuesioner kompetensi'}</h2>
@@ -83,7 +85,7 @@ export const SkillMapTab: React.FC<{
             <PrimaryButton type="button" className="mt-6" onClick={() => setFilling(true)}>
               {started ? 'Lanjutkan kuesioner' : 'Mulai kuesioner'} <ArrowRight className="w-4 h-4" />
             </PrimaryButton>
-            <p className="mt-4 text-xs text-zinc-500">Jawabanmu hanya bisa dilihat olehmu dan admin sekolah.</p>
+            <p className="mt-4 text-xs text-zinc-500">Jawabanmu hanya bisa dilihat olehmu, admin sekolah, dan Hubin untuk penempatan PKL.</p>
           </div>
           <ol className="divide-y divide-zinc-100 self-start">
             {SECTIONS.map((t, i) => (
@@ -136,6 +138,7 @@ export const SkillMapTab: React.FC<{
           </button>
         }
       />
+      <PklPlacementCard uid={user.uid} />
 
       <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-4">
         {/* Big square: the radar is the centre of the page */}
@@ -148,21 +151,7 @@ export const SkillMapTab: React.FC<{
             Kamu kuat di <span className="text-brand">{ranked[0].label}</span> dan <span className="text-brand">{ranked[1].label}</span>.
           </h2>
           <div className="flex-1 min-h-[300px] -mx-2">
-            <ResponsiveContainer>
-              <RadarChart data={data} outerRadius="70%">
-                <PolarGrid stroke="#E4E4E7" />
-                <PolarAngleAxis dataKey="axis" tick={{ fontSize: 12, fill: '#71717A' }} />
-                <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                <Tooltip
-                  formatter={(v, name) => [v, name === 'score' ? 'Skor' : name === 'prev' ? 'Kuesioner lalu' : 'Target rencana']}
-                  labelFormatter={(_, pl) => pl?.[0]?.payload.full}
-                  contentStyle={{ borderRadius: 12, border: '1px solid #E4E4E7', fontSize: 12 }}
-                />
-                {prev && <Radar dataKey="prev" stroke="#A1A1AA" strokeWidth={1} fill="none" isAnimationActive={false} />}
-                {trained.length > 0 && <Radar dataKey="target" stroke="#18181B" strokeWidth={1.5} strokeDasharray="4 4" fill="none" isAnimationActive={false} />}
-                <Radar dataKey="score" stroke="#E52535" strokeWidth={2} fill="#E52535" fillOpacity={0.12} dot={{ r: 3.5, fill: '#E52535', strokeWidth: 0 }} />
-              </RadarChart>
-            </ResponsiveContainer>
+            <SkillRadar data={data} showPrev={!!prev} showTarget={trained.length > 0} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
             <div className="flex flex-wrap items-center gap-4">
