@@ -147,18 +147,18 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200 font-sans">
       <div 
-        className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-zinc-200/90 my-8 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-xl bg-white rounded-panel shadow-2xl overflow-hidden border border-zinc-200/90 my-8 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Banner with Red Accent */}
         <div className="relative bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 text-white px-6 sm:px-8 pt-6 pb-5 overflow-hidden">
           {/* Stepped pixel decor at top */}
-          <div className="absolute top-0 inset-x-0 h-1.5 bg-[#E52535]" />
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-[#E52535]/20 rounded-full blur-2xl pointer-events-none" />
+          <div className="absolute top-0 inset-x-0 h-1.5 bg-brand" />
+          <div className="absolute -top-10 -right-10 w-40 h-40 bg-brand/20 rounded-full blur-2xl pointer-events-none" />
 
           <div className="flex items-center justify-between relative z-10">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#E52535] text-white flex items-center justify-center shadow-md shrink-0">
+              <div className="w-10 h-10 rounded-card bg-brand text-white flex items-center justify-center shadow-md shrink-0">
                 <Trophy className="w-5 h-5" />
               </div>
               <div>
@@ -166,7 +166,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                   <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
                     Unggah Prestasi Siswa
                   </h2>
-                  <span className="px-2 py-0.5 text-[10px] font-bold bg-[#E52535] text-white rounded uppercase tracking-wider">
+                  <span className="px-2 py-0.5 text-xs font-bold bg-brand text-white rounded uppercase tracking-wider">
                     Siswa Skada
                   </span>
                 </div>
@@ -206,7 +206,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
             {/* 1. Nama Juara / Judul Kejuaraan */}
             <div>
               <label className="block text-xs font-bold text-zinc-800 mb-1">
-                Nama Juara / Judul Kejuaraan <span className="text-[#E52535]">*</span>
+                Nama Juara / Judul Kejuaraan <span className="text-brand">*</span>
               </label>
               <input
                 type="text"
@@ -214,7 +214,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Juara 1 LKS Nasional Web Technologies 2026"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
+                className="w-full px-3.5 py-2.5 rounded-card border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
               />
             </div>
 
@@ -222,7 +222,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-zinc-800 mb-1">
-                  Kategori Lomba <span className="text-[#E52535]">*</span>
+                  Kategori Lomba <span className="text-brand">*</span>
                 </label>
                 <input
                   type="text"
@@ -230,13 +230,13 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   placeholder="Contoh: Rekayasa Perangkat Lunak, UI/UX"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-card border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-zinc-800 mb-1">
-                  Tanggal <span className="text-[#E52535]">*</span>
+                  Tanggal <span className="text-brand">*</span>
                 </label>
                 <input
                   type="text"
@@ -244,7 +244,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   placeholder="Contoh: 15 September 2026"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-card border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
                 />
               </div>
             </div>
@@ -253,7 +253,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-zinc-800 mb-1">
-                  Penyelenggara <span className="text-[#E52535]">*</span>
+                  Penyelenggara <span className="text-brand">*</span>
                 </label>
                 <input
                   type="text"
@@ -261,13 +261,13 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                   value={organizer}
                   onChange={(e) => setOrganizer(e.target.value)}
                   placeholder="Contoh: Kemendikbudristek & Balai Talenta"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-card border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-zinc-800 mb-1">
-                  Guru Pembimbing <span className="text-[#E52535]">*</span>
+                  Guru Pembimbing <span className="text-brand">*</span>
                 </label>
                 <input
                   type="text"
@@ -275,7 +275,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                   value={mentor}
                   onChange={(e) => setMentor(e.target.value)}
                   placeholder="Contoh: Bambang Sutrisno, S.T., M.Kom"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-card border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-red-100 transition-all font-medium bg-zinc-50 focus:bg-white"
                 />
               </div>
             </div>
@@ -283,7 +283,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
             {/* 6. Badge Keahlian atau Tagar */}
             <div>
               <label className="block text-xs font-bold text-zinc-800 mb-1">
-                Badge Keahlian atau Tagar <span className="text-[#E52535]">*</span>
+                Badge Keahlian atau Tagar <span className="text-brand">*</span>
               </label>
               <input
                 type="text"
@@ -291,14 +291,14 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                 value={badge}
                 onChange={(e) => setBadge(e.target.value)}
                 placeholder="Contoh: LKS NASIONAL atau #WebTech #FullStack"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-red-100 transition-all font-medium uppercase bg-zinc-50 focus:bg-white"
+                className="w-full px-3.5 py-2.5 rounded-card border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-red-100 transition-all font-medium uppercase bg-zinc-50 focus:bg-white"
               />
             </div>
 
             {/* 7. Deskripsi Prestasi */}
             <div>
               <label className="block text-xs font-bold text-zinc-800 mb-1">
-                Deskripsi <span className="text-[#E52535]">*</span>
+                Deskripsi <span className="text-brand">*</span>
               </label>
               <textarea
                 required
@@ -306,7 +306,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Ceritakan tentang kompetisi yang diikuti, inovasi atau karya yang dilombakan, serta capaian perolehan..."
-                className="w-full p-3 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-[#E52535] focus:ring-2 focus:ring-red-100 transition-all leading-relaxed bg-zinc-50 focus:bg-white"
+                className="w-full p-3 rounded-card border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-red-100 transition-all leading-relaxed bg-zinc-50 focus:bg-white"
               />
             </div>
 
@@ -322,7 +322,7 @@ export const SubmitPrestasiModal: React.FC<SubmitPrestasiModalProps> = ({
               
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md shadow-red-500/20 hover:shadow-lg cursor-pointer active:scale-95"
+                className="inline-flex items-center gap-2 px-6 py-2.5 bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md shadow-red-500/20 hover:shadow-lg cursor-pointer active:scale-95"
               >
                 <Trophy className="w-4 h-4" />
                 <span>Simpan &amp; Publikasikan Prestasi</span>

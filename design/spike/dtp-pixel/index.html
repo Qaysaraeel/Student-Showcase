@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spike: animasi pixel DTP</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #fff; color: #18181b; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+  p { margin: 0 0 20px; color: #52525b; font-size: 14px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 24px; }
+  figure { margin: 0; }
+  canvas { width: 360px; height: 360px; image-rendering: pixelated; display: block; cursor: pointer; }
+  figcaption { font-size: 13px; color: #52525b; margin-top: 6px; }
+  figcaption b { color: #18181b; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Spike: animasi pixel DTP</h1>
+  <p>Kanvas 96×96 px diperbesar ke 360px (1 pixel ≈ 3,75px). Animasi berulang; arahkan kursor untuk aksi lebih heboh. Throwaway, belum masuk website.</p>
+  <div class="grid">
+    <figure><canvas data-scene="vcd" width="96" height="96" role="img" aria-label="Pixel art VCD: pensil menggambar bohlam, kursor memilih warna, bohlam menyala"></canvas>
+      <figcaption><b>VCD</b> — pensil menggambar bohlam, kursor ambil warna, bohlam menyala</figcaption></figure>
+    <figure><canvas data-scene="cs" width="96" height="96" role="img" aria-label="Pixel art Cyber Security: bug menyerang perisai lalu terpental, gembok mengunci"></canvas>
+      <figcaption><b>CS</b> — bug menyerang, perisai menangkis, gembok mengunci</figcaption></figure>
+    <figure><canvas data-scene="sd" width="96" height="96" role="img" aria-label="Pixel art Software Developer: kode diketik baris demi baris, dijalankan, lalu centang hijau"></canvas>
+      <figcaption><b>SD</b> — kode diketik, dijalankan, centang hijau</figcaption></figure>
+  </div>
+</main>
+<script>
+const K = '#1b1d24';
+const C = {
+  red: '#e52535', redD: '#a8141f', redL: '#ff6b70', white: '#ffffff', paper: '#fbfbfc', gray: '#e4e6eb', grayM: '#c3c8d1',
+  grayD: '#8b93a1', screen: '#1d2330', bar: '#2b3344', yellow: '#facc15', yellowL: '#fff3a3', yellowD: '#d69e0b',
+  green: '#22c55e', greenD: '#15803d', blue: '#3b82f6', purple: '#a78bfa', pink: '#fda29b', wood: '#f3c98b', orange: '#fb923c'
+};
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- primitives ----------
+const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const P = (g, x, y, c) => R(g, x, y, 1, 1, c);
+// Draw a shape with a 1px ink outline: shape(dx, dy, colorOrNull) is called 4x in ink, then once in its own colors.
+function outlined(g, shape) {
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) shape(dx, dy, K);
+  shape(0, 0, null);
+}
+function box(g, x, y, w, h, fill, hi, sh) {
+  R(g, x, y, w, h, K); R(g, x + 1, y + 1, w - 2, h - 2, fill);
+  if (hi) R(g, x + 1, y + 1, w - 2, 1, hi);
+  if (sh) R(g, x + 1, y + h - 2, w - 2, 1, sh);
+}
+function disc(g, cx, cy, r, c) {
+  for (let y = -r; y <= r; y++) { const h = Math.floor(Math.sqrt(r * r - y * y + r * 0.6)); R(g, cx - h, cy + y, 2 * h + 1, 1, c); }
+}
+function sprite(g, rows, x, y, map, flip) {
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (map[ch]) P(g, x + (flip ? row.length - 1 - i : i), y + j, map[ch]); }));
+}
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3));
+const back = (t) => { if (t <= 0) return 0; if (t >= 1) return 1; const s = 2.2; return 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2); };
+const seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const FONT = {
+  '0': ['111', '101', '101', '101', '111'], '1': ['010', '110', '010', '010', '111'], O: ['111', '101', '101', '101', '111'],
+  K: ['101', '110', '100', '110', '101'], '<': ['001', '010', '100', '010', '001'], '>': ['100', '010', '001', '010', '100'], '/': ['001', '001', '010', '100', '100'],
+  '$': ['011', '110', '010', '011', '110'], ' ': ['000', '000', '000', '000', '000']
+};
+function text(g, s, x, y, c) { [...s].forEach((ch, i) => FONT[ch].forEach((row, r) => [...row].forEach((b, k) => b === '1' && P(g, x + i * 4 + k, y + r, c)))); }
+
+const CURSOR = ['K.......', 'KK......', 'KWK.....', 'KWWK....', 'KWWWK...', 'KWWWWK..', 'KWWWWWK.', 'KWWWWWWK', 'KWWWKKKK', 'KWKWWK..', 'KK.KWK..', 'K...KWK.', '.....KK.'];
+function cursor(g, x, y, press) { sprite(g, CURSOR, x, y + (press ? 1 : 0), { K, W: C.white }); }
+function sparkle(g, x, y, k, c) { // 0..1 grow-shrink plus-shaped twinkle
+  const s = Math.round(Math.sin(k * Math.PI) * 2); if (s <= 0) return;
+  for (let i = -s; i <= s; i++) { P(g, x + i, y, c); P(g, x, y + i, c); }
+}
+
+// ---------- VCD: pencil sketches a bulb, cursor picks yellow, bulb lights up ----------
+function vcd(g, t, hover) {
+  const L = 5, u = t % L;
+  // window
+  R(g, 13, 15, 74, 66, C.gray); // drop shadow
+  box(g, 10, 12, 74, 66, C.paper);
+  R(g, 11, 13, 72, 6, C.gray); R(g, 11, 19, 72, 1, C.grayM);
+  P(g, 14, 15, C.red); P(g, 15, 15, C.red); P(g, 14, 16, C.red); P(g, 15, 16, C.red);
+  R(g, 18, 15, 2, 2, C.yellow); R(g, 22, 15, 2, 2, C.green);
+  for (let y = 24; y < 62; y += 6) for (let x = 15; x < 82; x += 6) P(g, x, y, C.gray);
+
+  const cx = 46, cy = 37, r = 11;
+  const draw = seg(u, 0.15, 1.5), fill = seg(u, 2.4, 2.65), fade = seg(u, 4.6, 5);
+  // filled bulb
+  if (fill > 0 && fade < 1) {
+    const glow = 0.5 + 0.5 * Math.sin(u * 6);
+    if (hover || glow > 0.3) disc(g, cx, cy, r + 4 + (hover ? 2 : 0), 'rgba(250,204,21,0.18)');
+    disc(g, cx, cy, Math.round(r * back(fill)), C.yellow);
+    disc(g, cx + 2, cy + 2, Math.round((r - 4) * back(fill)), C.yellowD);
+    disc(g, cx, cy, Math.round((r - 3) * back(fill)), C.yellow);
+    R(g, cx - 6, cy - 6, 3, 2, C.yellowL); R(g, cx - 7, cy - 4, 2, 3, C.yellowL);
+    // filament
+    R(g, cx - 3, cy + 1, 1, 4, C.orange); R(g, cx + 3, cy + 1, 1, 4, C.orange); R(g, cx - 3, cy + 1, 7, 1, C.orange);
+    // rays
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2, on = Math.floor(u * 4 + i) % 2 === 0 || hover;
+      if (!on) continue;
+      for (let d = r + 4; d <= r + 7; d++) P(g, cx + Math.round(Math.cos(a) * d), cy + Math.round(Math.sin(a) * d), C.yellowD);
+    }
+  }
+  // outline drawn progressively by the pencil
+  if (fade < 1) {
+    for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
+      const d = Math.hypot(x, y); if (d < r - 0.2 || d > r + 0.8) continue;
+      let a = Math.atan2(y, x) + Math.PI / 2; if (a < 0) a += Math.PI * 2;
+      if (a / (Math.PI * 2) <= draw) P(g, cx + x, cy + y, K);
+    }
+    if (draw >= 1) { // screw base
+      box(g, cx - 5, cy + r, 11, 7, C.grayM, C.white);
+      R(g, cx - 4, cy + r + 3, 9, 1, C.grayD);
+      R(g, cx - 2, cy + r + 7, 5, 2, K);
+    }
+  }
+  // swatches
+  const sw = [C.red, C.yellow, C.blue, K];
+  sw.forEach((c, i) => {
+    const pressed = i === 1 && u > 1.75 && u < 1.95;
+    const sx = 18 + i * 10, sy = 66 + (pressed ? 1 : 0);
+    box(g, sx, sy, 8, 8, c);
+    if (i === 1 && u > 1.75 && u < 2.4) { R(g, sx - 2, sy - 2, 12, 1, C.blue); R(g, sx - 2, sy + 9, 12, 1, C.blue); R(g, sx - 2, sy - 2, 1, 12, C.blue); R(g, sx + 9, sy - 2, 1, 12, C.blue); }
+  });
+  // pencil: follows the outline tip, then rests at the right
+  const a = draw * Math.PI * 2 - Math.PI / 2;
+  let px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+  const rest = seg(u, 1.5, 2.0);
+  if (draw <= 0) { const k = ease(seg(u, 0, 0.15)); px = lerp(74, cx, k); py = lerp(30, cy - r, k); }
+  px = lerp(px, 70, ease(rest)); py = lerp(py, 46, ease(rest));
+  if (fade > 0) { px = lerp(70, 74, fade); py = lerp(46, 30, fade); }
+  pencil(g, Math.round(px), Math.round(py));
+  // cursor: travel to yellow, click, carry paint to the bulb
+  let kx = 78, ky = 84;
+  const go = ease(seg(u, 0.9, 1.7)), carry = ease(seg(u, 1.95, 2.4)), leave = ease(seg(u, 2.8, 3.6));
+  kx = lerp(kx, 31, go); ky = lerp(ky, 69, go);
+  kx = lerp(kx, cx + 2, carry); ky = lerp(ky, cy + 2, carry);
+  kx = lerp(kx, 78, leave); ky = lerp(ky, 84, leave);
+  if (carry > 0 && carry < 1) box(g, kx + 6, ky + 9, 4, 4, C.yellow);
+  cursor(g, Math.round(kx), Math.round(ky), (u > 1.75 && u < 1.95) || (u > 2.35 && u < 2.55));
+  // fill burst ring
+  if (u > 2.4 && u < 2.9) { const k = seg(u, 2.4, 2.9); ringPx(g, cx, cy, Math.round(r + 2 + k * 10), `rgba(250,204,21,${1 - k})`); }
+  if (hover && fill > 0) [[20, 28, 0], [72, 26, 0.33], [24, 56, 0.66], [74, 58, 0.15]].forEach(([x, y, o]) => sparkle(g, x, y, (u * 1.6 + o) % 1, C.red));
+}
+function ringPx(g, cx, cy, r, c) {
+  for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; P(g, cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), c); }
+}
+function pencil(g, x, y) { // tip at (x, y), body going up-right
+  const col = (k) => (k < 2 ? K : k < 4 ? C.wood : k < 13 ? (k % 4 === 0 ? C.redD : C.red) : k < 14 ? C.grayM : C.pink);
+  outlined(g, (dx, dy, c) => { for (let k = 0; k < 17; k++) R(g, x + k + dx, y - k - 1 + dy, 2, 2, c || col(k)); });
+  for (let k = 4; k < 13; k++) P(g, x + k, y - k - 1, C.redL);
+}
+
+// ---------- CS: bugs attack the shield, bounce off, padlock locks ----------
+const BUG = [
+  ['K.....K', '.K...K.', '..KKK..', 'KKGGGKK', '.KGgGK.', 'KKGGGKK', '..KKK..'],
+  ['.K...K.', '.K...K.', '..KKK..', '.KGGGK.', 'KKGgGKK', '.KGGGK.', 'K.KKK.K']
+];
+function shieldShape(cx, top, W, H) {
+  const rows = [];
+  for (let y = 0; y < H; y++) {
+    const k = y / H;
+    let half = k < 0.5 ? W / 2 - (y < 3 ? (3 - y) * 0.6 : 0) : (W / 2) * Math.pow(1 - (k - 0.5) / 0.5, 0.75);
+    rows.push([Math.round(cx - half), top + y, Math.round(half * 2)]);
+  }
+  return rows;
+}
+function cs(g, t, hover) {
+  const L = 4, u = t % L;
+  // binary rain
+  for (let i = 0; i < 12; i++) {
+    const x = 2 + i * 8, sp = 10 + (i * 7) % 9, off = (i * 37) % 100;
+    for (let j = 0; j < 3; j++) {
+      const y = ((t * sp + off + j * 34) % 110) - 10;
+      text(g, (i + j) % 3 ? '1' : '0', x, Math.round(y), j === 0 ? C.gray : '#eef0f3');
+    }
+  }
+  const cx = 48, top = 22, W = 40, H = 48;
+  // hit timing: two bugs per loop
+  const hitA = 1.2, hitB = 3.0;
+  const flash = Math.max(0, 1 - Math.abs(u - hitA) * 4) + Math.max(0, 1 - Math.abs(u - hitB) * 4);
+  // ripple
+  for (const h of [hitA, hitB]) if (u > h && u < h + 0.6) {
+    const k = seg(u, h, h + 0.6);
+    ringPx(g, cx, top + 22, Math.round(26 + k * 14), `rgba(229,37,53,${0.7 * (1 - k)})`);
+    ringPx(g, cx, top + 22, Math.round(25 + k * 14), `rgba(229,37,53,${0.35 * (1 - k)})`);
+  }
+  // shield
+  const rows = shieldShape(cx, top, W, H);
+  R(g, cx - 18, top + H + 3, 37, 2, C.gray); // ground shadow
+  outlined(g, (dx, dy, c) => rows.forEach(([x, y, w]) => R(g, x + dx, y + dy, w, 1, c || C.red)));
+  rows.forEach(([x, y, w]) => { R(g, x + Math.floor(w / 2), y, Math.ceil(w / 2), 1, C.redD); });
+  rows.slice(2, 30).forEach(([x, y]) => P(g, x + 2, y, C.redL));
+  // inner rim
+  shieldShape(cx, top + 4, W - 8, H - 9).forEach(([x, y, w]) => { P(g, x, y, '#ff8a8e'); P(g, x + w - 1, y, '#7d0f17'); });
+  if (flash > 0.2) rows.forEach(([x, y, w], i) => i % 2 === 0 && R(g, x, y, w, 1, `rgba(255,255,255,${0.35 * flash})`));
+  // hover shine sweep
+  if (hover) { const s = ((t * 50) % 90) - 20; rows.forEach(([x, y, w]) => { const bx = Math.round(s + (y - top) * 0.6); if (bx >= x && bx < x + w - 2) R(g, bx, y, 3, 1, 'rgba(255,255,255,0.55)'); }); }
+  // padlock: shackle drops (locks) after each hit
+  const lock = Math.max(seg(u, hitA, hitA + 0.25) * (u < 2.2 ? 1 : 0), seg(u, hitB, hitB + 0.25));
+  const open = u < hitA || (u > 2.2 && u < hitB) ? 1 : 1 - lock;
+  const ly = top + 22, sh = Math.round(open * 3);
+  // shackle
+  outlined(g, (dx, dy, c) => {
+    const col = c || C.grayM;
+    R(g, cx - 5 + dx, ly - 8 - sh + dy, 2, 8, col);
+    R(g, cx + 3 + dx, ly - 8 - sh + dy + (open > 0.5 ? 0 : 0), 2, open > 0.5 ? 5 : 8, col);
+    R(g, cx - 4 + dx, ly - 10 - sh + dy, 8, 2, col);
+  });
+  box(g, cx - 7, ly - 1, 14, 12, C.white, null, C.gray);
+  R(g, cx - 1, ly + 3, 2, 2, K); R(g, cx - 0, ly + 5, 1, 3, K);
+  if (open < 0.5) { P(g, cx + 6, ly - 4, C.green); P(g, cx + 7, ly - 5, C.green); P(g, cx + 8, ly - 6, C.green); P(g, cx + 5, ly - 5, C.green); }
+  // bugs
+  const bugAt = (start, hit, fromLeft) => {
+    const dur = hit - start; if (u < start || u > hit + 0.9) return;
+    const flip = !fromLeft, edge = fromLeft ? cx - W / 2 - 8 : cx + W / 2 + 1;
+    const from = fromLeft ? -8 : 97, y = fromLeft ? 58 : 44;
+    let x, yy = y, alpha = 1;
+    if (u <= hit) { x = lerp(from, edge, seg(u, start, hit)); yy = y + (Math.floor(u * 8) % 2); }
+    else { const k = seg(u, hit, hit + 0.9); x = edge + (fromLeft ? -1 : 1) * k * 26; yy = y - Math.sin(k * Math.PI) * 14; alpha = 1 - k; }
+    g.globalAlpha = alpha;
+    const frame = u <= hit ? BUG[Math.floor(u * 10) % 2] : BUG[0];
+    sprite(g, frame, Math.round(x), Math.round(yy), { K, G: C.green, g: C.greenD }, flip);
+    if (u > hit && u < hit + 0.4) { sparkle(g, Math.round(x) + 3, Math.round(yy) - 4, seg(u, hit, hit + 0.4), C.red); }
+    g.globalAlpha = 1;
+  };
+  bugAt(0.2, hitA, true);
+  bugAt(2.0, hitB, false);
+  if (hover) bugAt(1.0, 2.0, false), bugAt(2.6, 3.6, true);
+}
+
+// ---------- SD: code typed line by line, run, green check ----------
+const LINES = [
+  [[0, 4, C.purple], [5, 6, C.blue], [12, 1, C.grayM], [14, 3, C.orange]],
+  [[3, 3, C.purple], [7, 8, C.yellow], [16, 1, C.grayM]],
+  [[3, 5, C.blue], [9, 2, C.grayM], [12, 7, C.green]],
+  [[6, 4, C.pink], [11, 9, C.yellow]],
+  [[6, 3, C.purple], [10, 5, C.blue], [16, 2, C.grayM]],
+  [[3, 1, C.grayM]],
+  [[0, 1, C.grayM]]
+];
+function sd(g, t, hover) {
+  const L = 5, u = t % L, speed = hover ? 1.8 : 1;
+  // window
+  R(g, 13, 19, 74, 62, C.gray);
+  box(g, 10, 16, 74, 62, C.screen);
+  R(g, 11, 17, 72, 6, C.bar);
+  R(g, 14, 19, 2, 2, C.red); R(g, 18, 19, 2, 2, C.yellow); R(g, 22, 19, 2, 2, C.green);
+  R(g, 28, 18, 18, 5, C.screen); R(g, 30, 20, 10, 1, C.grayD); // tab
+  // run button
+  const run = seg(u, 3.0, 3.2) > 0 && u < 3.4;
+  box(g, 72, 17, 10, 6, run ? C.greenD : C.green); P(g, 76, 19, C.white); P(g, 76, 20, C.white); P(g, 77, 19, C.white); P(g, 77, 20, C.white); P(g, 78, 20, C.white);
+  // gutter
+  R(g, 11, 24, 6, 44, '#181d28');
+  const total = LINES.reduce((n, l) => n + l[l.length - 1][0] + l[l.length - 1][1], 0);
+  let budget = Math.floor(seg(u * speed, 0.3, 2.8) * total);
+  if (u > 4.6) budget = Math.floor((1 - seg(u, 4.6, 5)) * total);
+  let cxp = 20, cyp = 27;
+  LINES.forEach((line, i) => {
+    const y = 27 + i * 6;
+    R(g, 13, y, 2, 2, i % 2 ? '#3a4356' : '#4a5468');
+    for (const [x0, w, c] of line) {
+      if (budget <= 0) break;
+      const n = Math.min(w, budget); budget -= w;
+      R(g, 20 + x0 * 2, y, n * 2 - 1, 2, c);
+      cxp = 20 + (x0 + n) * 2; cyp = y;
+    }
+    if (budget > 0) budget -= 1;
+  });
+  if (Math.floor(t * 3) % 2 === 0 && u < 3) R(g, cxp, cyp - 1, 1, 4, C.white);
+  // terminal strip
+  R(g, 11, 68, 72, 9, '#151a24'); R(g, 11, 68, 72, 1, C.bar);
+  text(g, '$', 14, 70, C.grayD);
+  if (u > 3.2 && u < 4.8) {
+    const k = seg(u, 3.2, 3.6);
+    R(g, 20, 72, Math.round(26 * k), 1, C.greenD);
+    if (k >= 1) text(g, 'OK', 48, 70, C.green);
+  }
+  // floating </> badge
+  const by = Math.round(6 + Math.sin(t * 2.4) * 2);
+  box(g, 2, by, 20, 11, C.red, C.redL, C.redD);
+  text(g, '</>', 4, by + 3, C.white);
+  // check badge pops
+  if (u > 3.5 && u < 4.8) {
+    const k = back(seg(u, 3.5, 3.8)), r = Math.round(9 * k);
+    if (r > 1) {
+      disc(g, 80, 72, r + 1, K); disc(g, 80, 72, r, C.green); disc(g, 81, 73, Math.max(0, r - 3), C.greenD); disc(g, 80, 72, Math.max(0, r - 3), C.green);
+      if (k > 0.8) { [[-4, 0], [-3, 1], [-2, 2], [-1, 3], [0, 2], [1, 1], [2, 0], [3, -1], [4, -2]].forEach(([x, y]) => R(g, 80 + x, 72 + y, 1, 2, C.white)); }
+    }
+    if (hover) [[68, 60, 0], [92, 62, 0.4], [88, 86, 0.7]].forEach(([x, y, o]) => sparkle(g, x, y, (u * 1.8 + o) % 1, C.yellowD));
+  }
+}
+
+// ---------- loop ----------
+const SCENES = { vcd, cs, sd };
+const items = [...document.querySelectorAll('canvas[data-scene]')].map((cv) => {
+  const it = { cv, g: cv.getContext('2d'), fn: SCENES[cv.dataset.scene], hover: false, t: 0 };
+  cv.addEventListener('mouseenter', () => (it.hover = true));
+  cv.addEventListener('mouseleave', () => (it.hover = false));
+  return it;
+});
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (const it of items) {
+    it.t += reduced ? 0 : dt;
+    it.g.clearRect(0, 0, 96, 96);
+    it.fn(it.g, reduced ? 3.6 : it.t, it.hover);
+  }
+  if (!reduced) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

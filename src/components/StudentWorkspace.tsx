@@ -39,20 +39,37 @@ import {
   Camera,
   Hash,
   Tag,
-  X
+  X,
+  UserCircle,
 } from 'lucide-react';
+import { User as DockUser, Folder, Radar as RadarIcon } from 'lucide-react';
+import { SkillMapTab } from './skill/SkillMapTab';
+import { useSkillProfile } from '../context/useSkillProfile';
+import { useAsistenKarier } from './agent/useAsistenKarier';
+import { AgentInboxTab } from './agent/AgentInboxTab';
+import { firstName } from '../lib/agent/skillMd';
+import { AvatarPicker } from './agent/AvatarPicker';
+import { normalizeAvatar } from './agent/pixel/engine';
+import { CompanionProvider } from './agent/companion/CompanionContext';
+import { AgentCompanion } from './agent/companion/AgentCompanion';
+import { CompanionMoments } from './agent/companion/CompanionMoments';
 import { Project, ProjectStatus, UserProfile, TeamMember } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
 import { useAchievements } from '../context/AchievementContext';
 import { ProjectCard } from './ProjectCard';
 import { NavPageTab } from './Navbar';
-import { EditProfileModal, ProfileData } from './EditProfileModal';
-import { EditProfilePage } from './EditProfilePage';
+import { EditProfilePage, ProfileData, profileFields, toProfileData } from './EditProfilePage';
+import { WorkspaceItemList } from './WorkspaceItemList';
+import { DockNav } from './DockNav';
+import { getConsistentTingkatJuaraBadgeStyle } from './teacher/TeacherPrestasiTab';
+import { PageHeader, PrimaryButton, StatusTabs } from './FormKit';
+import { PixelFolderIcon } from './PixelIcons';
 import { ProjectSubmissionPage } from './ProjectSubmissionPage';
-import { EditProjectPage } from './EditProjectPage';
+import { StudentCVBuilder } from './StudentCVBuilder';
 import { SubmitPrestasiPage } from './SubmitPrestasiPage';
 import { PrestasiDetailPage } from './PrestasiDetailPage';
+import { PrestasiCard } from './PrestasiCard';
 import { PRESTASI_DATA, PrestasiItem } from './StudentPrestasiSection';
 import telkomBrandLogo from '../assets/images/assets/aistudio/telkom_schools_brand.png';
 
@@ -60,12 +77,12 @@ interface StudentWorkspaceProps {
   onOpenSubmitModal: () => void;
   onSelectProject: (project: Project) => void;
   onOpenReportCard: (project: Project) => void;
-  onOpenCVModal: () => void;
+  onOpenCVModal: (user?: UserProfile) => void; // pass a user to preview unsaved CV choices
   onNavigateTab?: (tab: NavPageTab) => void;
   initialSubView?: 'overview' | 'projects' | 'submit-project' | 'achievements';
 }
 
-export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'profile';
+export type SidebarTab = 'overview' | 'projects' | 'achievements' | 'cv' | 'skill' | 'agent';
 
 // DTP Categories & Mentors Mapping
 export const DTP_CATEGORIES = [
@@ -111,7 +128,7 @@ export const getTingkatJuaraBadgeStyle = (tingkat: TingkatJuara) => {
     case 'Internasional':
       return 'bg-purple-50 text-purple-700 border-purple-200';
     case 'Nasional':
-      return 'bg-red-50 text-[#E52535] border-red-200';
+      return 'bg-red-50 text-brand border-red-200';
     case 'Provinsi':
       return 'bg-blue-50 text-blue-700 border-blue-200';
     case 'Kab/Kota':
@@ -255,7 +272,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   onNavigateTab,
   initialSubView
 }) => {
-  const { activePersona, signOut } = useAuth();
+  const { activePersona, currentUser, signOut, saveProfile } = useAuth();
   const { projects, updateProject, deleteProject } = useProjects();
 
   const [activeTab, setActiveTab] = useState<SidebarTab>(
@@ -293,6 +310,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     e.preventDefault();
     if (!editingProject) return;
     await updateProject(editingProject.id, {
+      status: 'in_review', // edits are re-validated by the teacher
       title: editTitle,
       tagline: editTagline,
       description: editDescription,
@@ -307,7 +325,22 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   // Achievements State & Persistence (Synced with Firestore)
   const { achievements, addAchievement, updateAchievement, deleteAchievement } = useAchievements();
-  const [achPipelineFilter, setAchPipelineFilter] = useState<'all' | 'approved' | 'in_review'>('all');
+  const skillProfile = useSkillProfile(activePersona.uid).profile;
+  const agent = useAsistenKarier({ user: activePersona, skillProfile, projects, achievements });
+  // No saved avatar yet: the agent is named after the student (first real word, skipping initials like "M.").
+  const agentAvatar = normalizeAvatar(
+    activePersona.agentAvatar ?? { name: firstName(activePersona.displayName) }
+  );
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+
+  // Asisten Karier companion: only for the real signed-in student. "Ayo" on its nudge opens the plan form.
+  const companionEnabled = activePersona.role === 'siswa' && currentUser?.uid === activePersona.uid;
+  const [planFormRequested, setPlanFormRequested] = useState(false);
+  const openPlanForm = () => {
+    setPlanFormRequested(true);
+    setActiveTab('agent');
+  };
+  const [achPipelineFilter, setAchPipelineFilter] = useState<'all' | 'approved' | 'in_review' | 'needs_revision'>('all');
   const [isAddAchModalOpen, setIsAddAchModalOpen] = useState(false);
   const [editingAch, setEditingAch] = useState<AchievementItem | null>(null);
   const [newAchTitle, setNewAchTitle] = useState('');
@@ -375,34 +408,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   // Edit Profile Modal State
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
-  const [profileData, setProfileData] = useState<ProfileData>(() => {
-    const saved = localStorage.getItem(`profile_data_${activePersona.uid}`);
-    if (saved) {
-      try { return JSON.parse(saved); } catch {}
-    }
-    return {
-      displayName: activePersona.displayName,
-      specialization: activePersona.specialization || 'Software Developer',
-      major: activePersona.major || 'SIJA',
-      batch: activePersona.batch || activePersona.classGrade || 'Angkatan 6',
-      studentId: activePersona.studentId || '541221045',
-      bio: activePersona.bio || `${activePersona.displayName} adalah siswa SMK Telkom Sidoarjo jurusan ${activePersona.major || 'SIJA'} yang berfokus sebagai ${activePersona.specialization || 'Software Developer'}. Memiliki pengalaman mengerjakan berbagai proyek berbasis industri (PjBL) berstandar tinggi.`,
-      skills: activePersona.skills && activePersona.skills.length > 0 ? activePersona.skills : ['TypeScript', 'React', 'Tailwind CSS', 'PostgreSQL', 'Docker', 'Figma'],
-      avatarUrl: activePersona.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300',
-      bannerUrl: activePersona.bannerUrl || localStorage.getItem(`banner_${activePersona.uid}`) || '',
-      email: activePersona.email || 'student@smktelkom-sda.sch.id',
-      githubUrl: activePersona.githubUrl || 'https://github.com',
-      linkedinUrl: activePersona.linkedinUrl || 'https://linkedin.com',
-      portfolioUrl: activePersona.portfolioUrl || 'https://rizky.dev',
-      instagramUrl: 'https://instagram.com'
-    };
-  });
+  const [profileData, setProfileData] = useState<ProfileData>(() => toProfileData(activePersona));
 
-  const handleSaveWorkspaceProfile = (updated: ProfileData) => {
+  const handleSaveWorkspaceProfile = async (updated: ProfileData) => {
+    await saveProfile(activePersona.uid, profileFields(updated));
     setProfileData(updated);
-    try {
-      localStorage.setItem(`profile_data_${activePersona.uid}`, JSON.stringify(updated));
-    } catch {}
   };
 
   const handleCopyLink = () => {
@@ -607,7 +617,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   const studentProjects = [...baseStudentProjects].sort((a, b) => {
     if (sortFilter === 'terpopuler') {
-      return (b.likesCount || 0) - (a.likesCount || 0);
+      return (b.assessment?.finalScore ?? 0) - (a.assessment?.finalScore ?? 0);
     }
     return (b.createdAt || '').localeCompare(a.createdAt || '') || (b.id || '').localeCompare(a.id || '');
   });
@@ -632,7 +642,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
   const studentPrestasi = [...baseStudentPrestasi].sort((a, b) => {
     if (sortFilter === 'terpopuler') {
-      return b.title.localeCompare(a.title);
+      const rank = ['Kab/Kota', 'Provinsi', 'Nasional', 'Internasional'];
+      return rank.indexOf(normalizeTingkatJuara(b.level || b.badge)) - rank.indexOf(normalizeTingkatJuara(a.level || a.badge));
     }
     return (b.year || '').localeCompare(a.year || '');
   });
@@ -713,7 +724,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         badge: newAchLevel.toUpperCase(),
         tags: finalTags,
         mentor: newAchMentor.trim() || 'Guru Pembimbing',
-        verifiedBy: newAchMentor.trim() || editingAch.verifiedBy,
         certImageUrl: newAchCertImage.trim() || undefined
       });
     } else {
@@ -728,7 +738,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         badge: newAchLevel.toUpperCase(),
         tags: finalTags,
         mentor: newAchMentor.trim() || 'Guru Pembimbing',
-        verifiedBy: newAchMentor.trim() || 'Guru Pembimbing',
         status: 'in_review',
         certImageUrl: newAchCertImage.trim() || 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=600',
         authorId: activePersona.uid,
@@ -781,167 +790,101 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
     },
     needs_revision: {
       label: 'Perlu Revisi',
-      badgeClass: 'bg-[#FEE4E2] text-[#D92D20] border-[#FECDCA]',
+      badgeClass: 'bg-[#FEE4E2] text-brand border-brand-border',
       icon: AlertTriangle
     },
     approved: {
       label: 'Terverifikasi (Nilai A)',
-      badgeClass: 'bg-[#ECFDF3] text-[#079455] border-[#A6F4C5]',
+      badgeClass: 'bg-[#ECFDF3] text-success border-[#A6F4C5]',
       icon: CheckCircle2
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#101828] font-sans flex flex-col select-none relative">
-      
-      {/* =========================================================================
-          [FLOATING VERTICAL ICON DOCK SIDEBAR (Width: 72px, Fixed Left)]
-         ========================================================================= */}
-      <aside className="fixed left-5 top-5 bottom-5 w-[72px] bg-[#D92D20] border border-[#B91C1C] rounded-[20px] flex flex-col items-center justify-between py-5 z-40 hidden lg:flex shadow-md">
-        
-        {/* 1. Top: Minimalist White Geometric/Pixel Brand Mark */}
-        <div className="flex flex-col items-center gap-1 group relative">
-          <button
-            onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="w-10 h-10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer"
-            title="Kembali ke Beranda"
-          >
-            <img
-              src="/assets/aistudio/image_1__Traced__e4108878.png"
-              alt="Logo Telkom Schools"
-              className="w-full h-full object-contain"
-            />
-          </button>
-          <div className="absolute left-[78px] top-2 hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-            SMK Telkom Sidoarjo
-          </div>
-        </div>
-
-        {/* 2. Center Navigation Icons */}
-        <nav className="flex flex-col items-center gap-3">
-          {[
-            { id: 'overview' as SidebarTab, label: 'Ringkasan Dashboard', icon: LayoutDashboard },
-            { id: 'projects' as SidebarTab, label: 'Proyek Saya', icon: FolderGit2 },
-            { id: 'achievements' as SidebarTab, label: 'Prestasi & Sertifikasi', icon: Trophy }
-          ].map((menu) => {
-            const Icon = menu.icon;
-            const isActive = activeTab === menu.id && !isEditProfileModalOpen && !isSubmitProjectOpen;
-
-            return (
-              <div key={menu.id} className="relative group flex items-center">
-                <button
-                  onClick={() => {
-                    setIsEditProfileModalOpen(false);
-                    setIsSubmitProjectOpen(false);
-                    setActiveTab(menu.id);
+    <CompanionProvider key={activePersona.uid} avatar={agentAvatar}>
+    <div className="min-h-screen bg-zinc-100 text-zinc-900 font-sans flex flex-col select-none relative">
+      {companionEnabled && (
+        <>
+          <AgentCompanion
+            tips={(() => {
+              const tips = [
+                ...studentProjects.filter((p) => p.status === 'needs_revision').map((p) => ({ text: `Karya "${p.title}" perlu revisi dari guru.`, tab: 'projects', label: 'Lihat karya' })),
+                ...studentProjects.filter((p) => p.status === 'in_review').map((p) => ({ text: `Karya "${p.title}" sedang dinilai guru. Sabar ya!` })),
+                ...(studentProjects.length === 0 ? [{ text: 'Belum ada karya. Yuk unggah karya pertamamu!', tab: 'projects', label: 'Ke Proyek' }] : []),
+                ...(studentPrestasi.length === 0 ? [{ text: 'Punya sertifikat lomba? Tambahkan ke Prestasi.', tab: 'achievements', label: 'Ke Prestasi' }] : []),
+                ...(skillProfile?.status !== 'completed' ? [{ text: 'Isi Peta Kompetensi supaya saranku makin pas.', tab: 'skill', label: 'Isi sekarang' }] : [])
+              ];
+              return tips.length ? tips : [{ text: 'Semua beres! Coba cek CV-mu, siapa tahu perlu diperbarui.', tab: 'cv', label: 'Buka CV' }];
+            })()}
+            progress={`${studentProjects.filter((p) => p.status === 'approved').length} dari ${studentProjects.length} karya sudah dinilai, ${studentPrestasi.length} prestasi, Peta Kompetensi ${skillProfile?.status === 'completed' ? 'sudah' : 'belum'} diisi.`}
+            onEditAvatar={() => setAvatarModalOpen(true)}
+            onOpen={(tab) => {
+              setIsEditProfileModalOpen(false);
+              setIsSubmitProjectOpen(false);
+              setActiveTab(tab as SidebarTab);
+            }}
+          />
+          {avatarModalOpen && (
+            <div
+              className="fixed inset-0 z-50 bg-zinc-900/40 backdrop-blur-xs grid place-items-center p-4 animate-in fade-in duration-150"
+              onClick={(e) => e.target === e.currentTarget && setAvatarModalOpen(false)}
+              onKeyDown={(e) => e.key === 'Escape' && setAvatarModalOpen(false)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Ubah avatar agen"
+            >
+              <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-panel shadow-2xl">
+                <AvatarPicker
+                  initial={agentAvatar}
+                  title="Ubah avatar agen"
+                  onSave={async (a) => {
+                    await saveProfile(activePersona.uid, { agentAvatar: a });
+                    setAvatarModalOpen(false);
                   }}
-                  className={`w-[44px] h-[44px] rounded-[12px] flex items-center justify-center transition-all cursor-pointer relative ${
-                    isActive
-                      ? 'bg-white shadow-md text-[#D92D20] scale-105'
-                      : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 stroke-[2] ${isActive ? 'text-[#D92D20]' : 'text-white'}`} />
-                </button>
-
-                {/* Instant Floating Label Tooltip popping out to the right */}
-                <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-                  {menu.label}
-                </div>
+                  onCancel={() => setAvatarModalOpen(false)}
+                />
               </div>
-            );
-          })}
-
-          {/* Beranda Navigation Button - Positioned right below Prestasi */}
-          <div className="relative group flex items-center">
-            <button
-              onClick={() => {
-                setIsEditProfileModalOpen(false);
-                setIsSubmitProjectOpen(false);
-                if (onNavigateTab) onNavigateTab('beranda');
-              }}
-              className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer border border-transparent"
-            >
-              <Globe className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Kembali ke Beranda
             </div>
-          </div>
-        </nav>
-
-        {/* 3. Bottom: Logout */}
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative group flex items-center">
-            <button
-              onClick={handleLogout}
-              className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center text-white/90 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
-            >
-              <LogOut className="w-5 h-5 stroke-[2]" />
-            </button>
-            <div className="absolute left-[68px] hidden group-hover:flex items-center z-50 bg-white text-[#101828] border border-[#E4E7EC] text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in slide-in-from-left-2 duration-150">
-              Keluar / Logout
-            </div>
-          </div>
-        </div>
-
-      </aside>
-
-      {/* Mobile Top Floating Header Bar (< lg screens) */}
-      <div className="lg:hidden bg-[#D92D20] text-white p-4 sticky top-0 z-30 shadow-md flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 flex items-center justify-center">
-            <img
-              src="/assets/aistudio/image_1__Traced__e4108878.png"
-              alt="Logo Telkom Schools"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
-            <span className="font-extrabold text-sm block leading-none">Portal Siswa</span>
-            <span className="text-[10px] opacity-80 leading-none">SMK Telkom Sidoarjo</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          {[
-            { id: 'overview' as SidebarTab, icon: LayoutDashboard },
-            { id: 'projects' as SidebarTab, icon: FolderGit2 },
-            { id: 'achievements' as SidebarTab, icon: Trophy }
-          ].map((m) => {
-            const Icon = m.icon;
-            const isActive = activeTab === m.id && !isEditProfileModalOpen && !isSubmitProjectOpen;
-            return (
-              <button
-                key={m.id}
-                onClick={() => {
-                  setIsEditProfileModalOpen(false);
-                  setIsSubmitProjectOpen(false);
-                  setActiveTab(m.id);
-                }}
-                className={`p-2 rounded-lg transition-all ${
-                  isActive ? 'bg-white text-[#D92D20] shadow-xs' : 'text-white/80 hover:bg-white/10'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-              </button>
-            );
-          })}
-
-          <button
-            onClick={() => onNavigateTab && onNavigateTab('beranda')}
-            className="p-2 rounded-lg transition-all text-white/80 hover:bg-white/10"
-            title="Kembali ke Beranda"
-          >
-            <Globe className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+          )}
+          <CompanionMoments
+            name={agentAvatar.name}
+            enabled
+            ready={!agent.loading}
+            skillProfile={skillProfile}
+            plans={agent.plans}
+            onAcceptPlan={openPlanForm}
+          />
+        </>
+      )}
+      
+      <DockNav
+        onLogo={() => onNavigateTab?.('beranda')}
+        onSite={() => onNavigateTab?.('beranda')}
+        items={[
+          { id: 'overview' as SidebarTab, label: 'Profil Saya', icon: DockUser },
+          { id: 'projects' as SidebarTab, label: 'Proyek Saya', icon: Folder },
+          { id: 'achievements' as SidebarTab, label: 'Prestasi & Sertifikasi', icon: Award },
+          { id: 'cv' as SidebarTab, label: 'CV Saya', icon: FileText },
+          { id: 'skill' as SidebarTab, label: 'Peta Kompetensi', icon: RadarIcon },
+          { id: 'agent' as SidebarTab, label: 'Asisten Karier', icon: Sparkles, anchor: 'dock-agent' }
+        ].map((m) => ({
+          ...m,
+          active: activeTab === m.id && !isEditProfileModalOpen && !isSubmitProjectOpen,
+          onClick: () => {
+            setIsEditProfileModalOpen(false);
+            setIsSubmitProjectOpen(false);
+            setActiveTab(m.id);
+          }
+        }))}
+        user={{ name: activePersona.displayName, avatarUrl: activePersona.avatarUrl, subtitle: [activePersona.major, activePersona.batch].filter(Boolean).join(' · ') }}
+        menu={[{ label: 'Sunting profil', icon: Pencil, onClick: () => { setIsSubmitProjectOpen(false); setIsEditProfileModalOpen(true); } }]}
+        onLogout={handleLogout}
+      />
 
       {/* =========================================================================
           [MAIN CONTENT CANVAS (padding-left: 112px for Floating Red Dock)]
          ========================================================================= */}
-      <main className="flex-1 lg:pl-[112px] p-4 sm:p-8 lg:p-10 max-w-7xl mx-auto w-full">
+      <main className="flex-1 lg:pl-[112px] p-4 sm:p-8 lg:p-10 pb-28 lg:pb-10 max-w-7xl mx-auto w-full">
         {isEditProfileModalOpen ? (
           <div className="space-y-6 animate-in fade-in duration-200">
             <EditProfilePage
@@ -951,11 +894,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 setIsEditProfileModalOpen(false);
                 window.scrollTo({ top: 0, behavior: 'instant' });
               }}
-              onSave={(updated) => {
-                handleSaveWorkspaceProfile(updated);
-                setIsEditProfileModalOpen(false);
-                window.scrollTo({ top: 0, behavior: 'instant' });
-              }}
+              onSave={handleSaveWorkspaceProfile}
               onNavigateHome={() => {
                 setIsEditProfileModalOpen(false);
                 if (onNavigateTab) onNavigateTab('beranda');
@@ -988,7 +927,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           </div>
         ) : editingProject ? (
           <div className="space-y-6 animate-in fade-in duration-200">
-            <EditProjectPage
+            <ProjectSubmissionPage
               project={editingProject}
               embeddedInWorkspace={true}
               onBack={() => {
@@ -1035,42 +974,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="w-full space-y-4">
               
               {/* Top Hero Banner behind profile */}
-              <div className="relative h-44 sm:h-60 lg:h-68 w-full rounded-[24px] sm:rounded-[32px] bg-[#F4F4F5] overflow-hidden border border-zinc-200/80 shadow-xs group">
-                {profileData.bannerUrl || customBanner ? (
-                  <img 
-                    src={profileData.bannerUrl || customBanner} 
-                    alt={`${profileData.displayName} Banner`}
-                    className="w-full h-full object-cover select-none transition-transform duration-500 group-hover:scale-101"
-                  />
-                ) : (
-                  <div className="relative w-full h-full flex items-center justify-center bg-gradient-to-r from-zinc-100 via-zinc-200 to-zinc-100">
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-60">
-                      <svg className="w-full h-full max-h-[320px]" viewBox="0 0 800 320" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M400 30 L750 290 H50 Z" stroke="#71717A" strokeWidth="2.5" />
-                        <path d="M400 50 L710 290 H90 Z" stroke="#71717A" strokeWidth="2" />
-                        <path d="M400 70 L670 290 H130 Z" stroke="#71717A" strokeWidth="2" />
-                        <path d="M400 90 L630 290 H170 Z" stroke="#71717A" strokeWidth="1.5" />
-                        <path d="M400 110 L590 290 H210 Z" stroke="#71717A" strokeWidth="1.5" />
-                        <path d="M400 130 L550 290 H250 Z" stroke="#71717A" strokeWidth="1.5" />
-                        <path d="M400 150 L510 290 H290 Z" stroke="#71717A" strokeWidth="1" />
-                        <path d="M400 170 L470 290 H330 Z" stroke="#71717A" strokeWidth="1" />
-                        <path d="M400 190 L430 290 H370 Z" stroke="#71717A" strokeWidth="1" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-
-                {/* Stepped red pixel decoration bar on top */}
-                <div className="absolute top-0 inset-x-0 h-2 bg-[#E52535]" />
-
-                {/* Stepped pixel graphic overlay at banner bottom */}
-                <div className="absolute bottom-0 inset-x-0 h-4 pointer-events-none select-none opacity-40">
-                  <img 
-                    src="/assets/aistudio/hero_bottom_stepped_pixels.png" 
-                    alt="" 
-                    className="w-full h-full object-cover object-bottom"
-                  />
-                </div>
+              <div className="relative h-44 sm:h-60 lg:h-68 w-full rounded-panel sm:rounded-panel bg-[#F4F4F5] overflow-hidden border border-zinc-200/80 shadow-xs group">
+                {/* Full banner image: student's own or the school photo (no decorative overlays) */}
+                <img
+                  src={profileData.bannerUrl || customBanner || '/assets/aistudio/magnific__bisakah-kamu-perluas-image-sekolah-smk-telkom-sido__54962_2_e370344b.png'}
+                  alt={`${profileData.displayName} Banner`}
+                  className="w-full h-full object-cover select-none transition-transform duration-500 group-hover:scale-101"
+                />
               </div>
 
               {/* Avatar & Action Button Row (Overlapping Banner) */}
@@ -1084,7 +994,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     className="w-full h-full object-cover rounded-full"
                   />
                   {/* Telkom Red Pixel Dot Accent */}
-                  <span className="absolute bottom-2 right-2 w-5 h-5 bg-[#E52535] rounded-full border-2 border-white shadow-xs" />
+                  <span className="absolute bottom-2 right-2 w-5 h-5 bg-brand rounded-full border-2 border-white shadow-xs" />
                 </div>
 
                 {/* Action Buttons: Sunting Profil, Lihat Living CV */}
@@ -1092,7 +1002,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   {/* Button Sunting Profil */}
                   <button
                     onClick={() => setIsEditProfileModalOpen(true)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95 shrink-0"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95 shrink-0"
                     title="Sunting Profil Siswa"
                   >
                     <Pencil className="w-4 h-4 text-white" />
@@ -1100,7 +1010,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </button>
 
                   <button
-                    onClick={onOpenCVModal}
+                    onClick={() => onOpenCVModal()}
                     className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 bg-zinc-900 hover:bg-black text-white text-xs sm:text-sm font-bold rounded-full transition-all shadow-md cursor-pointer active:scale-95 group shrink-0"
                   >
                     <FileText className="w-4 h-4 text-zinc-300 group-hover:text-white transition-colors" />
@@ -1120,16 +1030,19 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </h1>
 
                     <p className="text-sm sm:text-base font-semibold text-zinc-700 flex flex-wrap items-center gap-2 sm:gap-2.5">
-                      <span className="text-zinc-950 font-bold">{profileData.specialization}</span>
+                      {activePersona.customRole && (
+                        <>
+                          <span className="text-zinc-950 font-bold">{activePersona.customRole}</span>
+                          <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
+                        </>
+                      )}
+                      <span className={activePersona.customRole ? 'text-zinc-600 font-medium' : 'text-zinc-950 font-bold'}>{profileData.specialization}</span>
                       <span className="text-zinc-300 font-normal" aria-hidden="true">•</span>
-                      <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-bold text-white bg-[#E52535] rounded-xs uppercase tracking-wider shadow-2xs">
+                      <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-bold text-white bg-brand rounded-xs uppercase tracking-wider shadow-2xs">
                         {profileData.major}
                       </span>
                       <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-zinc-700 bg-zinc-100 rounded-xs border border-zinc-200/80">
                         {profileData.batch}
-                      </span>
-                      <span className="inline-flex items-center px-2 py-0.5 text-xs font-mono font-bold text-zinc-600 bg-zinc-100 rounded-xs border border-zinc-200/80">
-                        NISN: {profileData.studentId}
                       </span>
                     </p>
 
@@ -1141,11 +1054,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     </div>
 
                     {/* Skill Badges */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       {profileData.skills.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-0.5 bg-zinc-100 hover:bg-[#FEF3F2] hover:text-[#E52535] text-zinc-700 text-xs font-semibold rounded-md border border-zinc-200/80 transition-colors"
+                          className="px-3.5 py-1.5 bg-white hover:bg-brand-subtle hover:text-brand text-zinc-700 text-sm font-medium rounded-full border border-zinc-200 transition-colors"
                         >
                           {skill}
                         </span>
@@ -1157,7 +1070,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       {profileData.email && (
                         <a
                           href={`mailto:${profileData.email}`}
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title={`Email: ${profileData.email}`}
                         >
                           <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1168,7 +1081,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.githubUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="GitHub"
                         >
                           <Github className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1179,7 +1092,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.linkedinUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="LinkedIn"
                         >
                           <Linkedin className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1190,7 +1103,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.portfolioUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="Portfolio Website"
                         >
                           <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1201,7 +1114,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           href={profileData.instagramUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#E52535] hover:bg-[#cf1d2d] text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-card bg-brand hover:bg-brand-hover text-white flex items-center justify-center shadow-xs transition-all transform hover:-translate-y-0.5 active:scale-95 group"
                           title="Instagram"
                         >
                           <Instagram className="w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform group-hover:scale-110" />
@@ -1216,6 +1129,25 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             </div>
 
 
+
+            {skillProfile?.status !== 'completed' && (
+              <div className="bg-white rounded-panel border border-zinc-200 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="w-11 h-11 rounded-card bg-brand-subtle text-brand flex items-center justify-center shrink-0">
+                  <RadarIcon className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-base font-bold text-zinc-900">Kenali kompetensimu</p>
+                  <p className="text-sm text-zinc-500">Isi kuesioner ±12 menit untuk peta kompetensi, rekomendasi bidang, dan preferensi PKL.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('skill')}
+                  className="h-10 px-5 rounded-full bg-zinc-900 hover:bg-zinc-700 text-white text-sm font-medium transition-colors cursor-pointer shrink-0"
+                >
+                  {skillProfile && Object.keys(skillProfile.answers).length ? 'Lanjutkan' : 'Mulai'}
+                </button>
+              </div>
+            )}
 
             {/* SEGMENTED CONTROL TABS & FILTER BAR (Exact StudentProfilePage Design) */}
             <div className="pt-2 pb-2 w-full">
@@ -1249,7 +1181,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 {/* Right Action & Filter Bar */}
                 <div className="flex items-center gap-3">
                   
-                  {/* Segmented Filter Pills: Terbaru & Terpopuler */}
+                  {/* Segmented Filter Pills: Terbaru & Terbaik */}
                   <div className="flex items-center p-1 bg-zinc-100 rounded-full border border-zinc-200/80">
                     <button
                       type="button"
@@ -1272,19 +1204,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                           : 'text-zinc-600 hover:text-zinc-900'
                       }`}
                     >
-                      Terpopuler
+                      Terbaik
                     </button>
                   </div>
 
-                  {subTab === 'prestasi' && (
-                    <button
-                      onClick={() => setIsAddAchModalOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
-                    >
-                      <Trophy className="w-4 h-4 text-white" />
-                      <span>+ Tambah Prestasi</span>
-                    </button>
-                  )}
                 </div>
 
               </div>
@@ -1304,7 +1227,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   ))}
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-zinc-200/90 p-12 text-center shadow-2xs">
+                <div className="bg-white rounded-panel border border-zinc-200/90 p-12 text-center shadow-2xs">
                   <FolderPlus className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
                   <h3 className="text-base font-bold text-zinc-900">Belum Ada Proyek Terdaftar</h3>
                   <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
@@ -1312,7 +1235,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </p>
                   <button
                     onClick={() => setIsSubmitProjectOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
+                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand text-white text-xs font-bold hover:bg-brand-hover transition-colors cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Tambah Proyek Pertama</span>
@@ -1321,87 +1244,13 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               )
             ) : (
               studentPrestasi.length > 0 ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
-                  {studentPrestasi.map((item) => {
-                    const tingkat = normalizeTingkatJuara(item.level || item.badge);
-                    const displayDate = item.date || (item.year ? `Tahun ${item.year}` : '2026');
-                    const imgUrl = item.certImageUrl || (item.certUrl?.startsWith('http') ? item.certUrl : null) || 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=80';
-
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => setSelectedPrestasiForDetail(convertToPrestasiItem(item))}
-                        className="bg-white rounded-[22px] sm:rounded-[24px] p-4 sm:p-5 border border-zinc-200/80 hover:border-zinc-300 shadow-xs hover:shadow-lg transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row gap-4 justify-between items-stretch overflow-hidden w-full max-w-full"
-                      >
-                        {/* Left Column: Text Info */}
-                        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                          <div className="min-w-0">
-                            {/* Top Row: Tingkat Juara Badge & Date */}
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                              <span className="bg-[#E52535] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-lg uppercase tracking-wide shadow-2xs truncate max-w-[65%]">
-                                {tingkat}
-                              </span>
-                              <span className="text-zinc-500 text-xs font-medium whitespace-nowrap shrink-0">
-                                {displayDate}
-                              </span>
-                            </div>
-
-                            {/* Middle Title */}
-                            <h3 className="text-zinc-900 font-bold text-sm sm:text-base leading-snug group-hover:text-[#E52535] transition-colors line-clamp-2 my-1">
-                              {item.title}
-                            </h3>
-
-                            {/* Description */}
-                            <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
-                              {item.description || `Pencapaian prestasi membanggakan dalam bidang ${item.category} persembahan siswa SMK Telkom Sidoarjo.`}
-                            </p>
-
-                            {/* Penyelenggara (Tanpa container, truncate jika panjang) */}
-                            {item.organizer && (
-                              <p className="text-xs text-zinc-400 truncate mt-1" title={item.organizer}>
-                                {item.organizer}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Bottom Row: Author Student & Red Arrow */}
-                          <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-zinc-100 min-w-0">
-                            <div className="flex items-center gap-1.5 text-zinc-600 hover:text-[#E52535] text-xs font-medium transition-colors cursor-pointer group/author min-w-0 pr-2">
-                              <User className="w-3.5 h-3.5 text-zinc-400 group-hover/author:text-[#E52535] shrink-0" />
-                              <span className="truncate group-hover/author:underline">
-                                {item.authorName || activePersona.displayName} - {activePersona.batch || 'XII'} {activePersona.major || 'SIJA'}
-                              </span>
-                            </div>
-                            <div className="w-7 h-7 rounded-full bg-zinc-100 group-hover:bg-[#E52535] flex items-center justify-center text-zinc-700 group-hover:text-white transition-all shadow-2xs shrink-0">
-                              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Right Column: Image with Corner Pixel Accent Markers */}
-                        <div className="relative w-full sm:w-[150px] md:w-[160px] lg:w-[170px] h-[130px] sm:h-auto min-h-[120px] max-h-[160px] rounded-[16px] sm:rounded-[18px] overflow-hidden shrink-0 bg-zinc-100 border border-zinc-100">
-                          <img
-                            src={imgUrl}
-                            alt={item.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            loading="lazy"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&auto=format&fit=crop&q=80';
-                            }}
-                          />
-                          
-                          {/* Top-Right Red Accent Block */}
-                          <div className="w-3 h-3 bg-[#E52535] absolute top-2 right-2 rounded-xs shadow-xs z-10" />
-
-                          {/* Bottom-Left White Accent Block */}
-                          <div className="w-3 h-3 bg-white absolute bottom-2 left-2 rounded-xs shadow-xs z-10" />
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {studentPrestasi.map((item) => (
+                    <PrestasiCard key={item.id} item={convertToPrestasiItem(item)} onSelect={setSelectedPrestasiForDetail} />
+                  ))}
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-zinc-200/90 p-12 text-center shadow-2xs">
+                <div className="bg-white rounded-panel border border-zinc-200/90 p-12 text-center shadow-2xs">
                   <Trophy className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
                   <h3 className="text-base font-bold text-zinc-900">Belum Ada Prestasi Terdaftar</h3>
                   <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
@@ -1409,7 +1258,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   </p>
                   <button
                     onClick={() => setIsAddAchModalOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
+                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand text-white text-xs font-bold hover:bg-brand-hover transition-colors cursor-pointer shadow-xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>+ Unggah Prestasi Pertama</span>
@@ -1425,411 +1274,123 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
         {activeTab === 'projects' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200/80">
-              <div>
-                <h1 className="text-2xl font-extrabold text-zinc-950">
-                  Proyek Saya
-                </h1>
-                <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-                  Kelola dan unggah karya PjBL untuk diverifikasi oleh Guru Pembimbing DTP.
-                </p>
-              </div>
+            <PageHeader
+              title="Proyek Saya"
+              description="Kelola karya PjBL Anda. Karya tampil di profil publik setelah divalidasi guru."
+            />
 
-              <button
-                onClick={() => setIsSubmitProjectOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95"
-              >
-                <Plus className="w-4 h-4 text-white" />
-                <span>Tambah Proyek</span>
-              </button>
-            </div>
+            <StatusTabs
+              value={pipelineFilter}
+              onChange={setPipelineFilter}
+              tabs={[
+                { id: 'all', label: 'Semua', count: studentProjects.length },
+                { id: 'in_review', label: 'Menunggu validasi', count: studentProjects.filter((p) => p.status === 'in_review').length },
+                { id: 'needs_revision', label: 'Perlu revisi', count: studentProjects.filter((p) => p.status === 'needs_revision').length },
+                { id: 'approved', label: 'Terverifikasi', count: studentProjects.filter((p) => p.status === 'approved').length }
+              ]}
+            />
 
-            {/* Filter Pipeline Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {[
-                { id: 'all', label: 'Semua Status' },
-                { id: 'in_review', label: 'Menunggu Konfirmasi Guru' },
-                { id: 'needs_revision', label: 'Perlu Revisi' },
-                { id: 'approved', label: 'Terverifikasi' },
-                { id: 'draft', label: 'Draft' }
-              ].map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setPipelineFilter(p.id)}
-                  className={`px-4 py-1.5 rounded-full font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${
-                    pipelineFilter === p.id
-                      ? 'bg-zinc-900 text-white shadow-xs'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Table View Management Proyek */}
-            <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-hidden">
-              {filteredProjects.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[760px]">
-                    <thead>
-                      <tr className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] font-extrabold text-zinc-600 uppercase tracking-wider">
-                        <th className="py-3.5 px-4">Proyek & Info</th>
-                        <th className="py-3.5 px-4">Kategori & Pembimbing</th>
-                        <th className="py-3.5 px-4">Status Verifikasi</th>
-                        <th className="py-3.5 px-4">Tanggal / Angkatan</th>
-                        <th className="py-3.5 px-4 text-center">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-200/80 text-xs">
-                      {filteredProjects.map((project) => {
-                        const status = statusConfig[project.status];
-                        const StatusIcon = status.icon;
-
-                        return (
-                          <tr key={project.id} className="hover:bg-zinc-50/80 transition-colors group">
-                            {/* Proyek & Informasi */}
-                            <td className="py-3.5 px-4 max-w-xs">
-                              <div className="flex items-center gap-3">
-                                <img
-                                  src={project.thumbnailUrl}
-                                  alt={project.title}
-                                  className="w-14 h-10 object-cover rounded-lg border border-zinc-200/80 shrink-0 cursor-pointer shadow-2xs"
-                                  onClick={() => onSelectProject(project)}
-                                />
-                                <div className="min-w-0">
-                                  <h4 
-                                    onClick={() => onSelectProject(project)}
-                                    className="font-bold text-zinc-900 group-hover:text-[#E52535] cursor-pointer truncate text-xs sm:text-sm transition-colors"
-                                  >
-                                    {project.title}
-                                  </h4>
-                                  <p className="text-zinc-500 text-[11px] truncate mt-0.5">
-                                    {project.tagline || project.description}
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Kategori & Pembimbing */}
-                            <td className="py-3.5 px-4">
-                              <div>
-                                <span className="inline-block bg-[#E52535] text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-                                  {project.category || 'Software Developer'}
-                                </span>
-                                <p className="text-[11px] text-zinc-500 mt-1">
-                                  Pembimbing: <strong className="text-zinc-800">{project.mentorName || 'Guru DTP'}</strong>
-                                </p>
-                              </div>
-                            </td>
-
-                            {/* Status Verifikasi */}
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${status.badgeClass}`}>
-                                <StatusIcon className="w-3.5 h-3.5" />
-                                {status.label}
-                              </span>
-                              {project.status === 'needs_revision' && project.revisionNotes && (
-                                <p className="text-[10px] text-red-600 mt-1 max-w-[180px] truncate" title={project.revisionNotes}>
-                                  Catatan: {project.revisionNotes}
-                                </p>
-                              )}
-                            </td>
-
-                            {/* Tanggal / Angkatan */}
-                            <td className="py-3.5 px-4 whitespace-nowrap text-zinc-600">
-                              <p className="font-medium text-xs text-zinc-800">{project.createdAt || '20 Okt 2026'}</p>
-                              <p className="text-[11px] text-zinc-400">{project.classGrade || 'SIJA'}</p>
-                            </td>
-
-                            {/* Aksi */}
-                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {/* Tombol Edit */}
-                                <button
-                                  onClick={() => handleOpenEditProject(project)}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-zinc-100 hover:bg-[#E52535] hover:text-white text-zinc-800 text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-2xs"
-                                  title="Sunting Proyek"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                  <span>Edit</span>
-                                </button>
-
-
-                                {/* Tombol Raport if approved */}
-                                {project.status === 'approved' && project.assessment && (
-                                  <button
-                                    onClick={() => onOpenReportCard(project)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold rounded-lg transition-colors cursor-pointer"
-                                    title="Lihat Raport Proyek"
-                                  >
-                                    <FileCheck className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-
-                                {/* Tombol Hapus */}
-                                <button
-                                  onClick={() => setDeleteConfirmProject({ id: project.id, title: project.title })}
-                                  className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Hapus Proyek"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="p-12 text-center">
-                  <FolderPlus className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
-                  <h3 className="text-base font-bold text-zinc-900">Tidak Ada Proyek pada Filter Ini</h3>
-                  <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-                    Klik tombol di bawah untuk menambahkan karya PjBL baru ke portofolio DTP Anda.
-                  </p>
-                  <button
-                    onClick={() => setIsSubmitProjectOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    + Tambah Proyek Baru
-                  </button>
-                </div>
-              )}
-            </div>
+            {/* Compact rows: karya, status (+ catatan revisi), tanggal, menu aksi */}
+            <WorkspaceItemList
+                addCard={{ label: 'Tambah proyek', hint: 'Kirim karya PjBL untuk dinilai guru DTP.', onClick: () => setIsSubmitProjectOpen(true) }}
+                items={filteredProjects.map((project) => ({
+                  id: project.id,
+                  title: project.title,
+                  subtitle: project.category,
+                  thumbnailUrl: project.thumbnailUrl,
+                  status: project.status === 'draft' ? 'in_review' : project.status,
+                  revisionNotes: project.revisionNotes,
+                  date: project.updatedAt || project.createdAt,
+                  score: project.status === 'approved' ? project.assessment?.finalScore : undefined,
+                  onOpen: () => onSelectProject(project),
+                  actions: [
+                    { label: 'Lihat detail', onClick: () => onSelectProject(project) },
+                    { label: 'Edit', onClick: () => handleOpenEditProject(project) },
+                    ...(project.status === 'approved' && project.assessment
+                      ? [{ label: 'Lihat raport', onClick: () => onOpenReportCard(project) }]
+                      : []),
+                    { label: 'Hapus', danger: true, onClick: () => setDeleteConfirmProject({ id: project.id, title: project.title }) }
+                  ]
+                }))}
+              />
 
           </div>
+        )}
+
+        {activeTab === 'cv' && <StudentCVBuilder user={activePersona} onPreview={(u) => onOpenCVModal(u)} />}
+
+        {activeTab === 'skill' && <SkillMapTab user={activePersona} projects={projects} achievements={achievements} agent={agent} onUpload={() => setIsSubmitProjectOpen(true)} />}
+
+        {activeTab === 'agent' && (
+          <AgentInboxTab
+            agent={agent}
+            avatar={agentAvatar}
+            hasAvatar={!!activePersona.agentAvatar}
+            onSaveAvatar={(a) => saveProfile(activePersona.uid, { agentAvatar: a })}
+            formRequested={planFormRequested}
+            onFormHandled={() => setPlanFormRequested(false)}
+            onUpload={() => setIsSubmitProjectOpen(true)}
+          />
         )}
 
         {/* TAB 3: PRESTASI & SERTIFIKASI (MANAGE ACHIEVEMENTS - Table Dashboard View) */}
         {activeTab === 'achievements' && (
           <div className="space-y-6 animate-in fade-in duration-200">
             
-            {/* Header Title & Add Button */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200/80">
-              <div>
-                <h1 className="text-2xl font-extrabold text-zinc-950 flex items-center gap-2.5">
-                  <Trophy className="w-6 h-6 text-[#E52535]" />
-                  <span>Manajemen Prestasi & Sertifikasi</span>
-                </h1>
-                <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-                  Kelola penghargaan lomba, kejuaraan, dan sertifikasi industri untuk verifikasi profil & Living CV.
-                </p>
-              </div>
-
-              <button
-                onClick={handleOpenAddAchievement}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer active:scale-95"
-              >
-                <Plus className="w-4 h-4 text-white" />
-                <span>+ Tambah Prestasi</span>
-              </button>
-            </div>
+            <PageHeader
+              title="Prestasi & Sertifikasi"
+              description="Catat lomba, penghargaan, dan sertifikasi beserta buktinya untuk divalidasi guru kesiswaan."
+            />
 
             {/* Alert Notifikasi Penghapusan / Sukses */}
             {deleteNotice && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs font-bold text-emerald-800 flex items-center justify-between animate-in fade-in">
+              <div className="px-4 py-3 bg-zinc-900 rounded-full text-sm font-medium text-white flex items-center justify-between animate-in fade-in">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
                   <span>{deleteNotice}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDeleteNotice(null)}
-                  className="text-emerald-700 hover:text-emerald-900 text-xs cursor-pointer p-1"
+                  className="text-white/70 hover:text-white text-xs cursor-pointer p-1" aria-label="Tutup"
                 >
                   ✕
                 </button>
               </div>
             )}
 
-            {/* Filter Pipeline Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {[
-                { id: 'all', label: 'Semua Status', count: studentPrestasi.length },
-                { id: 'approved', label: 'Terverifikasi', count: studentPrestasi.filter(a => a.status === 'approved').length },
-                { id: 'in_review', label: 'Menunggu Konfirmasi Guru', count: studentPrestasi.filter(a => a.status === 'in_review').length }
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => setAchPipelineFilter(f.id as any)}
-                  className={`px-4 py-1.5 rounded-full font-bold text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                    achPipelineFilter === f.id
-                      ? 'bg-zinc-900 text-white shadow-xs'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900'
-                  }`}
-                >
-                  <span>{f.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
-                    achPipelineFilter === f.id ? 'bg-zinc-700 text-white' : 'bg-zinc-200 text-zinc-700'
-                  }`}>
-                    {f.count}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <StatusTabs
+              value={achPipelineFilter}
+              onChange={(id) => setAchPipelineFilter(id as any)}
+              tabs={[
+                { id: 'all', label: 'Semua', count: studentPrestasi.length },
+                { id: 'in_review', label: 'Menunggu validasi', count: studentPrestasi.filter(a => a.status === 'in_review').length },
+                { id: 'needs_revision', label: 'Perlu revisi', count: studentPrestasi.filter(a => a.status === 'needs_revision').length },
+                { id: 'approved', label: 'Terverifikasi', count: studentPrestasi.filter(a => a.status === 'approved').length }
+              ]}
+            />
 
-            {/* Table View Management Prestasi */}
-            <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-hidden">
-              {filteredPrestasi.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[760px]">
-                    <thead>
-                      <tr className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] font-extrabold text-zinc-600 uppercase tracking-wider">
-                        <th className="py-3.5 px-4">Prestasi & Penyelenggara</th>
-                        <th className="py-3.5 px-4">Kategori & Pembimbing</th>
-                        <th className="py-3.5 px-4">Tingkat Juara & Tanggal</th>
-                        <th className="py-3.5 px-4">Status Verifikasi</th>
-                        <th className="py-3.5 px-4 text-center">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-200/80 text-xs">
-                      {filteredPrestasi.map((ach) => {
-                        const isApproved = ach.status === 'approved';
-                        const certImg = ach.certImageUrl || (ach.certUrl?.startsWith('http') ? ach.certUrl : null) || 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=600';
-
-                        return (
-                          <tr key={ach.id} className="hover:bg-zinc-50/80 transition-colors group">
-                            {/* Prestasi & Penyelenggara */}
-                            <td className="py-3.5 px-4 max-w-xs">
-                              <div className="flex items-center gap-3">
-                                <img
-                                  src={certImg}
-                                  alt={ach.title}
-                                  className="w-14 h-10 object-cover rounded-lg border border-zinc-200/80 shrink-0 shadow-2xs"
-                                  onError={(e) => {
-                                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?w=600';
-                                  }}
-                                />
-                                <div className="min-w-0">
-                                  <h4 
-                                    onClick={() => setSelectedPrestasiForDetail(convertToPrestasiItem(ach))}
-                                    className="font-bold text-zinc-900 group-hover:text-[#E52535] cursor-pointer truncate text-xs sm:text-sm transition-colors"
-                                    title="Lihat Detail Prestasi"
-                                  >
-                                    {ach.title}
-                                  </h4>
-                                  <div className="flex items-center gap-2 mt-0.5 text-zinc-500 text-[11px] truncate">
-                                    <span>Penyelenggara: <strong className="text-zinc-700">{ach.organizer}</strong></span>
-                                    {ach.teamMembers && ach.teamMembers.length > 1 && (
-                                      <span className="inline-flex items-center gap-1 font-semibold text-[#E52535] bg-red-50 border border-red-200/60 px-1.5 py-0.2 rounded-full text-[10px]">
-                                        <Users className="w-2.5 h-2.5" />
-                                        <span>{ach.teamMembers.length} Siswa</span>
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Kategori & Pembimbing */}
-                            <td className="py-3.5 px-4">
-                              <div>
-                                <span className="inline-block bg-[#E52535] text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-                                  {ach.category || 'Rekayasa Perangkat Lunak'}
-                                </span>
-                                <p className="text-[11px] text-zinc-500 mt-1 flex items-center gap-1">
-                                  <User className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                                  <span>{ach.mentor || ach.verifiedBy || 'Bambang Sutrisno, S.T., M.Kom'}</span>
-                                </p>
-                              </div>
-                            </td>
-
-                            {/* Tingkat Juara & Tanggal */}
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              {(() => {
-                                const tingkat = normalizeTingkatJuara(ach.level || ach.badge);
-                                const badgeStyle = getTingkatJuaraBadgeStyle(tingkat);
-                                return (
-                                  <div className="flex flex-col items-start gap-1">
-                                    <span className={`inline-flex items-center gap-1 font-bold text-[11px] px-2.5 py-0.5 rounded-full border ${badgeStyle}`}>
-                                      <Award className="w-3 h-3 shrink-0" />
-                                      <span>Tingkat {tingkat}</span>
-                                    </span>
-                                    <p className="font-semibold text-xs text-zinc-800">{ach.date || `Tahun ${ach.year || '2024'}`}</p>
-                                    {ach.tags && ach.tags.length > 0 && (
-                                      <div className="flex items-center gap-1 mt-0.5 flex-wrap max-w-[200px]">
-                                        {ach.tags.slice(0, 2).map((t, idx) => (
-                                          <span key={idx} className="text-[10px] text-zinc-500 font-mono">
-                                            {t}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })()}
-                            </td>
-
-                            {/* Status Verifikasi */}
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              {isApproved ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-emerald-50 text-emerald-800 border-emerald-200">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                  Terverifikasi
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-[#FEF0C7] text-[#DC6803] border-[#FEDF89]">
-                                  <Clock className="w-3.5 h-3.5 text-[#DC6803]" />
-                                  Menunggu Konfirmasi
-                                </span>
-                              )}
-                            </td>
-
-                            {/* Aksi */}
-                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {/* Tombol Edit */}
-                                <button
-                                  onClick={() => handleOpenEditAchievement(ach)}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-zinc-100 hover:bg-[#E52535] hover:text-white text-zinc-800 text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-2xs"
-                                  title="Sunting Prestasi"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                  <span>Edit</span>
-                                </button>
-
-
-                                {/* Tombol Hapus */}
-                                <button
-                                  onClick={() => handleDeleteAchievement(ach.id, ach.title)}
-                                  className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Hapus Prestasi"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="p-12 text-center">
-                  <div className="w-12 h-12 rounded-full bg-red-50 text-[#E52535] flex items-center justify-center mx-auto mb-3">
-                    <Trophy className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-base font-bold text-zinc-900">Belum Ada Prestasi pada Filter Ini</h3>
-                  <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-                    Klik tombol di bawah untuk menambahkan penghargaan lomba, kejuaraan, atau sertifikasi industri ke portofolio DTP Anda.
-                  </p>
-                  <button
-                    onClick={handleOpenAddAchievement}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E52535] text-white text-xs font-bold hover:bg-[#cf1d2d] transition-colors cursor-pointer shadow-xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    + Tambah Prestasi Baru
-                  </button>
-                </div>
-              )}
-            </div>
-
-
+            {/* Compact rows: prestasi, status (+ catatan revisi), tanggal, menu aksi */}
+            <WorkspaceItemList
+                addCard={{ label: 'Tambah prestasi', hint: 'Unggah sertifikat untuk divalidasi guru Kesiswaan.', onClick: handleOpenAddAchievement }}
+                items={filteredPrestasi.map((ach) => ({
+                  id: ach.id,
+                  title: ach.title,
+                  subtitle: ach.organizer,
+                  tag: (() => { const t = normalizeTingkatJuara(ach.level || ach.badge); return { label: t, className: getConsistentTingkatJuaraBadgeStyle(t) }; })(),
+                  missingThumb: 'Belum ada sertifikat',
+                  thumbnailUrl: ach.certImageUrl || (ach.certUrl?.startsWith('http') ? ach.certUrl : undefined),
+                  status: (ach.status || 'in_review') as 'approved' | 'in_review' | 'needs_revision',
+                  revisionNotes: ach.revisionNotes,
+                  date: ach.date || ach.year,
+                  onOpen: () => setSelectedPrestasiForDetail(convertToPrestasiItem(ach)),
+                  actions: [
+                    { label: 'Lihat detail', onClick: () => setSelectedPrestasiForDetail(convertToPrestasiItem(ach)) },
+                    { label: 'Edit', onClick: () => handleOpenEditAchievement(ach) },
+                    { label: 'Hapus', danger: true, onClick: () => handleDeleteAchievement(ach.id, ach.title) }
+                  ]
+                }))}
+              />
 
           </div>
         )}
@@ -1838,166 +1399,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
 
 
-        {/* TAB 5: PROFIL & CV MANAGER */}
-        {activeTab === 'profile' && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            
-            <div className="pb-4 border-b-2 border-[#101828] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-black text-[#101828]">
-                  Kelola Profil & Living CV
-                </h1>
-                <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-                  Perbarui identitas, bio singkat, tautan portofolio, dan visibilitas publik DUDI.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditProfileModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
-              >
-                <Pencil className="w-4 h-4 text-white" />
-                <span>Buka Form Edit Profil Penuh (1 Full Page)</span>
-              </button>
-            </div>
-
-            {isSavedNotice && (
-              <div className="p-4 bg-emerald-50 border-2 border-emerald-500 rounded-2xl text-xs font-bold text-emerald-800 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Perubahan profil berhasil disimpan dan diperbarui!</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl border-2 border-[#101828] p-6 sm:p-8 shadow-[4px_4px_0px_#101828] space-y-6">
-              
-              <div className="flex items-center gap-4 pb-6 border-b border-zinc-200">
-                <img
-                  src={activePersona.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
-                  alt={activePersona.displayName}
-                  className="w-20 h-20 rounded-2xl object-cover border-2 border-[#101828] shrink-0 shadow-[2px_2px_0px_#101828]"
-                />
-                <div>
-                  <h3 className="font-extrabold text-lg text-[#101828]">
-                    {activePersona.displayName}
-                  </h3>
-                  <p className="text-xs font-mono text-zinc-500 mt-0.5">
-                    NISN: {activePersona.studentId || '541221045'} • {activePersona.major} ({activePersona.classGrade || 'XII SIJA 1'})
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onOpenCVModal}
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#E52535] hover:underline cursor-pointer"
-                  >
-                    <span>Generate / Download Living CV PDF</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Bio Field */}
-              <div>
-                <label className="block text-xs font-bold text-zinc-800 mb-1.5">
-                  Bio Singkat / Ringkasan Diri (Menampilkan Keahlian DTP)
-                </label>
-                <textarea
-                  rows={3}
-                  value={profileBio}
-                  onChange={(e) => setProfileBio(e.target.value)}
-                  className="w-full p-3 bg-zinc-50 border border-zinc-300 focus:border-[#E52535] rounded-xl text-xs text-zinc-900 focus:outline-none"
-                />
-              </div>
-
-              {/* DTP Primary Category */}
-              <div>
-                <label className="block text-xs font-bold text-zinc-800 mb-1.5">
-                  Peminatan Utama Program Digital Talent (DTP)
-                </label>
-                <select
-                  value={profileDtp}
-                  onChange={(e) => setProfileDtp(e.target.value)}
-                  className="w-full h-11 px-3 bg-zinc-50 border border-zinc-300 focus:border-[#E52535] rounded-xl text-xs text-zinc-900 focus:outline-none"
-                >
-                  {DTP_CATEGORIES.map((dtp) => (
-                    <option key={dtp.code} value={dtp.name}>
-                      {dtp.name} ({dtp.code}) — Mentor: {dtp.mentor}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Social / Portfolio Links */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-zinc-800 mb-1 flex items-center gap-1.5">
-                    <Github className="w-3.5 h-3.5 text-zinc-700" />
-                    <span>GitHub URL</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={profileGithub}
-                    onChange={(e) => setProfileGithub(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-zinc-800 mb-1 flex items-center gap-1.5">
-                    <Linkedin className="w-3.5 h-3.5 text-blue-600" />
-                    <span>LinkedIn URL</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={profileLinkedin}
-                    onChange={(e) => setProfileLinkedin(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-zinc-800 mb-1 flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Website Portofolio</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={profilePortfolio}
-                    onChange={(e) => setProfilePortfolio(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
-                  />
-                </div>
-              </div>
-
-              {/* Public Portfolio Visibility Toggle */}
-              <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-200 flex items-center justify-between">
-                <div>
-                  <span className="block text-xs font-bold text-zinc-900">
-                    Visibilitas Portofolio Publik (DUDI & Industri)
-                  </span>
-                  <span className="block text-[11px] text-zinc-500 mt-0.5">
-                    Izinkan industri/perusahaan mitra melihat profil dan karya PjBL Anda di Galeri Publik.
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={isPublicVisible}
-                  onChange={(e) => setIsPublicVisible(e.target.checked)}
-                  className="w-5 h-5 accent-[#E52535] cursor-pointer"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  className="px-6 py-3 rounded-xl border-2 border-[#101828] bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-extrabold shadow-[3px_3px_0px_#101828] cursor-pointer active:translate-x-0.5 transition-all"
-                >
-                  Simpan Perubahan Profil
-                </button>
-              </div>
-
-            </form>
-
-          </div>
-        )}
           </>
         )}
 
@@ -2006,10 +1407,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* BANNER EDIT MODAL */}
       {isBannerModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full border border-zinc-200 shadow-2xl space-y-4">
+          <div className="bg-white rounded-panel p-6 max-w-lg w-full border border-zinc-200 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2 text-zinc-900 font-extrabold text-lg">
-                <Camera className="w-5 h-5 text-[#E52535]" />
+                <Camera className="w-5 h-5 text-brand" />
                 <span>Sunting Banner Profil</span>
               </div>
               <button
@@ -2034,7 +1435,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={bannerInputUrl}
                   onChange={(e) => setBannerInputUrl(e.target.value)}
                   placeholder="https://images.unsplash.com/..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-4 py-2.5 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -2055,7 +1456,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <button
                       key={i}
                       onClick={() => handleSaveBanner(preset.url)}
-                      className="p-2 text-left rounded-xl border border-zinc-200 hover:border-[#E52535] bg-zinc-50 hover:bg-[#FEF3F2] text-[11px] font-semibold text-zinc-700 hover:text-[#E52535] transition-all cursor-pointer truncate"
+                      className="p-2 text-left rounded-card border border-zinc-200 hover:border-brand bg-zinc-50 hover:bg-brand-subtle text-xs font-semibold text-zinc-700 hover:text-brand transition-all cursor-pointer truncate"
                     >
                       {preset.label}
                     </button>
@@ -2073,7 +1474,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </button>
               <button
                 onClick={() => handleSaveBanner(bannerInputUrl)}
-                className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 Simpan Banner
               </button>
@@ -2085,10 +1486,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* Sunting Foto Profil Modal */}
       {isAvatarModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-panel max-w-md w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-[#FEF3F2] flex items-center justify-center text-[#E52535]">
+                <div className="w-8 h-8 rounded-full bg-brand-subtle flex items-center justify-center text-brand">
                   <Camera className="w-4 h-4" />
                 </div>
                 <h3 className="text-base font-bold text-zinc-900">Sunting Foto Profil</h3>
@@ -2104,7 +1505,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="space-y-4">
               {/* Preview Avatar */}
               <div className="flex justify-center">
-                <div className="w-24 h-24 rounded-full p-1 bg-white border-2 border-[#E52535] shadow-md overflow-hidden">
+                <div className="w-24 h-24 rounded-full p-1 bg-white border-2 border-brand shadow-md overflow-hidden">
                   <img
                     src={avatarInputUrl || customAvatar}
                     alt="Preview Avatar"
@@ -2125,7 +1526,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={avatarInputUrl}
                   onChange={(e) => setAvatarInputUrl(e.target.value)}
                   placeholder="https://images.unsplash.com/..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-4 py-2.5 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -2148,7 +1549,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                     <button
                       key={i}
                       onClick={() => handleSaveAvatar(preset.url)}
-                      className="group relative rounded-full overflow-hidden border-2 border-zinc-200 hover:border-[#E52535] transition-all cursor-pointer aspect-square"
+                      className="group relative rounded-full overflow-hidden border-2 border-zinc-200 hover:border-brand transition-all cursor-pointer aspect-square"
                       title={preset.label}
                     >
                       <img src={preset.url} alt={preset.label} className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
@@ -2167,7 +1568,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </button>
               <button
                 onClick={() => handleSaveAvatar(avatarInputUrl)}
-                className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 Simpan Foto
               </button>
@@ -2179,10 +1580,10 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* Sunting Detail Profil & Bio Modal */}
       {isEditBioModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-panel max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-[#FEF3F2] flex items-center justify-center text-[#E52535]">
+                <div className="w-8 h-8 rounded-full bg-brand-subtle flex items-center justify-center text-brand">
                   <FileEdit className="w-4 h-4" />
                 </div>
                 <h3 className="text-base font-bold text-zinc-900">Sunting Detail Profil & Bio</h3>
@@ -2203,7 +1604,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 <select
                   value={inputSpec}
                   onChange={(e) => setInputSpec(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-3.5 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 >
                   {DTP_CATEGORIES.map((cat) => (
                     <option key={cat.code} value={cat.name}>
@@ -2222,7 +1623,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={inputBio}
                   onChange={(e) => setInputBio(e.target.value)}
                   placeholder="Tuliskan bio atau deskripsi diri..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535] resize-none"
+                  className="w-full px-3.5 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none"
                 />
               </div>
 
@@ -2235,7 +1636,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   value={inputSkillsText}
                   onChange={(e) => setInputSkillsText(e.target.value)}
                   placeholder="TypeScript, React, Tailwind CSS, PostgreSQL"
-                  className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-3.5 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -2244,33 +1645,33 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   Tautan Portofolio & Jejaring Media Sosial
                 </label>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-500 mb-0.5">GitHub URL</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-0.5">GitHub URL</label>
                   <input
                     type="url"
                     value={inputGithub}
                     onChange={(e) => setInputGithub(e.target.value)}
                     placeholder="https://github.com/username"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full px-3 py-1.5 rounded-control border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-500 mb-0.5">LinkedIn URL</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-0.5">LinkedIn URL</label>
                   <input
                     type="url"
                     value={inputLinkedin}
                     onChange={(e) => setInputLinkedin(e.target.value)}
                     placeholder="https://linkedin.com/in/username"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full px-3 py-1.5 rounded-control border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-zinc-500 mb-0.5">Website / Portofolio URL</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-0.5">Website / Portofolio URL</label>
                   <input
                     type="url"
                     value={inputPortfolio}
                     onChange={(e) => setInputPortfolio(e.target.value)}
                     placeholder="https://portofolio-kamu.dev"
-                    className="w-full px-3 py-1.5 rounded-lg border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-[#E52535]"
+                    className="w-full px-3 py-1.5 rounded-control border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -2285,7 +1686,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </button>
               <button
                 onClick={handleSaveBio}
-                className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 Simpan Perubahan
               </button>
@@ -2297,17 +1698,17 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* Kelola Link Kontak & Sosial Media Pop-up Modal */}
       {isSocialModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-panel max-w-lg w-full p-6 shadow-2xl border border-zinc-200 space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[#FEF3F2] flex items-center justify-center text-[#E52535]">
+                <div className="w-8 h-8 rounded-full bg-brand-subtle flex items-center justify-center text-brand">
                   <LinkIcon className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-zinc-900">Kelola Link Kontak & Sosial Media</h3>
-                  <p className="text-[11px] text-zinc-500">Tambah, sunting, atau hapus link publik profil siswa Anda</p>
+                  <p className="text-xs text-zinc-500">Tambah, sunting, atau hapus link publik profil siswa Anda</p>
                 </div>
               </div>
               <button
@@ -2322,7 +1723,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
             <div className="space-y-2">
               <label className="block text-xs font-bold text-zinc-700">Daftar Link Aktif ({socialLinks.length}):</label>
               {socialLinks.length === 0 ? (
-                <div className="p-4 rounded-xl bg-zinc-50 border border-dashed border-zinc-200 text-center text-xs text-zinc-500">
+                <div className="p-4 rounded-card bg-zinc-50 border border-dashed border-zinc-200 text-center text-xs text-zinc-500">
                   Belum ada link sosial media. Tambahkan melalui formulir di bawah.
                 </div>
               ) : (
@@ -2330,15 +1731,15 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   {socialLinks.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-zinc-200 hover:border-zinc-300 bg-zinc-50/80 transition-all gap-2"
+                      className="flex items-center justify-between p-2.5 rounded-card border border-zinc-200 hover:border-zinc-300 bg-zinc-50/80 transition-all gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded-lg bg-[#E52535] text-white flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-control bg-brand text-white flex items-center justify-center shrink-0">
                           {renderSocialIcon(item.platform)}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-zinc-900 truncate">{item.title}</p>
-                          <p className="text-[11px] text-zinc-500 font-mono truncate">{item.url}</p>
+                          <p className="text-xs text-zinc-500 font-mono truncate">{item.url}</p>
                         </div>
                       </div>
 
@@ -2350,14 +1751,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                             setInputSocialTitle(item.title);
                             setInputSocialUrl(item.url);
                           }}
-                          className="p-1.5 rounded-lg text-zinc-500 hover:text-[#E52535] hover:bg-zinc-200/60 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-control text-zinc-500 hover:text-brand hover:bg-zinc-200/60 transition-colors cursor-pointer"
                           title="Sunting Link"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteSocialLink(item.id)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-control text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                           title="Hapus Link"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2383,7 +1784,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                       setInputSocialTitle('');
                       setInputSocialUrl('');
                     }}
-                    className="text-[11px] font-semibold text-[#E52535] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                   >
                     Batal Edit
                   </button>
@@ -2392,11 +1793,11 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">Platform / Ikon</label>
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">Platform / Ikon</label>
                   <select
                     value={inputPlatform}
                     onChange={(e) => setInputPlatform(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                    className="w-full px-3 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                   >
                     <option value="github">GitHub</option>
                     <option value="linkedin">LinkedIn</option>
@@ -2408,26 +1809,26 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">Judul / Label Tautan</label>
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">Judul / Label Tautan</label>
                   <input
                     type="text"
                     value={inputSocialTitle}
                     onChange={(e) => setInputSocialTitle(e.target.value)}
                     placeholder="mis. GitHub Profil / Blog Saya"
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                    className="w-full px-3 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-700 mb-1">URL Tautan</label>
+                <label className="block text-xs font-bold text-zinc-700 mb-1">URL Tautan</label>
                 <input
                   type="text"
                   required
                   value={inputSocialUrl}
                   onChange={(e) => setInputSocialUrl(e.target.value)}
                   placeholder="https://... atau mailto:..."
-                  className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#E52535]/20 focus:border-[#E52535]"
+                  className="w-full px-3 py-2 rounded-card border border-zinc-200 text-xs text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                 />
               </div>
 
@@ -2441,7 +1842,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-full bg-[#E52535] hover:bg-[#cf1d2d] text-white text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-full bg-brand hover:bg-brand-hover text-white text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{editingSocialId ? 'Simpan Perubahan' : 'Tambah Link'}</span>
@@ -2472,9 +1873,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* MODAL KONFIRMASI HAPUS PRESTASI (IFRAME-SAFE, NO WINDOW.CONFIRM) */}
       {deleteConfirmAch && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
+          <div className="bg-white rounded-panel border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-red-100 text-[#E52535] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-panel bg-red-100 text-brand flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
@@ -2483,7 +1884,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
             </div>
 
-            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-xl border border-zinc-200/80 leading-relaxed">
+            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-card border border-zinc-200/80 leading-relaxed">
               Apakah Anda yakin ingin menghapus prestasi <strong className="text-zinc-900">"{deleteConfirmAch.title}"</strong> dari portofolio Anda?
             </p>
 
@@ -2491,14 +1892,14 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteConfirmAch(null)}
-                className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-card border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={() => executeDeleteAchievement(deleteConfirmAch.id, deleteConfirmAch.title)}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-card bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Ya, Hapus</span>
@@ -2511,9 +1912,9 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       {/* MODAL KONFIRMASI HAPUS PROYEK (IFRAME-SAFE) */}
       {deleteConfirmProject && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
+          <div className="bg-white rounded-panel border-2 border-red-200 max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-red-100 text-[#E52535] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-panel bg-red-100 text-brand flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
@@ -2522,7 +1923,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </div>
             </div>
 
-            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-xl border border-zinc-200/80 leading-relaxed">
+            <p className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-card border border-zinc-200/80 leading-relaxed">
               Apakah Anda yakin ingin menghapus proyek <strong className="text-zinc-900">"{deleteConfirmProject.title}"</strong> dari portofolio DTP Anda?
             </p>
 
@@ -2530,7 +1931,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteConfirmProject(null)}
-                className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-card border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors"
               >
                 Batal
               </button>
@@ -2540,7 +1941,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                   deleteProject(deleteConfirmProject.id);
                   setDeleteConfirmProject(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-card bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Ya, Hapus</span>
@@ -2551,5 +1952,6 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
       )}
 
     </div>
+    </CompanionProvider>
   );
 };

@@ -1,0 +1,11 @@
+{
+  "firestore": [
+    { "database": "ai-studio-showcasesmktelko-3e01e8d1-4744-4e30-842a-21240133843b", "rules": "firestore.rules" }
+  ],
+  "emulators": {
+    "singleProjectMode": true,
+    "auth": { "port": 9099 },
+    "firestore": { "port": 8080 },
+    "ui": { "enabled": true, "port": 4000 }
+  }
+}

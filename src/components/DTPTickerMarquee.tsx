@@ -23,7 +23,7 @@ export const DTPTickerMarquee: React.FC<DTPTickerMarqueeProps> = ({ onTrackClick
   return (
     <section 
       aria-label="Digital Talent Program Tracks Marquee"
-      className="relative w-full bg-[#E52535] border-y border-[#cf1d2d] overflow-hidden select-none py-2.5 sm:py-3"
+      className="relative w-full bg-brand border-y border-brand-hover overflow-hidden select-none py-2.5 sm:py-3"
     >
       {/* Ticker Track with Smooth Infinite Looping Animation */}
       <div className="animate-ticker flex items-center whitespace-nowrap">

@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Brainstorm mockups and agent work notes (local only)
+.superpowers/
